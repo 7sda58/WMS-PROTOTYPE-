@@ -8,7 +8,8 @@
 const TABS = {
   Plan:      ['po','line','item','desc','ordered','uom','vendor','supplier','due','promise','remark','rqty','src','addedAt'],
   ScanLog:   ['id','time','code','type','po','line','box','item','desc','qty','uom','planLoc','loc','onhand','status','note','device','savedAt'],
-  Locations: ['item','location','note','updatedAt']
+  Locations: ['item','location','note','updatedAt'],
+  Items:     ['item','desc','unit','onhand','ordered']
 };
 
 function setup() {
@@ -43,8 +44,19 @@ const key_ = r => [String(r.po).trim(), +r.line || 0, String(r.item || r.desc ||
 
 function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
-function doGet() {
-  return out_({ ok: true, plan: rows_('Plan'), scans: rows_('ScanLog'), locs: rows_('Locations'), at: new Date().toISOString() });
+function meta_() {
+  const p = PropertiesService.getScriptProperties();
+  return { itemsAt: p.getProperty('itemsAt') || '', itemsFile: p.getProperty('itemsFile') || '', itemsCount: +(p.getProperty('itemsCount') || 0) };
+}
+
+function doGet(e) {
+  if (e && e.parameter && e.parameter.items) {
+    const sh = SpreadsheetApp.getActive().getSheetByName('Items');
+    const n = sh ? sh.getLastRow() - 1 : 0;
+    const v = n > 0 ? sh.getRange(2, 1, n, 5).getValues() : [];
+    return out_(Object.assign({ ok: true, items: v }, meta_()));
+  }
+  return out_(Object.assign({ ok: true, plan: rows_('Plan'), scans: rows_('ScanLog'), locs: rows_('Locations'), at: new Date().toISOString() }, meta_()));
 }
 
 function doPost(e) {
@@ -65,6 +77,23 @@ function doPost(e) {
       const add = (b.rows || []).filter(r => r.id && !ids.has(r.id)).map(r => Object.assign({}, r, { savedAt: now }));
       append_('ScanLog', add);
       return out_({ ok: true, added: add.length });
+    }
+    if (b.action === 'items') {
+      // Replace the whole SL8 item list (Item, Description, Unit, On Hand, Ordered)
+      const ss = SpreadsheetApp.getActive();
+      let sh = ss.getSheetByName('Items');
+      if (!sh) { sh = ss.insertSheet('Items'); }
+      sh.clearContents();
+      const h = TABS.Items, rows = b.rows || [];
+      sh.getRange(1, 1, 1, h.length).setValues([h]).setFontWeight('bold').setBackground('#e8edf5');
+      sh.setFrozenRows(1);
+      if (rows.length) {
+        sh.getRange(2, 1, rows.length, 3).setNumberFormat('@');
+        sh.getRange(2, 1, rows.length, h.length).setValues(rows.map(r => [String(r[0]), String(r[1] || ''), String(r[2] || ''), +r[3] || 0, +r[4] || 0]));
+      }
+      const p = PropertiesService.getScriptProperties();
+      p.setProperties({ itemsAt: now, itemsFile: String(b.file || ''), itemsCount: String(rows.length) });
+      return out_({ ok: true, count: rows.length, itemsAt: now });
     }
     return out_({ ok: false, error: 'unknown action' });
   } catch (err) {

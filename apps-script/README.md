@@ -14,3 +14,12 @@
 6. ส่ง URL นั้นให้ Claude (หรือใส่ใน `config.js` เอง)
 
 แท็บ Locations: ใส่ `item` กับ `location` ได้เลย หน้าเว็บจะใช้ location นี้แทนค่าสมมติภายใน 15 วินาที
+
+## อัปเดตโค้ด (เมื่อมีเวอร์ชันใหม่)
+1. เปิด Apps Script เดิม ลบโค้ดทั้งหมด วางโค้ด `Code.gs` ใหม่ กดบันทึก
+2. **Deploy > Manage deployments** > กดรูปดินสอ ✏️ > Version: **New version** > Deploy
+   (URL เดิมใช้ต่อได้ ไม่ต้องเปลี่ยน)
+
+## อัปเดตข้อมูลรายวัน
+- **Item / On Hand / Ordered:** หน้า Supervisor > Data Management > Item Master > **Import SL8 file (daily)** เลือกไฟล์ Item Detail (.xls) จาก SL8
+- **แผนรับเข้า:** Receiving > Add Delivery Plan > Import (หรือ Staff > รับของเข้า > + เพิ่ม PO > นำเข้าไฟล์ Excel) แถวที่ซ้ำจะถูกข้าม

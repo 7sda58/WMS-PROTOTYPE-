@@ -740,7 +740,7 @@ async function loadItems(){
     let txt;
     if (r.body && r.body.getReader) { const rd = r.body.getReader(), parts = []; for(;;){ const {done,value} = await rd.read(); if (done) break; parts.push(value); IM.loaded += value.length; const el = document.getElementById('imload'); if (el) el.textContent = `Loading SL8 item list... ${(IM.loaded/1048576).toFixed(1)} MB`; } txt = await new Blob(parts).text(); }
     else txt = await r.text();
-    IM.rows = JSON.parse(txt); buildLocs(); applyLocs();
+    IM.rows = JSON.parse(txt); buildLocs(); applyLocs(); if (typeof SY!=='undefined' && SY.on) setTimeout(()=>syncNow(), 50);
   } catch(e) { IM.err = String(e.message||e); }
   if (IM.rows && loadWait.length) { loadWait.splice(0).forEach(f=>f()); return; }
   if (S.page==='data' || S.page==='issuing' || S.mode==='staff') render();
@@ -900,8 +900,8 @@ P.data = () => {
     const nav = panel('Datasets', `<div class="ds">${list.map(x=>`<button class="dsi ${x.id===S.ds?'on':''}" data-ds="${x.id}"><b>${esc(x.name)}</b>${x.real?'<span class="chip c-g">Real data</span>':chip(x.st)}<span>${typeof recs(x.id)==='number'?nf(recs(x.id)):'-'} records</span><span>${esc(x.up)}</span></button>`).join('')}<button class="dsi" data-tab="data:history"><b>Import History</b><span></span><span>${M.importHistory.length} recent imports</span></button></div>`, {flush:true});
     let right = '';
     if (S.ds==='item') {
-      right = panel('Item Master', `<div class="kvrow" style="margin-bottom:12px"><div><div class="l">Source</div><div class="v">${esc(im.file)}</div></div><div><div class="l">Last updated</div><div class="v">04-Dec-2026</div></div><div><div class="l">Total records</div><div class="v">${nf(recs('item'))}</div></div><div><div class="l">In stock (On Hand &gt; 0)</div><div class="v">${nf(im.withStock)}</div></div><div><div class="l">On order</div><div class="v">${nf(im.onOrder)}</div></div></div>
-        <div class="note-bar" style="margin:0"><b>Note</b><span>Unit Cost is not loaded. Location is made up for now (assumed) until real location data is provided.</span></div>`, {r:`<button class="btn pri sm" data-add="item">+ Add item</button>${btn('Import Excel','sm',SV.up)}${btn('Import CSV','sm',SV.up)}`}) +
+      right = panel('Item Master', `<div class="kvrow" style="margin-bottom:12px"><div><div class="l">Source</div><div class="v">${esc(IM.meta?IM.meta.file:im.file)}</div></div><div><div class="l">Last updated</div><div class="v">${IM.meta&&IM.meta.at?esc(new Date(IM.meta.at).toLocaleString('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})):'04-Dec-2026'}</div></div><div><div class="l">Total records</div><div class="v">${nf(recs('item'))}</div></div><div><div class="l">In stock (On Hand &gt; 0)</div><div class="v">${nf(IM.rows?IM.rows.filter(r=>r[3]>0).length:im.withStock)}</div></div><div><div class="l">On order</div><div class="v">${nf(IM.rows?IM.rows.filter(r=>r[4]>0).length:im.onOrder)}</div></div></div>
+        <div class="note-bar" style="margin:0"><b>Note</b><span>Import the SL8 Item Detail export (.xls) every day to refresh On Hand / Ordered. Unit Cost is not loaded. Locations come from the Locations tab in Google Sheet; others are assumed.</span></div>`, {r:`<label class="btn pri sm" style="cursor:pointer">${SV.up}Import SL8 file (daily)<input type="file" id="sl8in" accept=".xls,.xlsx,.csv" hidden></label><button class="btn sm" data-add="item">+ Add item</button>`}) +
       panel('Data validation', `<div class="vsum"><div class="c-g"><div class="l">Rows in file</div><div class="v">${nf(im.rowsInFile)}</div></div><div class="c-a"><div class="l">Duplicate rows removed</div><div class="v">${nf(im.dupExtraRows)}</div></div><div class="c-g"><div class="l">Unique items kept</div><div class="v">${nf(im.unique)}</div></div></div>
         <ul class="issues"><li>${im.dupItems} item numbers appeared twice. The first row was kept and the second ignored (no merging).</li><li>${im.exactDupRows} of them were exact copies. The other ${im.dupItems-im.exactDupRows} had a different On Hand value, which may mean SL8 lists them in more than one warehouse. Please confirm.</li></ul>
         <details style="margin-top:8px"><summary style="cursor:pointer;font-size:12.5px;color:var(--blue)">Show duplicate items (${im.dupItems})</summary>${table([{h:'Item Number',f:r=>`<span class="mono">${esc(r[0])}</span>`},{h:'Description',f:r=>esc(r[2])},{h:'Unit',f:r=>esc(r[3])},{h:'On Hand per row',c:'num',f:r=>r[1].map(nf).join(' / ')},{h:'Kept',c:'num',f:r=>nf(r[1][0])}], window.ITEM_DUPS)}</details>`, {style:'margin-top:14px'}) +
@@ -1084,7 +1084,7 @@ function stFindRes(){
   if (!IM.rows) return '<p class="sfoot">กำลังโหลดรายการสินค้า...</p>';
   const q = W.q.trim().toLowerCase(); if (q.length<2) return '<p class="sfoot">พิมพ์อย่างน้อย 2 ตัวอักษร</p>';
   const L = IM.rows.filter(r=>r[0].toLowerCase().includes(q)||r[1].toLowerCase().includes(q));
-  return `<div class="slist">${L.slice(0,20).map(r=>`<div class="srow"><div><b>${esc(r[1])}</b><span class="mono">${esc(r[0])} · คงเหลือใน SL8 ${nf(r[3])} ${esc(r[2])}</span></div><div class="sr"><b class="mono">${esc(r[5])}</b><span>ตำแหน่ง (สมมติ)</span></div></div>`).join('')}</div><p class="sfoot">${L.length>20?`แสดง 20 จาก ${nf(L.length)} รายการ`:`พบ ${L.length} รายการ`}</p>`;
+  return `<div class="slist">${L.slice(0,20).map(r=>`<div class="srow"><div><b>${esc(r[1])}</b><span class="mono">${esc(r[0])} · คงเหลือใน SL8 ${nf(r[3])} ${esc(r[2])}</span></div><div class="sr"><b class="mono">${esc(r[5])}</b><span>ตำแหน่ง ${locTag(r[0], r[5], true)}</span></div></div>`).join('')}</div><p class="sfoot">${L.length>20?`แสดง 20 จาก ${nf(L.length)} รายการ`:`พบ ${L.length} รายการ`}</p>`;
 }
 function staffView(){ return !W.flow ? staffHome() : {receive:stReceive, putaway:stPut, issue:stIssue, find:stFind, scan:stScan, addpo:stAddPO}[W.flow](); }
 
@@ -1155,8 +1155,8 @@ async function flush(){
 }
 function applyLocs(){
   if (!SY.locs || !IM.rows) return;
-  const idx = new Map(IM.rows.map((r,i)=>[r[0].toLowerCase(), i]));
-  SY.locs.forEach(l=>{ const i = idx.get(String(l.item||'').trim().toLowerCase()); const loc = String(l.location||'').trim().toUpperCase(); if (i!==undefined && loc) IM.rows[i][5] = loc; });
+  const idx = new Map(IM.rows.map((r,i)=>[r[0].toLowerCase(), i])); SY.real = new Set();
+  SY.locs.forEach(l=>{ const i = idx.get(String(l.item||'').trim().toLowerCase()); const loc = String(l.location||'').trim().toUpperCase(); if (i!==undefined && loc) { IM.rows[i][5] = loc; SY.real.add(IM.rows[i][0].toLowerCase()); } });
   M.incomingPlan.forEach(p=>{ const m = p.item ? master(p.item) : null; if (m) p.loc = m[5]; });
   buildLocs();
 }
@@ -1166,6 +1166,7 @@ async function syncNow(manual){
     await flush();
     const r = await fetch(SHEET_URL + (SHEET_URL.includes('?')?'&':'?') + 't=' + Date.now()); const j = await r.json(); if (!j.ok) throw new Error(j.error||'Sheet error');
     let changed = false;
+    if (j.itemsAt && j.itemsAt !== SY.itemsAt && IM.rows) { await pullItems(j.itemsAt); changed = true; }
     const res = addPlan((j.plan||[]).map(x=>({...x, src: x.src || 'Sheet'})), null, true); if (res.added) changed = true;
     const pendIds = new Set(PEND.filter(p=>p.kind==='scan').flatMap(p=>p.rows.map(x=>x.id)));
     const local = SL.filter(x=>x.id && pendIds.has(x.id));
@@ -1183,6 +1184,50 @@ async function syncNow(manual){
 syncPill();
 if (SY.on) { setTimeout(()=>syncNow(), 300); setInterval(()=>{ if (!document.hidden) syncNow(); }, 15000); document.addEventListener('visibilitychange', ()=>{ if (!document.hidden) syncNow(); }); }
 document.addEventListener('click', e=>{ if (e.target.closest('.mockpill') && SY.on) syncNow(true); });
+const locTag = (item, loc, plain) => { const t = !loc ? 'ไม่มี Location ติดต่อหัวหน้า' : (SY.real && item && SY.real.has(String(item).toLowerCase())) ? 'Sheet' : 'สมมติ'; return plain ? `(${t})` : `<small${!loc?' style="color:#b3261e"':''}>(${t})</small>`; };
+/* ---------- Daily SL8 item list (Item / On Hand / Ordered) ---------- */
+async function readSL8File(file){
+  const X = await loadXLSX(); const wb = X.read(await file.arrayBuffer());
+  for (const name of wb.SheetNames) {
+    const a = X.utils.sheet_to_json(wb.Sheets[name], {header:1, raw:true, defval:null});
+    const nk = c => String(c ?? '').toLowerCase().replace(/[^a-z]/g,'');
+    const hi = a.findIndex(r=>r && r.some(c=>nk(c)==='item') && r.some(c=>nk(c)==='onhand'));
+    if (hi<0) continue;
+    const h = a[hi].map(nk), col = k => h.indexOf(k);
+    const ci = col('item'), cd = col('description'), cu = col('unit')>=0?col('unit'):col('um'), co = col('onhand'), cr = col('ordered');
+    const seen = new Set(), rows = []; let dup = 0;
+    a.slice(hi+1).forEach(r=>{ const it = r && r[ci]!=null ? String(r[ci]).trim() : ''; if (!it) return; const k = it.toLowerCase(); if (seen.has(k)) { dup++; return; } seen.add(k);
+      rows.push([it, String(r[cd]??'').trim(), String(cu>=0?(r[cu]??''):'').trim(), +r[co]||0, cr>=0?(+r[cr]||0):0]); });
+    return {rows, dup, sheet:name};
+  }
+  throw new Error('ไม่พบหัวคอลัมน์ Item และ On Hand ในไฟล์');
+}
+function applyItems(rows, meta){
+  const old = new Map((IM.rows||[]).map(r=>[r[0].toLowerCase(), r[5]]));
+  IM.rows = rows.map(r=>[String(r[0]), String(r[1]||''), String(r[2]||''), +r[3]||0, +r[4]||0, old.get(String(r[0]).toLowerCase()) || '']);
+  IM.meta = meta; applyLocs(); buildLocs();
+  M.incomingPlan.forEach(p=>{ if (p.item) { const m = master(p.item); p.inMaster = !!m; if (m) p.loc = m[5]; } });
+}
+async function importSL8(file){
+  toast('กำลังอ่านไฟล์ SL8...');
+  try {
+    if (!IM.rows) throw new Error('รอโหลดรายการ Item สักครู่แล้วลองใหม่');
+    const r = await readSL8File(file); if (!r.rows.length) throw new Error('ไฟล์ไม่มีรายการ Item');
+    const now = new Date().toISOString();
+    applyItems(r.rows, {at: now, file: file.name, count: r.rows.length}); render();
+    if (SY.on) {
+      toast(`อ่านได้ ${nf(r.rows.length)} รายการ กำลังส่งขึ้น Google Sheet...`);
+      const j = await sheetPost({action:'items', rows: r.rows, file: file.name}); SY.itemsAt = j.itemsAt;
+      toast(`อัปเดต Item / On Hand แล้ว ${nf(r.rows.length)} รายการ ทุกเครื่องจะเห็นภายใน 15 วินาที`);
+    } else toast(`อัปเดต Item / On Hand แล้ว ${nf(r.rows.length)} รายการ (เฉพาะเครื่องนี้)`);
+  } catch(e) { toast('นำเข้าไม่สำเร็จ: ' + (e.message||e)); }
+}
+async function pullItems(itemsAt){
+  const r = await fetch(SHEET_URL + (SHEET_URL.includes('?')?'&':'?') + 'items=1&t=' + Date.now()); const j = await r.json(); if (!j.ok) throw new Error(j.error||'Sheet error');
+  if (j.items && j.items.length) applyItems(j.items, {at: j.itemsAt, file: j.itemsFile, count: j.items.length});
+  SY.itemsAt = itemsAt;
+}
+
 
 const SC = { res:null, status:'', note:'', loc:'' };
 const ST_ITEM = [['stored','จัดเก็บแล้ว','Stored','ok'],['waiting','รอจัดเก็บ','Waiting for put-away','warn'],['other','อื่นๆ','Other','n']];
@@ -1235,7 +1280,7 @@ function stScan(){
       <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><span class="stag">${r.type==='Package'?'ป้ายกล่อง':r.type==='PO'?'เลข PO':'รหัสสินค้า'}${r.sundry?' · Sundry':''}</span>${prev?`<span>สถานะล่าสุด: <b class="chip c-${stTone(prev.status)}">${esc(stTh(prev.status))}</b> (${esc(prev.time)})</span>`:''}</div>
       <b class="big">${esc(r.desc)}</b>
       <span class="mono">${r.item?esc(r.item):'ไม่มีรหัส Item'}${r.po?` · PO ${esc(r.po)}${r.line!=='all'?` Line ${esc(r.line)}`:''}${r.box?` · กล่อง ${esc(r.box)}`:''}`:''}</span>
-      <div class="sgrid"><div><span>ตำแหน่ง Location</span><b class="mono">${esc(r.loc||'-')}</b>${r.sundry?'':'<small>(สมมติ)</small>'}</div><div><span>คงเหลือ On Hand (SL8)</span><b>${r.onhand==null?'-':nf(r.onhand)} <small>${esc(r.uom||'')}</small></b></div><div><span>จำนวนรับ Qty</span><b>${r.qty===''?'-':esc(r.qty)} <small>${esc(r.uom||'')}</small></b></div></div>
+      <div class="sgrid"><div><span>ตำแหน่ง Location</span><b class="mono">${esc(r.loc||'-')}</b>${r.sundry?'':locTag(r.item, r.loc)}</div><div><span>คงเหลือ On Hand (SL8)</span><b>${r.onhand==null?'-':nf(r.onhand)} <small>${esc(r.uom||'')}</small></b></div><div><span>จำนวนรับ Qty</span><b>${r.qty===''?'-':esc(r.qty)} <small>${esc(r.uom||'')}</small></b></div></div>
     </div>
     <h3 class="sh3">เลือกสถานะ</h3>
     <div class="sopts">${opts.map(([k,th,en,t])=>`<button class="sopt ${SC.status===k?'on '+t:''}" data-s="st:${k}"><b>${th}</b><span>${en}</span></button>`).join('')}</div>
@@ -1436,7 +1481,7 @@ document.addEventListener('change', e => {
   if (id==='loczone') { IM.lzone = e.target.value; IM.lpage = 0; if (IM.locs) $('#locTable').innerHTML = locTable(); }
 });
 $('#mForm').addEventListener('submit', saveForm);
-document.addEventListener('change', e=>{ if (e.target.dataset && e.target.dataset.ap && e.target.dataset.ap.startsWith('item:') && S.mode==='staff') setTimeout(render,0); if (e.target.id==='xlin' && e.target.files[0]) { excelIn(e.target.files[0]); e.target.value=''; } });
+document.addEventListener('change', e=>{ if (e.target.dataset && e.target.dataset.ap && e.target.dataset.ap.startsWith('item:') && S.mode==='staff') setTimeout(render,0); if (e.target.id==='xlin' && e.target.files[0]) { excelIn(e.target.files[0]); e.target.value=''; } if (e.target.id==='sl8in' && e.target.files[0]) { importSL8(e.target.files[0]); e.target.value=''; } });
 $('#pvClose').addEventListener('click', ()=>{ $('#pvModal').hidden = true; });
 $('#pvDl').addEventListener('click', downloadPDF);
 $('#pvSeg').addEventListener('click', e=>{ const b = e.target.closest('[data-pvl]'); if (b) { PR.layout = b.dataset.pvl; renderPreview(); } });
