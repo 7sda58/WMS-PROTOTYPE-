@@ -2,6 +2,7 @@
 <html lang="th">
 <head>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="config.js"></script>
 <meta charset="utf-8">
 <title>Digital Stock System</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -321,6 +322,8 @@ div.srow{cursor:default}
 .scrim{display:none}
 .modal{position:fixed;inset:0;background:rgba(10,20,40,.4);z-index:70;display:grid;place-items:center;padding:16px}
 .modal[hidden]{display:none}
+.mockpill.sync-ok{background:#e6f4ea;color:#1e7b34;border-color:#b7dfc1;cursor:pointer}
+.mockpill.sync-bad{background:#fdecea;color:#b3261e;border-color:#f3c1bc;cursor:pointer}
 .pvbox{width:min(980px,100%)}
 .pvpages{display:flex;flex-direction:column;gap:14px;padding:14px;background:#e9ecf1;max-height:65vh;overflow:auto}
 .pvpage{display:flex;flex-direction:column;align-items:center;gap:4px}
@@ -737,7 +740,7 @@ async function loadItems(){
     let txt;
     if (r.body && r.body.getReader) { const rd = r.body.getReader(), parts = []; for(;;){ const {done,value} = await rd.read(); if (done) break; parts.push(value); IM.loaded += value.length; const el = document.getElementById('imload'); if (el) el.textContent = `Loading SL8 item list... ${(IM.loaded/1048576).toFixed(1)} MB`; } txt = await new Blob(parts).text(); }
     else txt = await r.text();
-    IM.rows = JSON.parse(txt); buildLocs();
+    IM.rows = JSON.parse(txt); buildLocs(); applyLocs();
   } catch(e) { IM.err = String(e.message||e); }
   if (IM.rows && loadWait.length) { loadWait.splice(0).forEach(f=>f()); return; }
   if (S.page==='data' || S.page==='issuing' || S.mode==='staff') render();
@@ -844,15 +847,16 @@ const fmtD = d => `${String(d.getDate()).padStart(2,'0')}-${MON[d.getMonth()]}-$
 const dIso = s => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s||''); return m ? `${m[3]}-${MON[+m[2]-1]}-${m[1]}` : ''; };
 const normH = c => String(c ?? '').replace(/\s+/g,' ').trim().toLowerCase();
 const planKey = r => `${String(r.po).trim()}|${+r.line||0}|${(r.item||r.desc||'').trim().toLowerCase()}`;
-function addPlan(list, src){
-  const keys = new Set(M.incomingPlan.map(planKey)); let added = 0, skipped = 0;
+function addPlan(list, src, fromSheet){
+  const keys = new Set(M.incomingPlan.map(planKey)); let added = 0, skipped = 0; const fresh = [];
   list.forEach(o=>{
     const k = planKey(o); if (keys.has(k)) { skipped++; return; } keys.add(k);
     const m = o.item && IM.rows ? IM.rows.find(r=>r[0]===o.item) : null;
     const rq = +o.rqty||0, q = +o.ordered||0;
-    M.incomingPlan.push({...o, po:String(o.po).trim(), line:+o.line||0, ordered:q, plan:q, received:rq, loc:m?m[5]:'', inMaster:o.item?(IM.rows?!!m:undefined):undefined, cat:'-', st:rq&&rq>=q?'Received':rq?'Short':'Pending', src, flag:'New'});
-    added++;
+    M.incomingPlan.push({...o, po:String(o.po).trim(), line:+o.line||0, ordered:q, plan:q, received:rq, loc:m?m[5]:'', inMaster:o.item?(IM.rows?!!m:undefined):undefined, cat:'-', st:rq&&rq>=q?'Received':rq?'Short':'Pending', src: src || o.src || 'Sheet', flag:'New'});
+    added++; fresh.push(o);
   });
+  if (!fromSheet && typeof queue==='function') queue('addPlan', fresh.map(o=>({po:String(o.po).trim(), line:+o.line||0, item:o.item||'', desc:o.desc||'', ordered:o.ordered??'', uom:o.uom||'', vendor:o.vendor||'', supplier:o.supplier||'', due:o.due||'', promise:o.promise||'', remark:o.remark||'', rqty:o.rqty??'', src:src||''})));
   return {added, skipped};
 }
 function loadXLSX(){ return PLAN.xl || (PLAN.xl = new Promise((res,rej)=>{ const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'; sc.onload = ()=>res(window.XLSX); sc.onerror = ()=>{ PLAN.xl = null; rej(new Error('Could not load the Excel reader')); }; document.head.appendChild(sc); })); }
@@ -1124,6 +1128,62 @@ function sAct(cmd){
 const SL = [];   /* scan log, newest last */
 try { const sv = JSON.parse(localStorage.getItem('dss-scanlog')||'[]'); if (Array.isArray(sv)) SL.push(...sv); } catch(e) {}
 const slSave = () => { try { localStorage.setItem('dss-scanlog', JSON.stringify(SL)); } catch(e) {} };
+/* ---------- Google Sheet sync (shared data for all devices) ---------- */
+const SHEET_URL = (()=>{ try { return localStorage.getItem('dss-sheet') || ''; } catch(e) { return ''; } })() || window.DSS_SHEET || '';
+const SY = { on: !!SHEET_URL, ok: false, busy: false, last: '', err: '', locs: null, scanIds: new Set() };
+let PEND = []; try { PEND = JSON.parse(localStorage.getItem('dss-pending')||'[]'); if (!Array.isArray(PEND)) PEND = []; } catch(e) {}
+const pendSave = () => { try { localStorage.setItem('dss-pending', JSON.stringify(PEND)); } catch(e) {} };
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+function syncPill(){
+  const el = document.querySelector('.mockpill'); if (!el) return;
+  if (!SY.on) { el.textContent = 'MOCK DATA'; el.className = 'mockpill'; el.title = ''; return; }
+  const n = PEND.length;
+  el.textContent = SY.ok ? (n ? `Sheet: รอส่ง ${n}` : `Sheet ✓ ${SY.last}`) : (SY.err ? 'Sheet: ออฟไลน์' : 'Sheet: กำลังเชื่อม...');
+  el.className = 'mockpill' + (SY.ok && !n ? ' sync-ok' : SY.err ? ' sync-bad' : '');
+  el.title = SY.err || 'ข้อมูลกลางจาก Google Sheet ทุกเครื่องเห็นเหมือนกัน';
+}
+async function sheetPost(body){
+  const r = await fetch(SHEET_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(body)});
+  const j = await r.json(); if (!j.ok) throw new Error(j.error || 'Sheet error'); return j;
+}
+function queue(kind, rows){ if (!SY.on || !rows.length) return; PEND.push({kind, rows}); pendSave(); syncPill(); flush(); }
+async function flush(){
+  if (!SY.on || SY.flushing || !PEND.length) return; SY.flushing = true;
+  try { while (PEND.length) { const p = PEND[0]; await sheetPost({action: p.kind, rows: p.rows}); PEND.shift(); pendSave(); } SY.err = ''; }
+  catch(e) { SY.err = 'ส่งข้อมูลไม่สำเร็จ จะลองใหม่อัตโนมัติ: ' + (e.message||e); }
+  finally { SY.flushing = false; syncPill(); }
+}
+function applyLocs(){
+  if (!SY.locs || !IM.rows) return;
+  const idx = new Map(IM.rows.map((r,i)=>[r[0].toLowerCase(), i]));
+  SY.locs.forEach(l=>{ const i = idx.get(String(l.item||'').trim().toLowerCase()); const loc = String(l.location||'').trim().toUpperCase(); if (i!==undefined && loc) IM.rows[i][5] = loc; });
+  M.incomingPlan.forEach(p=>{ const m = p.item ? master(p.item) : null; if (m) p.loc = m[5]; });
+  buildLocs();
+}
+async function syncNow(manual){
+  if (!SY.on || SY.busy) return; SY.busy = true;
+  try {
+    await flush();
+    const r = await fetch(SHEET_URL + (SHEET_URL.includes('?')?'&':'?') + 't=' + Date.now()); const j = await r.json(); if (!j.ok) throw new Error(j.error||'Sheet error');
+    let changed = false;
+    const res = addPlan((j.plan||[]).map(x=>({...x, src: x.src || 'Sheet'})), null, true); if (res.added) changed = true;
+    const pendIds = new Set(PEND.filter(p=>p.kind==='scan').flatMap(p=>p.rows.map(x=>x.id)));
+    const local = SL.filter(x=>x.id && pendIds.has(x.id));
+    const remote = (j.scans||[]).map(x=>({...x, line: x.line==='all'?'all':(x.line===''?'':+x.line), box: x.box===''?'':+x.box, onhand: x.onhand===''?'':+x.onhand}));
+    if (remote.length + local.length !== SL.length || (remote.length && !SY.scanIds.has(remote[remote.length-1].id))) changed = true;
+    SL.splice(0, SL.length, ...remote, ...local); slSave(); SY.scanIds = new Set(remote.map(x=>x.id));
+    const lk = JSON.stringify(j.locs||[]); if (lk !== SY.lk) { SY.lk = lk; SY.locs = j.locs||[]; applyLocs(); changed = true; }
+    const d = new Date(); SY.last = `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; SY.ok = true; if (!PEND.length) SY.err = '';
+    const typing = document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && document.activeElement.id !== 'wsc';
+    if ((changed || manual) && !typing && !document.querySelector('.modal:not([hidden])')) render();
+    if (manual) toast('อัปเดตข้อมูลจาก Sheet แล้ว');
+  } catch(e) { SY.ok = false; SY.err = 'เชื่อม Google Sheet ไม่ได้: ' + (e.message||e); if (manual) toast(SY.err); }
+  finally { SY.busy = false; syncPill(); }
+}
+syncPill();
+if (SY.on) { setTimeout(()=>syncNow(), 300); setInterval(()=>{ if (!document.hidden) syncNow(); }, 15000); document.addEventListener('visibilitychange', ()=>{ if (!document.hidden) syncNow(); }); }
+document.addEventListener('click', e=>{ if (e.target.closest('.mockpill') && SY.on) syncNow(true); });
+
 const SC = { res:null, status:'', note:'', loc:'' };
 const ST_ITEM = [['stored','จัดเก็บแล้ว','Stored','ok'],['waiting','รอจัดเก็บ','Waiting for put-away','warn'],['other','อื่นๆ','Other','n']];
 const ST_SUN = [['waitpick','รอผู้ใช้มารับ','Waiting for pickup','warn'],['picked','ผู้ใช้รับแล้ว','Picked up','ok'],['other','อื่นๆ','Other','n']];
@@ -1155,8 +1215,8 @@ function scanSave(){
   if (!SC.status) return toast('เลือกสถานะก่อนบันทึก');
   if (SC.status==='other' && !SC.note.trim()) return toast('กรุณาใส่หมายเหตุสำหรับ "อื่นๆ"');
   const d = new Date(), t = `${TODAY} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
-  SL.push({time:t, code:r.code, type:r.type, po:r.po, line:r.line, box:r.box, item:r.item, desc:r.desc, qty:r.qty, uom:r.uom, planLoc:r.loc||'', loc:SC.loc.trim().toUpperCase(), onhand:r.onhand??'', status:SC.status, note:SC.note.trim()});
-  slSave(); toast(`บันทึกแล้ว: ${stTh(SC.status)}`); SC.res = null; render();
+  const row = {id:newId(), time:t, code:r.code, type:r.type, po:r.po, line:r.line, box:r.box, item:r.item, desc:r.desc, qty:r.qty, uom:r.uom, planLoc:r.loc||'', loc:SC.loc.trim().toUpperCase(), onhand:r.onhand??'', status:SC.status, note:SC.note.trim()}; SL.push(row);
+  slSave(); queue('scan', [row]); toast(`บันทึกแล้ว: ${stTh(SC.status)}`); SC.res = null; render();
   setTimeout(()=>{ const i = document.getElementById('wsc'); if (i) i.focus(); }, 50);
 }
 function scanLogTable(limit){
