@@ -440,7 +440,7 @@ function qr(text){
 const TD = new Date();
 const TODAY = `${String(TD.getDate()).padStart(2,'0')}-${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][TD.getMonth()]}-${TD.getFullYear()}`;
 const YMD = `${String(TD.getFullYear()).slice(2)}${String(TD.getMonth()+1).padStart(2,'0')}${String(TD.getDate()).padStart(2,'0')}`;
-const qrCode = (l, box=1) => l.item ? pkgId(l, box) : String(l.po);
+const qrCode = (l, box=1) => pkgId(l, box);
 const HOSTED = /\.(github\.io|pages\.dev)$/.test(location.hostname);
 const APP_URL = HOSTED ? location.origin + location.pathname : 'https://7sda58.github.io/WMS-PROTOTYPE-/';
 async function getDL(){
@@ -1231,7 +1231,7 @@ async function pullItems(itemsAt){
 
 const SC = { res:null, status:'', note:'', loc:'' };
 const ST_ITEM = [['stored','จัดเก็บแล้ว','Stored','ok'],['waiting','รอจัดเก็บ','Waiting for put-away','warn'],['other','อื่นๆ','Other','n']];
-const ST_SUN = [['waitpick','รอผู้ใช้มารับ','Waiting for pickup','warn'],['picked','ผู้ใช้รับแล้ว','Picked up','ok'],['other','อื่นๆ','Other','n']];
+const ST_SUN = [['waitpick','รอผู้ใช้มารับ','Waiting for pickup','warn'],['picked','ผู้ใช้รับแล้ว','Picked up','ok'],['stored','จัดเก็บแล้ว','Stored','ok'],['waiting','รอจัดเก็บ','Waiting for put-away','warn'],['other','อื่นๆ','Other','n']];
 const stName = k => ({stored:'Stored',waiting:'Waiting for put-away',other:'Other',waitpick:'Waiting for pickup',picked:'Picked up'}[k]||k);
 const stTh = k => ({stored:'จัดเก็บแล้ว',waiting:'รอจัดเก็บ',other:'อื่นๆ',waitpick:'รอผู้ใช้มารับ',picked:'ผู้ใช้รับแล้ว'}[k]||k);
 const stTone = k => ({stored:'g',picked:'g',waiting:'a',waitpick:'a',other:'n'}[k]||'n');
@@ -1274,6 +1274,10 @@ function stScan(){
   const cnt = k => SL.filter(x=>x.status===k).length;
   let res = '';
   if (r && r.err) res = `<div class="sres bad"><b>ไม่พบข้อมูล</b><span>${esc(r.err)}</span></div>`;
+  else if (r && r.type==='PO' && r.lines && r.lines.length>1) {
+    res = `<div class="sres"><b>PO ${esc(r.po)} มี ${r.lines.length} รายการ</b><span>1 ป้าย = 1 รายการ เลือกรายการที่จะบันทึก (ป้ายใหม่จะมี QR แยกทุกรายการ)</span></div>
+    <div class="slist">${r.lines.map(l=>`<button class="srow" style="width:100%;text-align:left;cursor:pointer" data-s="scex:${pkgId(l,1)}"><div><b>${esc(l.desc)}</b><span class="mono">Line ${esc(l.line)} · ${l.item?esc(l.item):'Sundry ไม่มีรหัส'} · ${esc(l.received||l.plan)} ${esc(l.uom||'')}</span></div>${(()=>{ const p = lastStatus(l.po, l.line); return p?`<div class="sr"><span class="chip c-${stTone(p.status)}">${esc(stTh(p.status))}</span></div>`:''; })()}</button>`).join('')}</div>`;
+  }
   else if (r) {
     const opts = r.sundry ? ST_SUN : ST_ITEM, prev = r.po ? lastStatus(r.po, r.line) : null;
     res = `<div class="scard" style="text-align:left;align-items:stretch">
@@ -1290,7 +1294,7 @@ function stScan(){
   }
   return `<div class="swrap">${sTop('สแกนป้าย','Scan label')}
     <label class="sscan"><span>สแกน QR บนป้าย (หรือพิมพ์ แล้วกด Enter)</span><input id="wsc" class="mono" placeholder="PKG-... / เลข PO / รหัส Item" autocomplete="off"></label>
-    ${!r?`<div class="sdemo"><span>ทดลองโดยไม่ใช้เครื่องสแกน:</span>${ex1?sBtn('scex:'+pkgId(ex1),'ป้ายกล่อง '+esc(ex1.item),''):''}${ex2?sBtn('scex:'+ex2.po,'ป้าย Sundry PO '+esc(ex2.po),''):''}</div>`:''}
+    ${!r?`<div class="sdemo"><span>ทดลองโดยไม่ใช้เครื่องสแกน:</span>${ex1?sBtn('scex:'+pkgId(ex1),'ป้ายกล่อง '+esc(ex1.item),''):''}${ex2?sBtn('scex:'+pkgId(ex2),'ป้าย Sundry '+esc(ex2.desc),''):''}</div>`:''}
     ${res}
     <div class="sbar"><h3 class="sh3">ประวัติการสแกน (${SL.length})</h3></div>
     <div class="sstat"><span class="chip c-g">จัดเก็บแล้ว ${cnt('stored')}</span><span class="chip c-a">รอจัดเก็บ ${cnt('waiting')}</span><span class="chip c-a">รอรับ ${cnt('waitpick')}</span><span class="chip c-g">รับแล้ว ${cnt('picked')}</span><span class="chip c-n">อื่นๆ ${cnt('other')}</span></div>
