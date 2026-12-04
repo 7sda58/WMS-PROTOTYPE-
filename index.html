@@ -1,0 +1,1391 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8">
+<title>Digital Stock System</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: enterprise warehouse software used on the shop floor
+   IDEA a real WMS console: fixed navy sidebar, dense tables, one status language
+   PICTURE dashboard process-flow strip linking Receiving > Put-away > Issuing > SL8
+   COLOUR white panels on light gray, navy #14284b, action blue, green/amber/red status only
+   TYPE IBM Plex Sans + Plex Mono for codes
+   LAYOUT sidebar 232px + sticky top bar; content grids collapse under 980px, sidebar becomes a drawer */
+:root{color-scheme:light;--navy:#14284b;--navy2:#1e3a68;--navy3:#2b4c82;--blue:#1f56b8;--bg:#f2f4f7;--panel:#fff;--line:#dde2ea;--line2:#eef1f5;--ink:#141d2b;--mut:#5a6577;--g:#1d8049;--gb:#e5f3ea;--a:#a05f00;--ab:#fdf1d8;--r:#c0352b;--rb:#fbe8e6;--bl:#1f56b8;--blb:#e7eefb;--gr:#5a6577;--grb:#eef0f4}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:12.5px}
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100%}
+/* sidebar */
+.side{background:var(--navy);color:#cfd8e8;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;padding-left:env(safe-area-inset-left,0px);z-index:30}
+.brand{display:flex;gap:10px;align-items:center;padding:14px 16px;border-bottom:1px solid rgba(255,255,255,.08)}
+.logo{width:32px;height:32px;border-radius:6px;background:#fff;color:var(--navy);display:grid;place-items:center;font-weight:700;font-size:13px;flex:none}
+.brand b{display:block;color:#fff;font-size:14px;line-height:1.2}
+.brand span{font-size:11.5px;color:#9fb0cc}
+.nav{flex:1;overflow-y:auto;padding:8px 8px 12px}
+.grp{font-size:11.5px;color:#8798b6;padding:12px 10px 4px}
+.ni{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;color:#d6deeb;padding:8px 10px;border-radius:6px;cursor:pointer;text-align:left;font-size:13.5px}
+.ni svg{width:17px;height:17px;flex:none;stroke:currentColor;fill:none;stroke-width:1.7}
+.ni:hover{background:rgba(255,255,255,.07);color:#fff}
+.ni.on{background:var(--navy3);color:#fff;font-weight:600}
+.ni .bd{margin-left:auto;font-size:11px;background:rgba(255,255,255,.14);padding:1px 7px;border-radius:9px}
+.ni .bd.warn{background:#c0352b;color:#fff}
+.sfoot{padding:12px 16px;border-top:1px solid rgba(255,255,255,.08);font-size:11.5px;color:#9fb0cc}
+.sfoot div{display:flex;align-items:center;gap:6px;margin-top:3px}
+.dot{width:7px;height:7px;border-radius:50%;background:#e2a33a;flex:none}
+/* top bar */
+.main{display:flex;flex-direction:column;min-height:100vh}
+.top{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;height:54px;padding:0 max(20px,env(safe-area-inset-right,0px)) 0 20px}
+.menu{display:none;border:1px solid var(--line);background:#fff;border-radius:6px;width:36px;height:36px;cursor:pointer}
+.crumb{font-size:12px;color:var(--mut);line-height:1.2}
+.ptitle{font-size:17px;font-weight:600;line-height:1.2}
+.gsearch{margin-left:auto;display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:6px;padding:0 10px;height:34px;width:min(320px,30vw);background:#fafbfc}
+.gsearch input{border:0;background:none;outline:none;width:100%;font-size:13px}
+.tmeta{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--mut);white-space:nowrap}
+.mockpill{background:var(--ab);color:var(--a);border:1px solid #f0d9a6;font-weight:600;font-size:11.5px;padding:3px 8px;border-radius:4px}
+.av{width:30px;height:30px;border-radius:50%;background:var(--navy2);color:#fff;display:grid;place-items:center;font-size:11.5px;font-weight:600}
+/* content */
+.content{padding:16px 20px 28px;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px));flex:1}
+.phead{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 16px;margin-bottom:12px}
+.phead h1{font-size:22px;line-height:1.15;margin:0;letter-spacing:-.01em}
+.phead p{margin:2px 0 0;color:var(--mut);font-size:13px;max-width:780px}
+.phead .acts{margin-left:auto;display:flex;flex-wrap:wrap;gap:8px}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin-bottom:14px;overflow-x:auto}
+.tab{border:0;background:none;padding:9px 14px;cursor:pointer;color:var(--mut);font-weight:500;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.tab:hover{color:var(--ink)}
+.tab.on{color:var(--navy);border-bottom-color:var(--navy);font-weight:600}
+.tab .n{font-size:11px;background:var(--grb);border-radius:9px;padding:0 6px;margin-left:5px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;display:flex;flex-direction:column}
+.ph{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line2);flex-wrap:wrap}
+.ph h3{margin:0;font-size:14px;font-weight:600}
+.ph .sub{color:var(--mut);font-size:12px}
+.ph .r{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.pb{padding:12px 14px}
+.pb.flush{padding:0}
+.g{display:grid;gap:14px;margin-bottom:14px}
+.g2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g21{grid-template-columns:minmax(0,1.75fr) minmax(300px,1fr)}
+.g12{grid-template-columns:minmax(240px,.9fr) minmax(0,2.4fr)}
+.col{display:flex;flex-direction:column;gap:14px}
+/* tiles */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(116px,1fr));gap:10px;margin-bottom:14px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 12px;border-top:3px solid var(--line)}
+.tile .k{font-size:12px;color:var(--mut);line-height:1.25;min-height:30px}
+.tile .v{font-size:24px;font-weight:600;line-height:1.1;margin-top:2px;font-variant-numeric:tabular-nums}
+.tile .s{font-size:11.5px;color:var(--mut)}
+.tile.blue{border-top-color:var(--bl)}.tile.amber{border-top-color:#e2a33a}.tile.green{border-top-color:var(--g)}.tile.red{border-top-color:var(--r)}.tile.navy{border-top-color:var(--navy)}
+/* buttons, inputs */
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;border-radius:6px;padding:0 12px;height:32px;cursor:pointer;font-size:13px;font-weight:500;white-space:nowrap}
+.btn:hover{background:#f6f8fb;border-color:#c9d1dd}
+.btn.pri{background:var(--navy);border-color:var(--navy);color:#fff}
+.btn.pri:hover{background:var(--navy2)}
+.btn.sm{height:27px;padding:0 9px;font-size:12px}
+.btn.ok{background:var(--g);border-color:var(--g);color:#fff}
+.btn.dis{opacity:.5;cursor:not-allowed}
+.btn svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8}
+.tb{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line2)}
+.inp{height:32px;border:1px solid var(--line);border-radius:6px;padding:0 10px;background:#fff;font-size:13px}
+.inp.wide{width:min(280px,100%)}
+select.inp{padding-right:6px}
+.tb .sp{flex:1}
+.scan{display:flex;align-items:center;gap:8px;border:2px dashed #b9c4d6;border-radius:8px;padding:10px 12px;background:#f8fafd}
+.scan .ic{width:34px;height:34px;border-radius:6px;background:var(--navy);display:grid;place-items:center;flex:none}
+.scan .ic svg{width:20px;height:20px;stroke:#fff;fill:none;stroke-width:1.8}
+.scan .lb{font-size:11.5px;color:var(--mut)}
+.scan .val{font-size:15px;font-weight:600}
+.scan.done{border-style:solid;border-color:#9fd1b3;background:var(--gb)}
+.scan.bad{border-style:solid;border-color:#eba59f;background:var(--rb)}
+/* tables */
+.scroll{overflow-x:auto}
+table.t{width:100%;border-collapse:collapse;font-size:13px}
+.t th{text-align:left;font-weight:600;font-size:12px;color:var(--mut);background:#f7f8fa;padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.t td{padding:6px 10px;border-bottom:1px solid var(--line2);vertical-align:middle}
+.t tr:last-child td{border-bottom:0}
+.t tbody tr:hover td{background:#f8fafd}
+.t tr.sel td{background:#eef3fc}
+.t tr.click{cursor:pointer}
+.t .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.t .nw{white-space:nowrap}
+.t td.d{color:var(--mut)}
+.cb{width:15px;height:15px;accent-color:var(--navy)}
+.qin{width:70px;height:27px;border:1px solid var(--line);border-radius:4px;text-align:right;padding:0 6px;font-variant-numeric:tabular-nums}
+.pos{color:var(--g);font-weight:600}.neg{color:var(--r);font-weight:600}
+/* chips */
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:10px;white-space:nowrap;line-height:1.5}
+.chip::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.c-g{background:var(--gb);color:var(--g)}.c-a{background:var(--ab);color:var(--a)}.c-r{background:var(--rb);color:var(--r)}.c-b{background:var(--blb);color:var(--bl)}.c-n{background:var(--grb);color:var(--gr)}
+/* misc */
+.kv{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:5px 14px;font-size:13px}
+.kv dt{color:var(--mut)}.kv dd{margin:0;font-weight:500}
+.kvrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px 18px}
+.kvrow .l{font-size:11.5px;color:var(--mut)}.kvrow .v{font-weight:600}
+.check{list-style:none;margin:0;padding:0}
+.check li{display:flex;gap:10px;align-items:flex-start;padding:7px 14px;border-bottom:1px solid var(--line2);font-size:13px}
+.check li:last-child{border-bottom:0}
+.check .m{width:18px;height:18px;border-radius:4px;flex:none;display:grid;place-items:center;font-size:12px;font-weight:700;margin-top:1px}
+.m.ok{background:var(--g);color:#fff}.m.warn{background:#e2a33a;color:#fff}.m.na{background:var(--grb);color:var(--gr)}
+.check .note{display:block;font-size:12px;color:var(--a)}
+.note-bar{display:flex;gap:10px;align-items:flex-start;background:var(--blb);border:1px solid #c7d6f3;color:#1d3d75;border-radius:8px;padding:9px 12px;font-size:12.5px;margin-bottom:14px}
+.note-bar.mock{background:var(--ab);border-color:#f0d9a6;color:#6d4500}
+.note-bar b{white-space:nowrap}
+.foot{color:var(--mut);font-size:11.5px;margin-top:6px}
+.steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;margin-bottom:14px;background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.step{padding:10px 12px;display:flex;gap:8px;align-items:center;border-right:1px solid var(--line2);font-size:12.5px}
+.step:last-child{border-right:0}
+.step i{font-style:normal;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11.5px;font-weight:700;background:var(--grb);color:var(--gr);flex:none}
+.step.done i{background:var(--g);color:#fff}.step.cur{background:#f2f6fd}.step.cur i{background:var(--navy);color:#fff}.step.err i{background:var(--r);color:#fff}
+.verdict{border-radius:8px;padding:14px;display:flex;gap:12px;align-items:center}
+.verdict.ok{background:var(--gb);border:1px solid #9fd1b3}.verdict.bad{background:var(--rb);border:1px solid #eba59f}
+.verdict .big{font-size:20px;font-weight:700}
+.verdict.ok .big{color:var(--g)}.verdict.bad .big{color:var(--r)}
+.locs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.locbox{border:1px solid var(--line);border-radius:8px;padding:10px 12px;text-align:center}
+.locbox .l{font-size:11.5px;color:var(--mut)}
+.locbox .v{font-family:"IBM Plex Mono",monospace;font-size:24px;font-weight:500;letter-spacing:.02em}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{border:0;background:#fff;padding:0 11px;height:30px;cursor:pointer;font-size:12.5px;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--navy);color:#fff}
+/* labels */
+.label{border:1.5px solid #222;border-radius:4px;background:#fff;padding:10px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;aspect-ratio:4/3;max-width:360px;grid-template-rows:auto 1fr auto;align-items:start;font-size:12px;color:#111}
+.label .hd{grid-column:1/-1;display:flex;justify-content:space-between;border-bottom:1.5px solid #222;padding-bottom:5px;font-weight:700;font-size:11px}
+.label .it{font-size:17px;overflow-wrap:anywhere;font-weight:700;font-family:"IBM Plex Mono",monospace;line-height:1.1}
+.label .ds{font-size:12px;line-height:1.25;margin-top:2px}
+.label .f{display:grid;grid-template-columns:auto 1fr;gap:1px 8px;margin-top:6px;font-size:11.5px}
+.label .f span{color:#555}
+.label .f b{font-weight:600}
+.label .qr{width:96px;align-self:start}
+.label .qr svg{width:96px;height:96px;display:block}
+.label .loc{grid-column:1/-1;border-top:1.5px solid #222;padding-top:5px;display:flex;justify-content:space-between;align-items:baseline}
+.label .loc b{font-family:"IBM Plex Mono",monospace;font-size:18px}
+.labels{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.opt{border:1px solid var(--line);border-radius:8px;padding:10px 12px;cursor:pointer;background:#fff;text-align:left}
+.opt.on{border-color:var(--navy);box-shadow:inset 0 0 0 1px var(--navy);background:#f5f8fd}
+.opt b{display:block;font-size:13.5px}.opt span{font-size:12px;color:var(--mut)}
+/* flow */
+.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;position:relative}
+.st{position:relative;padding:12px 14px 12px 14px;border-right:1px solid var(--line2);cursor:pointer;background:#fff}
+.st:hover{background:#f8fafd}
+.st:last-child{border-right:0}
+.st .nm{font-size:12px;color:var(--mut);display:flex;align-items:center;gap:6px}
+.st .nm i{font-style:normal;width:18px;height:18px;border-radius:50%;background:var(--navy);color:#fff;font-size:10.5px;display:grid;place-items:center;font-weight:700}
+.st .big{font-size:26px;font-weight:600;line-height:1.15;font-variant-numeric:tabular-nums}
+.st .big small{font-size:13px;color:var(--mut);font-weight:500}
+.st .bar{height:6px;background:var(--line2);border-radius:3px;margin-top:8px;overflow:hidden}
+.st .bar span{display:block;height:100%;background:var(--navy3)}
+.st .ln{font-size:12px;color:var(--mut);margin-top:5px}
+.st::after{content:"";position:absolute;right:-9px;top:50%;width:16px;height:16px;background:#fff;border-top:1px solid var(--line);border-right:1px solid var(--line);transform:translateY(-50%) rotate(45deg);z-index:2}
+.st:last-child::after{display:none}
+.sl8band{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:9px 14px;border-top:1px dashed var(--line);background:#fafbfc;font-size:12.5px;cursor:pointer}
+.sl8band b{color:var(--navy)}
+/* bars & charts */
+.hb{display:grid;grid-template-columns:minmax(110px,max-content) minmax(0,1fr) 64px;gap:6px 10px;align-items:center;font-size:12.5px}
+.hb .tr{height:12px;background:var(--line2);border-radius:3px;position:relative;overflow:visible}
+.hb .tr span{display:block;height:100%;border-radius:3px;background:var(--navy3)}
+.hb .tr .tg{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--r)}
+.hb .vv{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.cols{display:flex;align-items:flex-end;gap:10px;height:170px;padding-top:6px}
+.cols .c{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}
+.cols .stk{width:100%;max-width:34px;display:flex;flex-direction:column-reverse;border-radius:3px 3px 0 0;overflow:hidden}
+.cols .stk span{display:block}
+.cols .h{font-size:11.5px;color:var(--mut)}
+.leg{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--mut)}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.fig{position:relative;height:240px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig text{font:12px "IBM Plex Sans",sans-serif;fill:var(--mut)}
+.db{display:grid;grid-template-columns:minmax(130px,max-content) minmax(0,1fr) max-content;gap:10px 12px;align-items:center;font-size:12.5px}
+.db .tr{position:relative;height:18px}
+.db .tr::before{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:var(--line)}
+.db .a,.db .b{position:absolute;top:50%;width:12px;height:12px;border-radius:50%;transform:translate(-50%,-50%)}
+.db .a{background:#aab4c3}.db .b{background:var(--navy)}
+.db .ln{position:absolute;top:50%;height:3px;background:var(--navy3);transform:translateY(-50%)}
+.bigkpi{display:flex;gap:18px;align-items:flex-end;flex-wrap:wrap}
+.bigkpi .v{font-size:38px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums;color:var(--navy)}
+.bigkpi .m{font-size:12.5px;color:var(--mut)}
+.bigkpi .m b{color:var(--ink)}
+.bullet{position:relative;height:22px;background:linear-gradient(90deg,#e9edf3 0 60%,#dfe5ee 60% 85%,#d3dbe7 85%);border-radius:3px;margin-top:12px}
+.bullet .ac{position:absolute;left:0;top:7px;height:8px;background:var(--navy);border-radius:2px}
+.bullet .tg{position:absolute;top:-3px;bottom:-3px;width:3px;background:var(--r)}
+.bullet .bf{position:absolute;top:7px;height:8px;width:2px;background:#8a96a8}
+.sec{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px}
+.sk{background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.sk .k{font-size:12px;color:var(--mut)}
+.sk .v{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+.sk .v small{font-size:12px;color:var(--mut);font-weight:500;margin-left:3px}
+.sk .d{font-size:12px}
+.ds{display:flex;flex-direction:column}
+.dsi{border:0;border-bottom:1px solid var(--line2);background:#fff;text-align:left;padding:10px 14px;cursor:pointer;display:grid;grid-template-columns:1fr auto;gap:2px 8px}
+.dsi:last-child{border-bottom:0}
+.dsi:hover{background:#f8fafd}
+.dsi.on{background:#eef3fc;box-shadow:inset 3px 0 0 var(--navy)}
+.dsi b{font-size:13.5px}.dsi span{font-size:12px;color:var(--mut)}
+.drop{border:2px dashed #c3ccda;border-radius:8px;padding:16px;text-align:center;color:var(--mut);font-size:12.5px;background:#fafbfd}
+.drop b{color:var(--ink)}
+.vsum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.vsum div{border-radius:6px;padding:8px 10px}
+.vsum .l{font-size:11.5px}.vsum .v{font-size:18px;font-weight:600}
+.issues{margin:10px 0 0;padding-left:18px;font-size:12.5px;color:var(--mut)}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(20px);background:var(--navy);color:#fff;padding:9px 16px;border-radius:6px;font-size:13px;opacity:0;pointer-events:none;transition:.2s;z-index:60;max-width:calc(100vw - 32px)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+body.staff .app{grid-template-columns:minmax(0,1fr)}
+body.staff .side,body.staff .menu,body.staff .gsearch{display:none}
+.modeseg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-left:12px}
+.modeseg button{white-space:nowrap;border:0;background:#fff;padding:0 12px;height:34px;cursor:pointer;font-size:13px;font-weight:600;color:var(--mut)}
+.modeseg button.on{background:var(--navy);color:#fff}
+body.staff .content{background:#eef1f5}
+.swrap{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.shello h2{font-size:30px;margin:6px 0 2px}.shello p{margin:0;color:var(--mut);font-size:16px}
+.stiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.stile{border:0;border-radius:14px;background:var(--c);color:#fff;padding:22px 20px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:2px;min-height:170px;box-shadow:0 2px 0 rgba(0,0,0,.15)}
+.stile:active{transform:translateY(1px)}
+.stile svg{width:40px;height:40px;stroke:#fff;fill:none;stroke-width:1.7;margin-bottom:auto}
+.stile b{font-size:28px;line-height:1.15}.stile .en{font-size:14px;opacity:.8}.stile .ct{font-size:15px;margin-top:6px;background:rgba(255,255,255,.18);border-radius:6px;padding:3px 8px;align-self:flex-start}
+.snote{background:#fff7e6;border:1px solid #f0d9a6;color:#6d4500;border-radius:10px;padding:12px 14px;font-size:16px}
+.sfoot{color:var(--mut);font-size:13px;text-align:center;margin:4px 0}
+.stop{display:flex;align-items:center;gap:12px}
+.stop h2{margin:0;font-size:26px;line-height:1.15}.stop p{margin:0;color:var(--mut);font-size:14px}
+.sback{border:1px solid var(--line);background:#fff;border-radius:10px;height:48px;padding:0 16px;font-size:17px;font-weight:600;cursor:pointer;white-space:nowrap}
+.ssteps{display:flex;gap:6px}
+.ssteps div{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;color:var(--mut);text-align:center}
+.ssteps i{font-style:normal;width:30px;height:30px;border-radius:50%;background:#dde2ea;display:grid;place-items:center;font-weight:700;color:var(--mut)}
+.ssteps .done i{background:var(--g);color:#fff}.ssteps .cur i{background:var(--navy);color:#fff}.ssteps .cur{color:var(--ink);font-weight:600}
+.sscan{display:flex;flex-direction:column;gap:6px;background:#fff;border:2px dashed #9fb0cc;border-radius:12px;padding:14px}
+.sscan span{font-size:16px;font-weight:600}
+.sscan input{height:56px;font-size:22px;border:1px solid var(--line);border-radius:8px;padding:0 14px;width:100%}
+.sh3{margin:4px 0 0;font-size:17px}
+.slist{display:flex;flex-direction:column;gap:10px}
+.srow{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;text-align:left;cursor:pointer;min-height:72px;width:100%}
+div.srow{cursor:default}
+.srow:hover{border-color:#9fb0cc}
+.srow>div:first-child{flex:1;display:flex;flex-direction:column;gap:3px}
+.srow b{font-size:18px;line-height:1.25}.srow span{color:var(--mut);font-size:14px}
+.srow .sr{text-align:right;display:flex;flex-direction:column;align-items:flex-end}
+.srow .sr b{font-size:22px;white-space:nowrap}
+.srow.ok{border-color:#9fd1b3;background:#f2faf5}.srow.ok .sr b{color:var(--g)}
+.srow.warn{border-color:#f0d9a6;background:#fffaf0}
+.stag{background:var(--ab);color:var(--a)!important;border-radius:6px;padding:1px 8px;font-weight:600}
+.scard{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:4px;text-align:center;align-items:center}
+.scard .big{font-size:22px;line-height:1.25}.scard>span{color:var(--mut);font-size:15px}
+.sexp{margin-top:8px;font-size:18px}.sexp b{font-size:24px}
+.sloc{font-family:"IBM Plex Mono",monospace;font-size:clamp(40px,11vw,64px);font-weight:500;color:var(--navy);line-height:1.1;letter-spacing:.02em}
+.sqty{display:flex;justify-content:center;align-items:center;gap:12px}
+.sqty button{width:72px;height:72px;border-radius:14px;border:1px solid var(--line);background:#fff;font-size:36px;cursor:pointer;font-weight:600}
+.sqty input{width:150px;height:72px;font-size:38px;text-align:center;border:2px solid var(--navy);border-radius:12px;font-weight:600}
+.sunit{text-align:center;margin:-6px 0 0;color:var(--mut);font-size:15px}
+.sbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;min-height:64px;border-radius:12px;border:1px solid var(--line);background:#fff;cursor:pointer;padding:8px 14px}
+.sbtn b{font-size:20px}.sbtn span{font-size:13px;opacity:.75}
+.sbtn.pri{background:var(--navy);border-color:var(--navy);color:#fff}
+.sbtn.ok{background:var(--g);border-color:var(--g);color:#fff}
+.sdemo{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.sdemo>span{width:100%;color:var(--mut);font-size:14px}
+.sdemo .sbtn{flex:1;min-width:150px;min-height:56px}.sdemo .sbtn b{font-size:17px}
+.swarn{background:var(--ab);color:#6d4500;border-radius:10px;padding:12px 14px;font-size:17px;font-weight:600;text-align:center}
+.sok{background:var(--gb);color:var(--g);border-radius:10px;padding:12px 14px;font-size:17px;font-weight:600;text-align:center}
+.sres{border-radius:12px;padding:18px;text-align:center;display:flex;flex-direction:column;gap:4px}
+.sres b{font-size:26px}.sres span{font-size:17px}
+.sres.ok{background:var(--gb);color:var(--g);border:2px solid #9fd1b3}
+.sres.bad{background:var(--rb);color:var(--r);border:2px solid #eba59f}
+.sbigok{background:#fff;border-radius:14px;padding:28px;text-align:center;display:flex;flex-direction:column;gap:6px;font-size:64px;color:var(--g);line-height:1}
+.sbigok b{font-size:28px;color:var(--ink)}.sbigok span{font-size:16px;color:var(--mut)}
+.slabel{display:flex;justify-content:center}
+.stile.wide{min-height:120px}
+.sgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+.sgrid div{background:#f4f6f9;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.sgrid span{font-size:13px;color:var(--mut)}.sgrid b{font-size:24px}.sgrid b.mono{font-size:26px;color:var(--navy)}.sgrid small{font-size:13px;color:var(--mut);font-weight:500}
+.sopts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.sopt{border:2px solid var(--line);background:#fff;border-radius:12px;min-height:76px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:8px}
+.sopt b{font-size:19px}.sopt span{font-size:12.5px;color:var(--mut)}
+.sopt.on.ok{background:var(--gb);border-color:var(--g)}.sopt.on.warn{background:var(--ab);border-color:#e2a33a}.sopt.on.n{background:#e8ebf0;border-color:var(--gr)}
+.sstat{display:flex;flex-wrap:wrap;gap:6px}
+.sxl{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:600px){.sgrid{grid-template-columns:1fr 1fr}.sopts{grid-template-columns:1fr}.sxl{grid-template-columns:1fr}}
+.sbar{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sball{border:1px solid var(--line);background:#fff;border-radius:10px;height:44px;padding:0 14px;font-size:15px;font-weight:600;cursor:pointer}
+.shint{margin:-6px 0 0;color:var(--mut);font-size:14px}
+.srowx{display:flex;gap:10px;align-items:stretch}
+.srowx .srow{flex:1}
+.stick{width:64px;flex:none;border:2px solid #9fb0cc;background:#fff;border-radius:12px;font-size:30px;font-weight:700;color:#fff;cursor:pointer}
+.srowx.on .stick{background:var(--navy);border-color:var(--navy)}
+.srowx.on .srow{border-color:var(--navy);background:#f3f6fc}
+.sprint{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:5;box-shadow:0 6px 20px rgba(20,40,75,.25);border-radius:12px}
+@media(max-width:600px){.stiles{grid-template-columns:1fr 1fr;gap:10px}.stile{min-height:140px;padding:16px}.stile b{font-size:22px}.ssteps span{display:none}}
+
+.scrim{display:none}
+.modal{position:fixed;inset:0;background:rgba(10,20,40,.4);z-index:70;display:grid;place-items:center;padding:16px}
+.modal[hidden]{display:none}
+.pvbox{width:min(980px,100%)}
+.pvpages{display:flex;flex-direction:column;gap:14px;padding:14px;background:#e9ecf1;max-height:65vh;overflow:auto}
+.pvpage{display:flex;flex-direction:column;align-items:center;gap:4px}
+.pvpage canvas{background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.2);width:100%;height:auto}
+.pvpage canvas.lb{max-width:420px}
+.pvpage span{font-size:12px;color:var(--mut)}
+.mbox{background:#fff;border-radius:10px;width:min(620px,100%);max-height:calc(100vh - 32px);overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+.mform{display:flex;flex-direction:column;gap:10px}
+.mform label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--mut);flex:1}
+.mform .inp{width:100%;font-size:16px;height:38px;color:var(--ink)}
+.mform .inp[readonly]{background:#f3f5f8;color:var(--mut)}
+.frow{display:flex;gap:10px;flex-wrap:wrap}
+.mErr{color:var(--r);font-size:12.5px;padding:0 14px}
+.mact{display:flex;justify-content:flex-end;gap:8px;padding:12px 14px;border-top:1px solid var(--line2)}
+.btn[disabled]{opacity:.45;cursor:default}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+@media(max-width:1180px){.g21,.g12{grid-template-columns:minmax(0,1fr)}.g3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:980px){.app{grid-template-columns:minmax(0,1fr)}.side{position:fixed;left:0;top:0;bottom:0;width:250px;transform:translateX(-100%);transition:transform .2s}.side.open{transform:none}.scrim.open{display:block;position:fixed;inset:0;background:rgba(10,20,40,.35);z-index:25}.menu{display:grid;place-items:center}.gsearch{display:none}.g2,.g3{grid-template-columns:minmax(0,1fr)}.flow{grid-template-columns:repeat(2,minmax(0,1fr))}.st:nth-child(2)::after{display:none}.st:nth-child(-n+2){border-bottom:1px solid var(--line2)}.steps{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}}
+@media(max-width:600px){.tmeta .dt,.tmeta .sh{display:none}.content{padding-top:12px}.phead h1{font-size:20px}.locs{grid-template-columns:1fr}.hb{grid-template-columns:minmax(90px,max-content) minmax(0,1fr) 54px}.db{grid-template-columns:minmax(100px,max-content) minmax(0,1fr) max-content}.vsum{grid-template-columns:1fr 1fr 1fr}}
+</style>
+
+<div class="app">
+  <aside class="side" id="side">
+    <div class="brand"><div class="logo">HT</div><div><b>Digital Stock</b><span>Heil Trailer Asia Limited</span></div></div>
+    <nav class="nav" id="nav"></nav>
+    <div class="sfoot">
+      <div><span class="dot"></span>Mock data, Phase 01 prototype</div>
+      <div><span class="dot" style="background:#3fbf73"></span>Item Master: real SL8 list</div>
+      <div><span class="dot" style="background:#8798b6"></span>SL8 not connected</div>
+    </div>
+  </aside>
+  <div class="scrim" id="scrim"></div>
+  <div class="main">
+    <header class="top">
+      <button class="menu" id="menuBtn" aria-label="Open menu"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+      <div><div class="crumb" id="crumb">Overview</div><div class="ptitle" id="ptitle">Dashboard</div></div>
+      <label class="gsearch"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#5a6577" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="gs" placeholder="Search PO, item, location, MR..."></label>
+      <div class="modeseg" role="group" aria-label="Screen mode"><button id="mStaff" data-mode="staff">พนักงาน Staff</button><button id="mFull" data-mode="full">Supervisor</button></div>
+      <div class="tmeta"><span class="dt" id="tdate"></span><span class="sh" id="tshift"></span><span class="mockpill">MOCK DATA</span><span class="av" title="No login in prototype">WH</span></div>
+    </header>
+    <main class="content" id="view">Loading prototype...</main>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<div class="modal" id="pvModal" hidden><div class="mbox pvbox"><div class="ph"><h3>ตัวอย่างก่อนพิมพ์ / Print preview</h3><span class="sub" id="pvInfo"></span><div class="r"><button type="button" class="btn sm" id="pvClose">ปิด</button></div></div>
+<div class="tb"><div class="seg" id="pvSeg"></div><span class="sp"></span><button type="button" class="btn pri" id="pvDl">ดาวน์โหลด PDF</button></div>
+<div class="pvpages" id="pvPages"></div><div class="foot" style="padding:0 14px 12px">ตอนสั่งพิมพ์ ให้เลือกขนาดจริง (Actual size / 100%) ไม่ย่อให้พอดีหน้า เพื่อให้ป้ายขนาดถูกต้อง</div></div></div>
+<div class="modal" id="modal" hidden><form class="mbox" id="mForm" novalidate><div class="ph"><h3 id="mTitle">Edit</h3><span class="sub">Saved for this session only</span></div><div class="pb mform" id="mBody"></div><div class="mErr" id="mErr"></div><div class="mact"><button type="button" class="btn" id="mCancel">Cancel</button><button type="submit" class="btn pri">Save</button></div></form></div>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="mock-data.js"></script>
+<script>
+{
+const M = window.MOCK;
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- navigation config ---------- */
+const IC = {
+  dashboard:'<rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/>',
+  receiving:'<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M12 11v10M3 7l9 4 9-4"/>',
+  putaway:'<path d="M4 21V4h16v17M4 10h16M4 16h16M9 4v17"/>',
+  issuing:'<path d="M4 12h12M12 6l6 6-6 6"/><path d="M20 4v16"/>',
+  inventory:'<path d="M9 11l2 2 4-4"/><rect x="4" y="3" width="16" height="18" rx="2"/>',
+  data:'<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+  sl8:'<path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/>',
+  kpi:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'
+};
+const NAV = [
+  {g:'Overview', items:[['dashboard','Dashboard']]},
+  {g:'Operations', items:[['receiving','Receiving','9'],['putaway','Put-away & Storage','7'],['issuing','Issuing','4']]},
+  {g:'Control', items:[['inventory','Inventory Control'],['sl8','SL8 Monitoring','8','warn']]},
+  {g:'Data & Reports', items:[['data','Data Management'],['kpi','KPI & Reports']]}
+];
+const GROUP = {}; const TITLE = {};
+NAV.forEach(n => n.items.forEach(i => { GROUP[i[0]] = n.g; TITLE[i[0]] = i[1]; }));
+
+/* ---------- UI state (presentation only) ---------- */
+const S = { mode:'full', page:'dashboard', tab:{receiving:'plan', putaway:'waiting', issuing:'requests', inventory:'compare', data:'datasets'},
+  po:'26902590', poItem:0, boxes:1, sel:new Set(), planDate:'All', isq:'WASHER', labelOpt:'po', scanCase:'match', ds:'item', sl8Type:'All', sl8St:'All', invF:'All' };
+
+/* ---------- helpers ---------- */
+const TONE = { g:['Active','Received','Done','Match','Verified','Completed','Issued','Closed','Valid','Printed','Reprinted','Yes'],
+  a:['Pending','Short','Picking','Review','Variance','Requested','Partial','Warning'],
+  r:['Mismatch','Overdue','Location mismatch','Error','No'],
+  n:['Inactive','Not verified','Not counted','-',''] };
+const tone = s => { for (const k in TONE) if (TONE[k].includes(s)) return k; if (/error/i.test(s)) return 'r'; if (/warning/i.test(s)) return 'a'; return 'b'; };
+const chip = s => s ? `<span class="chip c-${tone(s)}">${esc(s)}</span>` : '<span class="d">-</span>';
+const btn = (l, c='', ic='') => `<button class="btn ${c}" data-proto>${ic}${esc(l)}</button>`;
+const SV = { print:'<svg viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M8 14h8v7H8z"/></svg>',
+  up:'<svg viewBox="0 0 24 24"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg>',
+  dl:'<svg viewBox="0 0 24 24"><path d="M12 4v12M6 10l6 6 6-6M4 20h16"/></svg>',
+  ok:'<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>',
+  qr:'<svg viewBox="0 0 24 24"><path d="M3 7V3h4M17 3h4v4M21 17v4h-4M7 21H3v-4M7 12h10"/></svg>' };
+const panel = (title, body, opt={}) => `<section class="panel" ${opt.style?`style="${opt.style}"`:''}><div class="ph"><h3>${esc(title)}</h3>${opt.sub?`<span class="sub">${esc(opt.sub)}</span>`:''}${opt.r?`<div class="r">${opt.r}</div>`:''}</div>${opt.tb||''}<div class="pb ${opt.flush?'flush':''}">${body}</div></section>`;
+const table = (cols, rows, opt={}) => `<div class="scroll"><table class="t"><thead><tr>${cols.map(c=>`<th class="${c.c||''}">${c.h}</th>`).join('')}</tr></thead><tbody>${rows.map((r,i)=>`<tr ${opt.rowAttr?opt.rowAttr(r,i):''}>${cols.map(c=>`<td class="${c.c||''}">${c.f?c.f(r,i):esc(r[c.k])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+const tabs = (page, list) => `<div class="tabs">${list.map(([id,l,n])=>`<button class="tab ${S.tab[page]===id?'on':''}" data-tab="${page}:${id}">${esc(l)}${n?`<span class="n">${n}</span>`:''}</button>`).join('')}</div>`;
+const head = (h, p, acts='') => `<div class="phead"><div><h1>${esc(h)}</h1><p>${esc(p)}</p></div>${acts?`<div class="acts">${acts}</div>`:''}</div>`;
+const tb = inner => `<div class="tb">${inner}</div>`;
+const search = ph => `<input class="inp wide" placeholder="${esc(ph)}">`;
+const sel = opts => `<select class="inp">${opts.map(o=>`<option>${esc(o)}</option>`).join('')}</select>`;
+const mockNote = t => `<div class="foot">Mock data. ${esc(t||'Fields and values are placeholders until real data is provided.')}</div>`;
+const itemCell = r => r.item ? `<span class="mono">${esc(r.item)}</span>${r.inMaster===false?' <span class="chip c-r">Not in master</span>':''}` : '<span class="chip c-a" title="Sundry item: received but not stored. Waits at pickup area for the requester.">Sundry, hold for pickup</span>';
+const pct = (a,b) => b ? Math.round(a/b*100) : 0;
+const fmt = v => v==null ? '-' : String(v);
+
+/* QR as SVG: real code when the QR library loaded, else a placeholder pattern */
+function qr(text){
+  const m = qrMatrix(text);
+  if (m) { let r=''; for (let y=0;y<m.n;y++) for (let x=0;x<m.n;x++) if (m.dark(y,x)) r += `M${x} ${y}h1v1h-1z`; return `<svg viewBox="-1 -1 ${m.n+2} ${m.n+2}" shape-rendering="crispEdges"><rect x="-1" y="-1" width="${m.n+2}" height="${m.n+2}" fill="#fff"/><path d="${r}" fill="#111"/></svg>`; }
+  return '<svg viewBox="0 0 10 10"><rect width="10" height="10" fill="#eee"/><text x="5" y="5.6" font-size="1.4" text-anchor="middle" fill="#888">QR loading</text></svg>';
+}
+/* ---------- Real QR + label printing (temporary, PDF download) ---------- */
+const TD = new Date();
+const TODAY = `${String(TD.getDate()).padStart(2,'0')}-${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][TD.getMonth()]}-${TD.getFullYear()}`;
+const YMD = `${String(TD.getFullYear()).slice(2)}${String(TD.getMonth()+1).padStart(2,'0')}${String(TD.getDate()).padStart(2,'0')}`;
+const qrCode = (l, box=1) => l.item ? pkgId(l, box) : String(l.po);
+const HOSTED = /\.(github\.io|pages\.dev)$/.test(location.hostname);
+const APP_URL = HOSTED ? location.origin + location.pathname : 'https://claude.ai/artifact/HhpkKTiXTwuRzzfT6JYpNh';
+async function getDL(){
+  try { const d = await window.claude?.use?.('downloads'); if (d) return d; } catch(e) {}
+  return { save: async ({filename, data}) => { const b = data instanceof Blob ? data : new Blob([data]); const u = URL.createObjectURL(b); const a = document.createElement('a'); a.href = u; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u), 4000); return {status:'saved'}; } };
+}
+const qrData = (l, box=1) => `${APP_URL}#s-${qrCode(l, box)}`;
+function qrMatrix(text){
+  if (typeof window.qrcode !== 'function') return null;
+  try { const q = window.qrcode(0, 'M'); q.addData(text); q.make(); const n = q.getModuleCount(); return {n, dark:(r,c)=>q.isDark(r,c)}; } catch(e) { return null; }
+}
+let PDFLIB = null;
+const loadPDF = () => PDFLIB || (PDFLIB = new Promise((res,rej)=>{ const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js'; sc.onload = ()=>res(window.jspdf.jsPDF); sc.onerror = ()=>{ PDFLIB = null; rej(new Error('Could not load the PDF tool')); }; document.head.appendChild(sc); }));
+function wrapText(ctx, t, maxW, maxLines){
+  const words = String(t).split(/(\s+)/); const out = []; let line = '';
+  for (const w of words) { const test = line + w; if (ctx.measureText(test).width > maxW && line.trim()) { out.push(line.trim()); line = w.trimStart(); } else line = test; }
+  if (line.trim()) out.push(line.trim());
+  if (out.length > maxLines) { out.length = maxLines; out[maxLines-1] = out[maxLines-1].replace(/.{2}$/,'') + '…'; }
+  return out;
+}
+function drawLabel(l, box, nbox){
+  const W = 1181, H = 886, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  const F = (s,w=500,mono) => `${w} ${s}px ${mono?'"IBM Plex Mono",ui-monospace,monospace':'"IBM Plex Sans","Noto Sans Thai",Tahoma,sans-serif'}`;
+  x.fillStyle = '#fff'; x.fillRect(0,0,W,H); x.strokeStyle = '#000'; x.lineWidth = 5; x.strokeRect(14,14,W-28,H-28); x.fillStyle = '#000'; x.textBaseline = 'top';
+  x.font = F(30,700); x.fillText(l.item ? 'HEIL TRAILER ASIA - RECEIVING' : 'SUNDRY - HOLD FOR PICKUP', 40, 36);
+  x.textAlign = 'right'; x.fillText(TODAY, W-40, 36); x.textAlign = 'left';
+  x.fillRect(40, 84, W-80, 4);
+  const qs = 330, qx = W-40-qs, qy = 112, m = qrMatrix(qrData(l, box));
+  if (m) { const u = qs/(m.n+2); for (let r=0;r<m.n;r++) for (let cc=0;cc<m.n;cc++) if (m.dark(r,cc)) x.fillRect(Math.round(qx+u*(cc+1)), Math.round(qy+u*(r+1)), Math.ceil(u), Math.ceil(u)); }
+  const tw = qx - 70;
+  x.font = F(l.item?66:58,700,true); let y = 108; wrapText(x, l.item || ('PO ' + l.po), tw, 2).forEach(t=>{ x.fillText(t, 40, y); y += 72; });
+  x.font = F(34,500); wrapText(x, l.desc, tw, 2).forEach(t=>{ x.fillText(t, 40, y); y += 44; }); y += 14;
+  const rows = l.item ? [['Package ID', pkgId(l, box)], ['PO No.', `${l.po}  Line ${l.line}`], ['Quantity', `${l.qty} ${l.uom}`]] : [['Line', String(l.line)], ['Quantity', `${l.qty} ${l.uom}`], ['Vendor', l.supplier||'-']];
+  rows.forEach(([k,v])=>{ x.font = F(28,500); x.fillStyle = '#444'; x.fillText(k, 40, y+4); x.fillStyle = '#000'; x.font = F(k==='Package ID'?30:34,700,k==='Package ID'); x.fillText(wrapText(x, v, tw-200, 1)[0]||'', 240, y); y += 46; });
+  x.font = F(24,500,true); x.textAlign = 'center'; x.fillText(qrCode(l, box), qx+qs/2, qy+qs+6); x.textAlign = 'left';
+  x.fillRect(40, H-180, W-80, 4);
+  x.font = F(28,500); x.fillText(l.item ? 'Planned location (assumed)' : 'Not stored. Requester picks up.', 40, H-158);
+  x.font = F(34,700); x.fillText(`Box ${box} of ${nbox}`, 40, H-110);
+  x.font = F(96,700,true); x.textAlign = 'right'; x.fillText(l.item ? (l.loc || '-') : 'PICKUP', W-40, H-160); x.textAlign = 'left';
+  return c;
+}
+const PR = { labels:[], name:'', layout:'a4x4' };
+const LAYOUTS = { a4x4:{th:'A4 แผ่นละ 4 ป้าย', en:'A4, 4 per sheet', per:4}, label:{th:'ป้ายสติกเกอร์ 100 x 75 มม.', en:'1 label per page', per:1} };
+function cellsA4(){ const W=297,H=210,m=8,cw=(W-2*m)/2,ch=(H-2*m)/2,lw=Math.min(cw-6,(ch-6)*4/3),lh=lw*3/4; return [0,1,2,3].map(i=>{const cx=m+(i%2)*cw, cy=m+Math.floor(i/2)*ch; return {x:cx+(cw-lw)/2, y:cy+(ch-lh)/2, w:lw, h:lh};}); }
+function sheetCanvas(start){
+  const lay = PR.layout, W = lay==='a4x4'?297:100, H = lay==='a4x4'?210:75, s = 1000/W, c = document.createElement('canvas'); c.width = 1000; c.height = Math.round(H*s);
+  const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0,0,c.width,c.height);
+  if (lay==='a4x4') {
+    cellsA4().forEach((r,i)=>{ const lb = PR.labels[start+i]; if (lb) x.drawImage(lb, r.x*s, r.y*s, r.w*s, r.h*s); });
+    x.setLineDash([6,6]); x.strokeStyle = '#999'; x.lineWidth = 1; x.beginPath(); x.moveTo(c.width/2,0); x.lineTo(c.width/2,c.height); x.moveTo(0,c.height/2); x.lineTo(c.width,c.height/2); x.stroke();
+  } else x.drawImage(PR.labels[start], 0, 0, c.width, c.height);
+  return c;
+}
+function renderPreview(){
+  const per = LAYOUTS[PR.layout].per, n = PR.labels.length, pages = Math.ceil(n/per);
+  $('#pvInfo').textContent = `${n} ป้าย · ${pages} หน้า (${LAYOUTS[PR.layout].en})`;
+  $('#pvSeg').innerHTML = Object.entries(LAYOUTS).map(([k,v])=>`<button type="button" class="${k===PR.layout?'on':''}" data-pvl="${k}">${v.th}</button>`).join('');
+  const box = $('#pvPages'); box.innerHTML = '';
+  for (let p=0;p<pages;p++) { const wrap = document.createElement('div'); wrap.className = 'pvpage'; const cv = sheetCanvas(p*per); cv.className = PR.layout==='a4x4'?'a4':'lb'; wrap.appendChild(cv); const cap = document.createElement('span'); cap.textContent = `หน้า ${p+1} / ${pages}`; wrap.appendChild(cap); box.appendChild(wrap); }
+}
+async function printLabels(list, name){
+  if (!list.length) return toast('No labels to print.');
+  try { await document.fonts.ready; } catch(e) {}
+  PR.labels = []; list.forEach(({l, boxes})=>{ for (let b=1;b<=boxes;b++) PR.labels.push(drawLabel(l,b,boxes)); });
+  PR.name = name; renderPreview(); $('#pvModal').hidden = false;
+  loadPDF().catch(()=>{});
+}
+async function downloadPDF(){
+  const btnEl = $('#pvDl'); btnEl.disabled = true;
+  try {
+    const jsPDF = await loadPDF(), a4 = PR.layout==='a4x4';
+    const doc = a4 ? new jsPDF({orientation:'landscape', unit:'mm', format:'a4'}) : new jsPDF({orientation:'landscape', unit:'mm', format:[100,75]});
+    const imgs = PR.labels.map(c=>c.toDataURL('image/jpeg',0.92));
+    if (a4) { const cells = cellsA4(); for (let p=0;p<imgs.length;p+=4) { if (p) doc.addPage('a4','landscape'); doc.setLineDashPattern([2,2],0); doc.setDrawColor(150); doc.setLineWidth(0.2); doc.line(148.5,0,148.5,210); doc.line(0,105,297,105); for (let i=0;i<4&&p+i<imgs.length;i++) { const r = cells[i]; doc.addImage(imgs[p+i],'JPEG',r.x,r.y,r.w,r.h); } } }
+    else imgs.forEach((im,i)=>{ if (i) doc.addPage([100,75],'landscape'); doc.addImage(im,'JPEG',0,0,100,75); });
+    const dl = await getDL();
+    if (!dl) { toast('ดาวน์โหลดไม่ได้ในมุมมองนี้ ให้เปิดหน้าใน claude.ai'); return; }
+    await dl.save({filename:`labels-${PR.name}-${a4?'A4':'100x75'}-${YMD}.pdf`, data:doc.output('blob')});
+    $('#pvModal').hidden = true; toast('บันทึกไฟล์ PDF แล้ว เปิดไฟล์แล้วสั่งพิมพ์ได้เลย');
+  } catch(e) { toast(e && e.code==='declined' ? 'ยกเลิกการดาวน์โหลด' : `สร้าง PDF ไม่สำเร็จ: ${e.message||e.code||e}`); }
+  finally { btnEl.disabled = false; }
+}
+
+const pkgId = (l, box=1) => `PKG-${YMD}-${String(l.po).slice(-4)}-${l.line||10}-${String(box).padStart(2,'0')}`;
+const label = l => l.item ? labelStd(l) : sundryLabel(l);
+const sundryLabel = l => `<div class="label"><div class="hd"><span>SUNDRY - HOLD FOR PICKUP</span><span>${TODAY}</span></div>
+  <div><div class="it">PO ${esc(l.po)}</div><div class="ds">${esc(l.desc)}</div>
+  <div class="f"><span>Line</span><b>${esc(l.line)}</b><span>Quantity</span><b>${esc(l.qty)} ${esc(l.uom)}</b><span>Received</span><b>${TODAY}</b></div></div>
+  <div class="qr">${qr(qrData(l))}</div>
+  <div class="loc"><span>Not stored. Requester picks up.</span><b>PICKUP</b></div></div>`;
+const labelStd = l => `<div class="label"><div class="hd"><span>HEIL TRAILER ASIA - RECEIVING</span><span>${TODAY}</span></div>
+  <div><div class="it">${l.item?esc(l.item):'NO ITEM CODE'}</div><div class="ds">${esc(l.desc)}</div>
+  <div class="f"><span>Package ID</span><b class="mono" style="font-size:11px">${pkgId(l)}</b><span>PO No.</span><b>${esc(l.po)}</b><span>Quantity</span><b>${esc(l.qty)} ${esc(l.uom)}</b><span>Received</span><b>${TODAY}</b></div></div>
+  <div class="qr">${qr(qrData(l))}</div>
+  <div class="loc"><span>Planned loc. (assumed)<br>Box 1 of 1</span><b>${esc(l.loc)}</b></div></div>`;
+
+/* ================= PAGES ================= */
+const P = {};
+
+P.dashboard = () => {
+  const d = M.dashboard, pl = M.incomingPlan;
+  const rcvd = pl.filter(r=>r.st!=='Pending').length;
+  const pos = new Set(pl.map(r=>r.po)).size; d.tiles[0].v = String(pos); d.tiles[0].sub = `${pl.length} item lines (real plan)`; d.tiles[1].v = String(pl.filter(r=>r.st!=='Received').length);
+  const tiles = d.tiles.map(t=>`<div class="tile ${t.tone}"><div class="k">${esc(t.k)}</div><div class="v">${esc(t.v)}</div><div class="s">${esc(t.sub)}</div></div>`).join('');
+  const flow = [
+    {p:'receiving', n:1, nm:'Receiving', big:`${rcvd}<small> / ${pl.length} lines</small>`, b:pct(rcvd,pl.length), ln:`${pos} POs in delivery plan`},
+    {p:'putaway', n:2, nm:'Waiting for put-away', big:`${M.waitingPutaway.length}<small> labels</small>`, b:40, ln:'Oldest waiting 27h'},
+    {p:'putaway', n:3, nm:'Stored today', big:`18<small> put-aways</small>`, b:72, ln:'1 location mismatch'},
+    {p:'issuing', n:4, nm:'Issuing', big:`11<small> / 15 MR</small>`, b:73, ln:'4 requests pending'}
+  ];
+  const max = Math.max(...d.hourly.map(h=>h.rcv+h.put+h.iss));
+  const cols = d.hourly.map(h=>`<div class="c"><div class="stk" style="height:${(h.rcv+h.put+h.iss)/max*100}%">${[['rcv','#1f56b8'],['put','#14284b'],['iss','#8fa6cc']].map(([k,c])=>`<span style="height:${h[k]/(h.rcv+h.put+h.iss||1)*100}%;background:${c}"></span>`).join('')}</div><div class="h">${h.h}:00</div></div>`).join('');
+  const byPO = [...new Set(pl.map(r=>r.po))].map(po=>{const ls=pl.filter(r=>r.po===po);return {po,sup:ls[0].supplier,eta:ls[0].promise,n:ls.length,done:ls.filter(r=>r.st!=='Pending').length};});
+  return head('Warehouse overview', `${M.meta.site}. ${M.meta.date}, ${M.meta.shift}.`, btn('Export snapshot','',SV.dl)) +
+  `<div class="tiles">${tiles}</div>
+  <section class="panel" style="margin-bottom:14px"><div class="ph"><h3>Today's material flow</h3><span class="sub">Click a stage to open its module</span></div>
+    <div class="flow">${flow.map(f=>`<div class="st" data-go="${f.p}"><div class="nm"><i>${f.n}</i>${esc(f.nm)}</div><div class="big">${f.big}</div><div class="bar"><span style="width:${f.b}%"></span></div><div class="ln">${esc(f.ln)}</div></div>`).join('')}</div>
+    <div class="sl8band" data-go="sl8"><b>SL8 posting follow-up</b><span>Receiving: 2 pending</span><span>Relocation: 1 pending</span><span>Issuing: 1 pending</span><span class="chip c-r">4 overdue (over 24h)</span></div>
+  </section>
+  <div class="g g2">
+    ${panel('Daily operation progress', `<div class="hb">${d.progress.map(p=>`<span>${esc(p.k)}</span><div class="tr"><span style="width:${pct(p.done,p.total)}%"></span></div><span class="vv">${p.done} / ${p.total}</span>`).join('')}</div><div class="foot">Units: lines, put-aways, requests, transactions, locations.</div>`)}
+    ${panel('Transactions by hour', `<div class="cols">${cols}</div><div class="leg"><span><i style="background:#1f56b8"></i>Receiving</span><span><i style="background:#14284b"></i>Put-away</span><span><i style="background:#8fa6cc"></i>Issuing</span></div>`)}
+  </div>
+  <div class="g g21">
+    ${panel('Recent activities', table([{h:'Time',k:'t',c:'nw'},{h:'Module',k:'mod',c:'nw'},{h:'Activity',k:'text'},{h:'User',k:'user',c:'nw'},{h:'Status',f:r=>chip(r.st)}], d.activities), {flush:true, r:'<button class="btn sm" data-proto>View all</button>'})}
+    ${panel("Today's incoming PO", table([{h:'PO',f:r=>`<span class="mono">${r.po}</span>`},{h:'Supplier',k:'sup'},{h:'Promise',k:'eta',c:'nw'},{h:'Lines',c:'num',f:r=>`${r.done}/${r.n}`}], byPO, {rowAttr:r=>`class="click" data-po="${r.po}"`}), {flush:true})}
+  </div>` + mockNote('Dashboard figures are illustrative.');
+};
+
+P.receiving = () => {
+  const t = S.tab.receiving;
+  const h = head('Receiving', 'Prepare from the Ordered Delivery Plan (1 day ahead), receive by PO, verify documents, print QR labels and hand over to put-away.',
+    `<button class="btn" data-print="daily">${SV.print}Print Daily Plan</button><button class="btn pri" data-tab="receiving:po">Receive by PO</button>`);
+  const tb_ = tabs('receiving', [['plan','Daily Incoming Plan',M.incomingPlan.length],['po','PO Receiving'],['labels','Label Printing'],['history','Receiving History'],['waiting','Waiting for Put-away',M.waitingPutaway.length]]);
+  let body = '';
+  const pl = M.incomingPlan;
+  if (t==='plan') {
+    const st = s => pl.filter(r=>r.st===s).length;
+    const dates = [...new Set(pl.map(r=>r.promise).filter(Boolean))];
+    const rows = pl.filter(r=>S.planDate==='All'||r.promise===S.planDate);
+    body = `<div class="tiles"><div class="tile blue"><div class="k">POs in plan</div><div class="v">${new Set(pl.map(r=>r.po)).size}</div></div><div class="tile navy"><div class="k">Lines</div><div class="v">${pl.length}</div></div><div class="tile amber"><div class="k">Sundry (no item code)</div><div class="v">${pl.filter(r=>!r.item).length}</div><div class="s">not stored, waits for pickup</div></div><div class="tile green"><div class="k">Received</div><div class="v">${st('Received')}</div></div><div class="tile amber"><div class="k">Pending</div><div class="v">${st('Pending')+st('Short')}</div></div></div>` +
+    panel('Daily Incoming Plan', table([
+      {h:`<input type="checkbox" class="cb" data-pickall="1" aria-label="Select all" ${rows.length&&rows.every(r=>S.sel.has(pl.indexOf(r)))?'checked':''}>`,f:r=>`<input type="checkbox" class="cb" data-pick="${pl.indexOf(r)}" ${S.sel.has(pl.indexOf(r))?'checked':''}>`},
+      {h:'Line',k:'line',c:'num'},{h:'PO',f:r=>`<span class="mono">${esc(r.po)}</span>`},{h:'Item',f:itemCell},{h:'Item Description',k:'desc'},
+      {h:'Ordered',k:'ordered',c:'num'},{h:'U/M',k:'uom'},{h:'Vendor',k:'vendor',c:'num'},{h:'Name',k:'supplier'},{h:'Due Date',k:'due',c:'nw'},{h:'Promise Date',k:'promise',c:'nw'},{h:'Remark',f:r=>r.remark?esc(r.remark):'<span class="d">-</span>'},
+      {h:'Actual Received',c:'num',f:r=>r.received?`${r.received} ${esc(r.ruom||r.uom)}`:'<span class="d">-</span>'},{h:'Scan status',f:r=>{const s=lastStatus(r.po,r.line);return s?`<span class="chip c-${stTone(s.status)}">${esc(stName(s.status))}</span>`:'<span class="d">Not scanned</span>';}},{h:'Planned Loc. (assumed)',f:r=>r.loc?`<span class="mono">${esc(r.loc)}</span>`:(r.item?'<span class="d">-</span>':'Pickup area')},{h:'Status',f:r=>chip(r.st)},
+      {h:'',f:r=>`${r.flag?`<span class="chip c-b">${esc(r.flag)}</span> `:''}<button class="btn sm" data-po="${esc(r.po)}">Open PO</button>`}], rows),
+      {flush:true, sub:`${rows.length} lines. Source: ${[...new Set(pl.map(r=>r.src))].join(', ')}`, r:`<button class="btn pri sm" data-add="planImport">${SV.up}Add Delivery Plan (Excel)</button><button class="btn sm" data-add="plan">+ Add line</button>`,
+       tb: tb(`<select class="inp" id="plandate"><option value="All">All promise dates</option>${dates.map(d=>`<option ${d===S.planDate?'selected':''}>${esc(d)}</option>`).join('')}</select>${search('Search PO or item')}${sel(['All vendors',...new Set(pl.map(r=>r.supplier))])}${sel(['All status','Pending','Received','Short'])}<span class="sp"></span><button class="btn sm" data-print="daily">${SV.print}Print Daily Plan (${rows.length})</button><button class="btn sm" data-print="bypo">Print by PO</button><button class="btn sm" data-print="selected">Print Selected Items (${S.sel.size})</button><button class="btn sm" data-print="reprint">Reprint Label</button>`)}) +
+    `<div class="foot">Real data from sheet "แผนรับเข้า" in Data.xlsx. New lines added here are kept for this session only. Duplicate lines (same PO + Line + Item) are skipped.</div>`;
+  }
+  if (t==='po') {
+    const lines = pl.filter(r=>r.po===S.po); const it = lines[S.poItem] || lines[0];
+    const exp = lines.reduce((a,r)=>a+r.plan,0), act = lines.reduce((a,r)=>a+r.received,0);
+    body = `<section class="panel" style="margin-bottom:14px"><div class="tb"><input class="inp wide mono" id="poSearch" value="${esc(S.po)}" placeholder="Enter or scan PO number"><button class="btn pri" id="poGo">Search PO</button><span class="foot" style="margin:0">Try: ${[...new Set(pl.map(r=>r.po))].map(p=>`<a href="#" data-po="${p}" style="color:var(--blue)">${p}</a>`).join(', ')}</span></div>
+      <div class="pb"><div class="kvrow">
+        <div><div class="l">PO Number</div><div class="v mono">${esc(S.po)}</div></div><div><div class="l">Supplier</div><div class="v">${esc(it.supplier)}</div></div>
+        <div><div class="l">Due / promise date</div><div class="v">${esc(it.due)} / ${esc(it.promise)}</div></div><div><div class="l">Vendor</div><div class="v">${esc(it.vendor)}</div></div>
+        <div><div class="l">Lines</div><div class="v">${lines.length}</div></div><div><div class="l">Received / expected</div><div class="v">${act} / ${exp}</div></div>
+        <div><div class="l">Receiving status</div><div class="v">${chip(lines.every(r=>r.st==='Received')?'Received':lines.some(r=>r.st==='Short')?'Short':'Pending')}</div></div>
+      </div></div></section>
+    <div class="g g21"><div class="col">
+      ${panel('PO items', table([{h:'Line',k:'line',c:'num'},{h:'Item Number',f:itemCell},{h:'Item Description',k:'desc'},{h:'UOM',k:'uom'},{h:'Expected Qty',k:'plan',c:'num'},
+        {h:'Actual Received',c:'num',f:r=>`<input class="qin" value="${r.received||''}" placeholder="0">`},{h:'Diff.',c:'num',f:r=>{const d=r.received-r.plan;return r.st==='Pending'?'<span class="d">-</span>':`<span class="${d<0?'neg':'pos'}">${d>0?'+':''}${d}</span>`;}},
+        {h:'Planned Loc.',f:r=>r.loc?`<span class="mono">${esc(r.loc)}</span>`:(r.item?'<span class="d">-</span>':'Pickup area')},{h:'Status',f:r=>chip(r.st)}], lines, {rowAttr:(r,i)=>`class="click ${i===S.poItem?'sel':''}" data-poitem="${i}"`}),
+        {flush:true, sub:'Click a line for item details', r:btn('Fill expected qty','sm')})}
+      <div class="g g2" style="margin:0">
+        ${panel('Item details', `<dl class="kv"><dt>Item Number</dt><dd>${itemCell(it)}</dd><dt>Remark</dt><dd>${esc(it.remark||'-')}</dd><dt>Description</dt><dd>${esc(it.desc)}</dd><dt>Category</dt><dd>${it.cat==="-"?'<span class="d">Not in SL8 file</span>':esc(it.cat)}</dd><dt>UOM</dt><dd>${esc(it.uom)}</dd><dt>Ordered qty</dt><dd>${it.ordered}</dd><dt>Expected (this delivery)</dt><dd>${it.plan}</dd><dt>Actual received</dt><dd>${it.received}</dd><dt>Planned location</dt><dd class="mono">${it.item?esc(it.loc||'-'):'Pickup area (not stored)'}</dd></dl>`)}
+        ${panel('Receiving verification', `<div class="vsum" style="margin-bottom:10px"><div class="c-g"><div class="l">Matched</div><div class="v">${lines.filter(r=>r.st==='Received').length}</div></div><div class="c-a"><div class="l">Short / over</div><div class="v">${lines.filter(r=>r.st==='Short').length}</div></div><div class="c-n"><div class="l">Not counted</div><div class="v">${lines.filter(r=>r.st==='Pending').length}</div></div></div>
+          <dl class="kv"><dt>Received by</dt><dd>Somchai K.</dd><dt>Verified by</dt><dd><span class="d">Waiting</span></dd><dt>Remark</dt><dd><span class="d">-</span></dd></dl>
+          <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">${btn('Verify & confirm receipt','pri',SV.ok)}${btn('Report discrepancy')}</div>`)}
+      </div>
+    </div><div class="col">
+      ${panel('Document checklist', `<ul class="check">${M.documentChecklist.map(c=>`<li><span class="m ${c.st}">${c.st==='ok'?'✓':c.st==='warn'?'!':'-'}</span><span>${esc(c.k)}${c.note?`<span class="note">${esc(c.note)}</span>`:''}</span></li>`).join('')}</ul>`, {flush:true, sub:'Placeholder list, real checklist pending'})}
+      ${panel('QR code label preview', `${label({item:it.item,desc:it.desc,po:it.po,line:it.line,qty:it.received||it.plan,uom:it.uom,loc:it.loc})}<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center"><label style="font-size:13px">Boxes <input class="qin" id="boxes" type="number" min="1" max="50" value="${S.boxes}" style="width:60px"></label><button class="btn pri" data-print="po">${SV.print}Print Label (PDF)</button><button class="btn" data-print="po">Reprint</button></div><div class="foot">${it.item?'QR holds the Package ID (proposal). One label per box.':'Sundry: QR holds the PO number. Stick it on the goods until pickup.'} Preview first, then download as PDF (A4 4 per sheet, or 100 x 75 mm).</div>`)}
+      ${panel('SL8 receiving entry', `<dl class="kv"><dt>Status</dt><dd>${chip(it.st==='Received'&&it.po==='4500012871'?'Completed':'Pending')}</dd><dt>Reference</dt><dd class="mono">RCV-261204-00${S.poItem+1}</dd><dt>SL8 document no.</dt><dd>${it.po==='4500012871'&&it.st==='Received'?'SL-R-88919'+S.poItem:'<span class="d">Not keyed yet</span>'}</dd></dl><div class="foot">Tracking only. Keying into SL8 is done manually in SL8.</div>`, {r:'<button class="btn sm" data-go="sl8">Open SL8 Monitoring</button>'})}
+    </div></div>`;
+  }
+  if (t==='labels') {
+    const O = [['daily','Print Daily Plan','All received lines for the selected date'],['po','Print by PO','All lines of one PO'],['sel','Print Selected Items','Lines ticked in the Daily Incoming Plan'],['re','Reprint Label','Ticked lines, or the current PO']];
+    const set = S.labelOpt==='po' ? pl.filter(r=>r.po===S.po) : S.labelOpt==='sel' ? [...S.sel].sort((a,b)=>a-b).map(i=>pl[i]) : S.labelOpt==='re' ? (S.sel.size?[...S.sel].sort((a,b)=>a-b).map(i=>pl[i]):pl.filter(r=>r.po===S.po)) : pl.slice();
+    const qrp = panel('QR code concept (proposal, not approved yet)', table([{h:'QR holds',k:'a'},{h:'Good',k:'b'},{h:'Problem',k:'c'},{h:'',f:r=>r.rec?'<span class="chip c-g">Recommended</span>':''}],[
+      {a:'Item code only',b:'พิมพ์ป้ายเตรียมไว้ล่วงหน้าได้',c:'ทุกล็อตได้ QR เหมือนกัน ไม่รู้ว่ามาจาก PO ไหน รับเข้าวันไหน ตรวจย้อนกลับไม่ได้'},
+      {a:'PO number only',b:'ตรงกับการค้นหา PO รายวัน',c:'1 PO มีหลาย Item สแกนแล้วไม่รู้ว่ากล่องนี้คือ Item ไหน'},
+      {a:'Package ID (PO + Line + Box)',b:'สร้างตอนรับเข้า 1 กล่อง = 1 QR รู้ทั้ง PO, Item, จำนวน, วันที่รับ ใช้ต่อได้ทั้งจัดเก็บและเบิกจ่าย',c:'ต้องพิมพ์ป้ายตอนรับเข้า (ไม่ต้องสำรองป้ายล่วงหน้า)',rec:1}]) +
+      `<div class="pb" style="font-size:12.5px;border-top:1px solid var(--line2)">ตัวอย่าง Package ID: <b class="mono">PKG-261204-2871-10-01</b> = วันที่รับ 04-12-26, PO ลงท้าย 2871, Line 10, กล่องที่ 1. ยังค้นหาจาก PO รายวันได้เหมือนเดิม เพราะ Package ID มีเลข PO อยู่ในตัว. บนป้ายยังแสดง Item code และ PO ให้คนอ่านได้ด้วย</div>`, {flush:true, style:'margin-bottom:14px'});
+    body = qrp + panel('Print options', `<div class="opts">${O.map(([id,b,s])=>`<button class="opt ${S.labelOpt===id?'on':''}" data-lopt="${id}"><b>${b}</b><span>${s}</span></button>`).join('')}</div>`, {style:'margin-bottom:14px'}) +
+      panel(`Label preview (${set.length})`, `<div class="labels">${set.map(r=>label({item:r.item,desc:r.desc,po:r.po,line:r.line,qty:r.received||r.plan,uom:r.uom,loc:r.loc})).join('')}</div>`,
+        {r:`<button class="btn pri sm" data-print="set">${SV.print}Print ${set.length} label${set.length>1?'s':''} (PDF)</button>`}) + `<div class="foot">Labels open in a preview first. Choose A4 (4 per sheet) or 100 x 75 mm, then download the PDF and print at actual size.</div>`;
+  }
+  if (t==='history') body = panel('Receiving history', table([{h:'Date / time',k:'date',c:'nw'},{h:'PO Number',f:r=>`<span class="mono">${r.po}</span>`},{h:'Item Number',f:r=>`<span class="mono">${r.item}</span>`},{h:'Received / expected',k:'qty',c:'num'},{h:'UOM',k:'uom'},{h:'Received by',k:'by'},{h:'Label',f:r=>chip(r.label)},{h:'SL8 posting',f:r=>chip(r.sl8)},{h:'Result',f:r=>chip(r.st)}], M.receivingHistory),
+    {flush:true, tb:tb(`${search('Search PO or item')}${sel(['Last 7 days','Today','Last 30 days'])}${sel(['All results','Received','Short'])}<span class="sp"></span>${btn('Export','sm',SV.dl)}`)}) + mockNote();
+  if (t==='waiting') body = waitingTable('Hand-over list from Receiving to Put-away') + mockNote();
+  return h + tb_ + body;
+};
+
+function waitingTable(sub){
+  return panel('Waiting for put-away', table([{h:'Label ID',f:r=>`<span class="mono">${r.label}</span>`},{h:'Item Number',f:r=>`<span class="mono">${r.item}</span>`},{h:'Item Description',k:'desc'},{h:'PO Number',f:r=>`<span class="mono">${r.po}</span>`},{h:'Qty',k:'qty',c:'num'},{h:'UOM',k:'uom'},{h:'Planned Loc.',f:r=>`<span class="mono">${r.plan}</span>`},{h:'Received',k:'since',c:'nw'},{h:'Waiting',c:'nw',f:r=>`<span class="${/h$/.test(r.age)&&parseInt(r.age)>=24?'neg':''}">${esc(r.age)}</span>`},{h:'',f:()=>`<button class="btn sm" data-goput="confirm">Put away</button>`}], M.waitingPutaway),
+    {flush:true, sub, tb:tb(`${search('Scan or search label / item')}${sel(['All zones','Zone A','Zone B','Zone C','Zone D','Zone E','Yard'])}${sel(['Sort: oldest first','Sort: location'])}`)});
+}
+
+P.putaway = () => {
+  const t = S.tab.putaway;
+  const h = head('Put-away & Storage', 'Scan the item label, scan the location, and check that the actual location matches the planned location. Process details are pending and will be updated later.', btn('Start put-away','pri',SV.qr));
+  const tb_ = tabs('putaway', [['waiting','Waiting for Put-away',M.waitingPutaway.length],['confirm','Confirm Put-away'],['verify','Location Verification'],['reloc','Relocation'],['history','Storage History'],['scanlog','Scan Status',SL.length]]);
+  let body = '';
+  if (t==='waiting') body = waitingTable('Received items with labels, not yet stored') + mockNote();
+  if (t==='confirm') {
+    const c = M.putawayScan[S.scanCase], ok = c.plan===c.actual;
+    const steps = [['Scan item QR','done'],['Planned location','done'],['Scan location QR','done'],['Location verification',ok?'done':'err'],['Confirm put-away','cur']];
+    body = `<div class="steps">${steps.map((s,i)=>`<div class="step ${s[1]}"><i>${s[1]==='done'?'✓':s[1]==='err'?'!':i+1}</i>${s[0]}</div>`).join('')}</div>
+    <div class="g g2"><div class="col">
+      ${panel('Scan', `<div class="scan done"><div class="ic">${SV.qr}</div><div><div class="lb">1. Item QR scan (Package ID on label)</div><div class="val mono">${esc(c.label)}</div></div></div>
+        <dl class="kv" style="margin:12px 0"><dt>Item Number</dt><dd class="mono">${esc(c.item)}</dd><dt>Description</dt><dd>${esc(c.desc)}</dd><dt>Quantity</dt><dd>${c.qty} ${esc(c.uom)}</dd><dt>Source</dt><dd>PO 4500012874, Line 10, Box 1, received 04-Dec 10:22</dd></dl>
+        <div class="scan ${ok?'done':'bad'}"><div class="ic">${SV.qr}</div><div><div class="lb">3. Location QR scan</div><div class="val mono">${esc(c.actual)}</div></div></div>`,
+        {r:`<div class="seg"><button class="${S.scanCase==='match'?'on':''}" data-case="match">Example: match</button><button class="${S.scanCase==='mismatch'?'on':''}" data-case="mismatch">Example: mismatch</button></div>`})}
+    </div><div class="col">
+      ${panel('Location verification', `<div class="locs" style="margin-bottom:12px"><div class="locbox"><div class="l">2. Planned location</div><div class="v">${esc(c.plan)}</div></div><div class="locbox" style="border-color:${ok?'#9fd1b3':'#eba59f'}"><div class="l">Actual location (scanned)</div><div class="v" style="color:${ok?'var(--g)':'var(--r)'}">${esc(c.actual)}</div></div></div>
+        <div class="verdict ${ok?'ok':'bad'}"><div class="big">${ok?'✓ Location match':'✕ Location mismatch'}</div><div style="font-size:12.5px">${ok?'Actual location is the same as the planned location. Ready to confirm.':'Scanned location differs from plan. Move the item to the planned location, or record the actual location with a reason for review.'}</div></div>
+        <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">${ok?btn('Confirm Put-away','ok',SV.ok):btn('Rescan location','pri',SV.qr)+btn('Keep actual location (needs reason)')}${btn('Cancel')}</div>
+        <div class="foot">Concept view. The rule for handling mismatches is not decided yet.</div>`)}
+    </div></div>`;
+  }
+  if (t==='verify') {
+    const lv = M.locationVerification, m = lv.filter(r=>r.st==='Match').length;
+    body = `<div class="tiles"><div class="tile navy"><div class="k">Locations checked today</div><div class="v">${lv.filter(r=>r.st!=='Not verified').length}</div></div><div class="tile green"><div class="k">Match</div><div class="v">${m}</div></div><div class="tile red"><div class="k">Mismatch</div><div class="v">${lv.filter(r=>r.st==='Mismatch').length}</div></div><div class="tile"><div class="k">Not verified</div><div class="v">${lv.filter(r=>r.st==='Not verified').length}</div></div></div>` +
+      panel('Location verification', table([{h:'Location',f:r=>`<span class="mono">${r.loc}</span>`},{h:'Item Number',f:r=>`<span class="mono">${r.item}</span>`},{h:'System location',f:r=>`<span class="mono">${r.sys}</span>`},{h:'Scanned location',f:r=>`<span class="mono">${r.scan}</span>`},{h:'Checked by',k:'by'},{h:'Time',k:'time'},{h:'Result',f:r=>chip(r.st)},{h:'',f:r=>r.st==='Mismatch'?`<button class="btn sm" data-goput="reloc">Relocate</button>`:''}], lv),
+      {flush:true, tb:tb(`${search('Scan location QR or search')}${sel(['All zones','Zone A','Zone B','Zone C','Zone D','Zone E'])}${sel(['All results','Match','Mismatch','Not verified'])}<span class="sp"></span>${btn('Start verification round','sm pri',SV.qr)}`)}) + mockNote('Location format shown (Zone-Rack-Level) is a placeholder.');
+  }
+  if (t==='reloc') body = `<div class="g g12"><div class="col">${panel('New relocation', `<div class="scan"><div class="ic">${SV.qr}</div><div><div class="lb">Scan item label</div><div class="val mono">HT-300512</div></div></div>
+      <div class="locs" style="margin:12px 0"><div class="locbox"><div class="l">From location</div><div class="v">B-01-04</div></div><div class="locbox"><div class="l">To location</div><div class="v">B-01-02</div></div></div>
+      <dl class="kv"><dt>Quantity</dt><dd><input class="qin" value="12"> SET</dd><dt>Reason</dt><dd>${sel(['Return to planned location','Found in wrong bin','Space consolidation','Bin damaged','Other'])}</dd></dl>
+      <div style="display:flex;gap:8px;margin-top:12px">${btn('Confirm relocation','pri',SV.ok)}</div><div class="foot">Each relocation creates a pending item in SL8 Monitoring (concept).</div>`)}</div>
+    <div class="col">${panel('Relocation list', table([{h:'Reference',f:r=>`<span class="mono">${r.ref}</span>`},{h:'Item',f:r=>`<span class="mono">${r.item}</span>`},{h:'From',f:r=>`<span class="mono">${r.from}</span>`},{h:'To',f:r=>`<span class="mono">${r.to}</span>`},{h:'Qty',c:'num',f:r=>`${r.qty} ${r.uom}`},{h:'Reason',k:'reason'},{h:'By',k:'by'},{h:'SL8',f:r=>chip(r.sl8)},{h:'Status',f:r=>chip(r.st)}], M.relocations), {flush:true})}</div></div>` + mockNote();
+  if (t==='scanlog') body = panel('Scan status log', scanLogTable(), {flush:true, sub:'From staff "Scan label" screen. Kept on this device until exported.', r:`<button class="btn pri sm" data-s="xlout">${SV.dl}Download Excel</button><label class="btn sm" style="cursor:pointer">${SV.up}Open Excel<input type="file" id="xlin" accept=".xlsx" hidden></label>`});
+  if (t==='history') body = panel('Storage history', table([{h:'Time',k:'time',c:'nw'},{h:'Type',k:'type'},{h:'Item',f:r=>`<span class="mono">${r.item}</span>`},{h:'Qty',k:'qty',c:'num'},{h:'From',k:'from'},{h:'To',f:r=>`<span class="mono">${r.to}</span>`},{h:'By',k:'by'},{h:'Location check',f:r=>chip(r.check)}], M.storageHistory),
+    {flush:true, tb:tb(`${search('Search item or location')}${sel(['All types','Put-away','Relocation'])}${sel(['Today','Last 7 days'])}<span class="sp"></span>${btn('Export','sm',SV.dl)}`)}) + mockNote();
+  return h + tb_ + body;
+};
+
+P.issuing = () => {
+  const t = S.tab.issuing, pk = M.pickingList;
+  const h = head('Issuing', 'Pick from a material request, verify item and QR at the storage location, record the actual issued quantity and confirm. Process details are pending and will be updated later.', btn('New picking','pri'));
+  const tb_ = tabs('issuing', [['requests','Material Request',M.materialRequests.filter(r=>r.st!=='Issued').length],['picking','Picking List'],['search','Item Search'],['history','Issuing History']]);
+  let body = '';
+  if (t==='requests') body = panel('Material requests', table([{h:'MR Number',f:r=>`<span class="mono">${r.mr}</span>`},{h:'Department',k:'dept'},{h:'Requested by',k:'req'},{h:'Requested at',k:'date',c:'nw'},{h:'Lines',k:'lines',c:'num'},{h:'Need by',k:'need'},{h:'Status',f:r=>chip(r.st)},{h:'',f:r=>r.st!=='Issued'?`<button class="btn sm" data-goiss="picking">Open picking list</button>`:''}], M.materialRequests),
+    {flush:true, tb:tb(`${search('Search MR number or department')}${sel(['All departments',...new Set(M.materialRequests.map(r=>r.dept))])}${sel(['All status','Pending','Picking','Issued'])}<span class="sp"></span>${btn('Print picking lists','sm',SV.print)}`)}) + mockNote('Material request source and format pending.');
+  if (t==='picking') {
+    const ver = pk.lines.filter(l=>l.itemOk&&l.qrOk).length;
+    body = `<section class="panel" style="margin-bottom:14px"><div class="pb"><div class="kvrow"><div><div class="l">MR Number</div><div class="v mono">${pk.mr}</div></div><div><div class="l">Department</div><div class="v">${esc(pk.dept)}</div></div><div><div class="l">Requested by</div><div class="v">${esc(pk.req)}</div></div><div><div class="l">Job / reference</div><div class="v">${esc(pk.job)}</div></div><div><div class="l">Need by</div><div class="v">${esc(pk.need)}</div></div><div><div class="l">Status</div><div class="v">${chip('Picking')}</div></div></div></div></section>
+    <div class="g g21"><div class="col">${panel('Picking list', table([{h:'Item Number',f:r=>`<span class="mono">${r.item}</span>`},{h:'Item Description',k:'desc'},{h:'Storage Location',f:r=>`<span class="mono">${r.loc}</span>`},{h:'Requested',k:'req',c:'num'},{h:'Actual Issued',c:'num',f:r=>`<input class="qin" value="${r.iss}">`},{h:'UOM',k:'uom'},{h:'Item check',f:r=>chip(r.itemOk?'Verified':'Pending')},{h:'QR check',f:r=>chip(r.qrOk?'Verified':'Pending')}], pk.lines),{flush:true, sub:'Sorted by location', r:btn('Print','sm',SV.print)})}</div>
+    <div class="col">${panel('QR code verification', `<div class="scan bad"><div class="ic">${SV.qr}</div><div><div class="lb">Waiting for scan at D-02-04</div><div class="val mono">HT-400035</div></div></div>
+      <dl class="kv" style="margin:12px 0"><dt>Expected item</dt><dd class="mono">HT-400035</dd><dt>Expected location</dt><dd class="mono">D-02-04</dd><dt>Requested / picked</dt><dd>2 / 1 PCS</dd></dl>
+      <div class="vsum"><div class="c-g"><div class="l">Verified</div><div class="v">${ver}</div></div><div class="c-a"><div class="l">Pending</div><div class="v">${pk.lines.length-ver}</div></div><div class="c-r"><div class="l">Qty short</div><div class="v">${pk.lines.filter(l=>l.iss<l.req).length}</div></div></div>`)}
+      ${panel('Confirm issuing', `<p style="margin:0 0 10px;font-size:13px">All lines must pass item and QR verification before confirming.</p><div style="display:flex;gap:8px;flex-wrap:wrap">${btn('Confirm Issuing','ok dis',SV.ok)}${btn('Issue partial (needs reason)')}</div><div class="foot">Confirmed issues appear in SL8 Monitoring as pending issuing postings (concept).</div>`)}</div></div>` + mockNote();
+  }
+  if (t==='search') body = panel('Item search', `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><input class="inp wide mono" id="isq" value="${esc(S.isq)}" placeholder="Type item number or description"><span class="foot" style="margin:0;align-self:center">Searches the real SL8 item list (${nf(window.ITEM_META.unique)} items)</span></div><div id="isRes">${isRes()}</div>
+    <div class="foot">SL8 remains the official stock. Location is assumed for now.</div>`) + mockNote('Item data is real. Locations are assumed.');
+  if (t==='history') body = panel('Issuing history', table([{h:'Time',k:'time',c:'nw'},{h:'MR Number',f:r=>`<span class="mono">${r.mr}</span>`},{h:'Department',k:'dept'},{h:'Lines issued',k:'lines',c:'num'},{h:'Issued by',k:'by'},{h:'Verification',k:'verify'},{h:'SL8 posting',f:r=>chip(r.sl8)},{h:'Result',f:r=>chip(r.st)}], M.issuingHistory),
+    {flush:true, tb:tb(`${search('Search MR or item')}${sel(['Last 7 days','Today'])}<span class="sp"></span>${btn('Export','sm',SV.dl)}`)}) + mockNote();
+  return h + tb_ + body;
+};
+
+function isRes(){
+  if (!IM.rows) return imLoading();
+  const q = S.isq.trim().toLowerCase(); if (q.length<2) return '<div class="foot">Type at least 2 characters.</div>';
+  const L = IM.rows.filter(r=>r[0].toLowerCase().includes(q)||r[1].toLowerCase().includes(q));
+  return table([{h:'Item Number',f:r=>`<span class="mono">${esc(r[0])}</span>`},{h:'Description',f:r=>esc(r[1])},{h:'Unit',f:r=>esc(r[2])},{h:'Storage Location (assumed)',f:r=>`<span class="mono">${esc(r[5])}</span>`},{h:'SL8 On Hand',c:'num',f:r=>nf(r[3])},{h:'Ordered',c:'num',f:r=>nf(r[4])}], L.slice(0,25)) + `<div class="foot">${L.length>25?`Showing 25 of ${nf(L.length)} matches`:`${L.length} match${L.length===1?'':'es'}`}</div>`;
+}
+
+P.inventory = () => {
+  const t = S.tab.inventory, inv = M.inventory;
+  const h = head('Inventory Control', 'Compare physical quantity and location against SL8 data. SL8 remains the official stock record.', btn('Start cycle count','pri') + btn('Export variance list','',SV.dl));
+  const tb_ = tabs('inventory', [['compare','Physical vs SL8'],['cycle','Cycle Count History']]);
+  let body = '';
+  if (t==='compare') {
+    const counted = inv.filter(r=>r.phys!=null), qOk = counted.filter(r=>r.phys===r.sl8).length, lOk = counted.filter(r=>r.ploc===r.sloc).length;
+    const F = {All:()=>true, Verified:r=>r.st==='Verified', Variance:r=>r.st==='Variance', 'Location mismatch':r=>r.st==='Location mismatch', 'Not counted':r=>r.st==='Not counted'};
+    body = `<div class="note-bar"><b>Reference only.</b><span>Digital Stock does not create an official stock balance. SL8 Qty here is the real On Hand from the SL8 file; physical counts and locations are still mock.</span></div>
+    <div class="tiles"><div class="tile navy"><div class="k">Items in check</div><div class="v">${inv.length}</div></div><div class="tile green"><div class="k">Quantity match</div><div class="v">${pct(qOk,counted.length)}%</div><div class="s">${qOk} of ${counted.length} counted</div></div><div class="tile green"><div class="k">Location match</div><div class="v">${pct(lOk,counted.length)}%</div><div class="s">${lOk} of ${counted.length} counted</div></div><div class="tile amber"><div class="k">Quantity variance</div><div class="v">${counted.length-qOk}</div></div><div class="tile red"><div class="k">Location mismatch</div><div class="v">${counted.length-lOk}</div></div><div class="tile"><div class="k">Not counted</div><div class="v">${inv.length-counted.length}</div></div></div>` +
+    panel('Physical vs SL8 comparison', table([{h:'Item Number',f:r=>`<span class="mono">${r.item}</span>`},{h:'Item Description',k:'desc'},{h:'Unit',k:'uom'},{h:'Physical Qty',c:'num',f:r=>fmt(r.phys)},{h:'SL8 Qty',k:'sl8',c:'num'},{h:'Difference',c:'num',f:r=>{if(r.phys==null)return'<span class="d">-</span>';const d=r.phys-r.sl8;return d===0?'0':`<span class="neg">${d>0?'+':''}${d}</span>`;}},
+      {h:'Physical Location',f:r=>`<span class="mono">${r.ploc}</span>`},{h:'SL8 Location',f:r=>`<span class="mono">${r.sloc}</span>`},{h:'Location Match',f:r=>r.phys==null?'<span class="d">-</span>':chip(r.ploc===r.sloc?'Yes':'No')},{h:'Verification Status',f:r=>chip(r.st)}], inv.filter(F[S.invF])),
+      {flush:true, sub:'SL8 snapshot 04-Dec 07:00', tb:tb(`${search('Search item number or description')}${sel(['All zones','Zone A','Zone B','Zone C','Zone D','Zone E','Yard'])}<div class="seg">${Object.keys(F).map(k=>`<button class="${S.invF===k?'on':''}" data-invf="${k}">${k}</button>`).join('')}</div>`)}) + mockNote();
+  }
+  if (t==='cycle') body = panel('Cycle count history', table([{h:'Reference',f:r=>`<span class="mono">${r.ref}</span>`},{h:'Date',k:'date'},{h:'Zone',k:'zone'},{h:'Locations',k:'locs',c:'num'},{h:'Items',k:'items',c:'num'},{h:'Qty accuracy',k:'qtyAcc',c:'num'},{h:'Location accuracy',k:'locAcc',c:'num'},{h:'Counted by',k:'by'},{h:'Status',f:r=>chip(r.st)}], M.cycleCounts),
+    {flush:true, tb:tb(`${sel(['Last 30 days','Last 7 days'])}${sel(['All zones','Zone A','Zone B','Zone C','Zone E'])}<span class="sp"></span>${btn('Export','sm',SV.dl)}`)}) + mockNote('Cycle count method and frequency to be defined.');
+  return h + tb_ + body;
+};
+
+/* ---------- Item / Location Master (real SL8 item list, edits kept in this session only) ---------- */
+const loadWait = [];
+const IM = { rows:null, loaded:0, err:null, q:'', unit:'All', stock:'All', page:0, locs:null, lq:'', lzone:'All', lpage:0, changes:0 };
+const PG = 50;
+async function loadItems(){
+  try {
+    const r = await fetch('item-master.json'); if (!r.ok) throw new Error('HTTP '+r.status);
+    let txt;
+    if (r.body && r.body.getReader) { const rd = r.body.getReader(), parts = []; for(;;){ const {done,value} = await rd.read(); if (done) break; parts.push(value); IM.loaded += value.length; const el = document.getElementById('imload'); if (el) el.textContent = `Loading SL8 item list... ${(IM.loaded/1048576).toFixed(1)} MB`; } txt = await new Blob(parts).text(); }
+    else txt = await r.text();
+    IM.rows = JSON.parse(txt); buildLocs();
+  } catch(e) { IM.err = String(e.message||e); }
+  if (IM.rows && loadWait.length) { loadWait.splice(0).forEach(f=>f()); return; }
+  if (S.page==='data' || S.page==='issuing' || S.mode==='staff') render();
+}
+function buildLocs(){
+  const m = new Map();
+  IM.rows.forEach(r=>{ const l = r[5]; if (!l) return; if (!m.has(l)) { const [z,rk,lv] = l.split('-'); m.set(l,{loc:l,zone:z,rack:rk||'',level:lv||'',type:z==='Y'?'Yard':'Rack / shelf',active:'Active',items:0,flag:''}); } m.get(l).items++; });
+  IM.locs = [...m.values()].sort((a,b)=>a.loc<b.loc?-1:1);
+}
+const imList = () => { const q = IM.q.trim().toLowerCase(); return IM.rows.filter(r=>(IM.unit==='All'||r[2]===IM.unit)&&(IM.stock==='All'||(IM.stock==='In stock'?r[3]>0:IM.stock==='On order'?r[4]>0:r[7]))&&(!q||r[0].toLowerCase().includes(q)||r[1].toLowerCase().includes(q))); };
+const locList = () => { const q = IM.lq.trim().toLowerCase(); return IM.locs.filter(l=>(IM.lzone==='All'||l.zone===IM.lzone)&&(!q||l.loc.toLowerCase().includes(q))); };
+const nf = v => Number(v).toLocaleString();
+const pager = (n, p, kind) => `<div class="tb" style="border-top:1px solid var(--line2);border-bottom:0"><span class="foot" style="margin:0">${n?`${nf(p*PG+1)}-${nf(Math.min(n,(p+1)*PG))} of ${nf(n)}`:'No matching records'}</span><span class="sp"></span><button class="btn sm" data-pg="${kind}:-1" ${p<=0?'disabled':''}>Previous</button><button class="btn sm" data-pg="${kind}:1" ${(p+1)*PG>=n?'disabled':''}>Next</button></div>`;
+function imTable(){
+  const L = imList(); IM.page = Math.min(IM.page, Math.max(0, Math.ceil(L.length/PG)-1));
+  const rows = L.slice(IM.page*PG, IM.page*PG+PG);
+  return table([{h:'Item Number',f:r=>`<span class="mono">${esc(r[0])}</span>`},{h:'Item Description',f:r=>esc(r[1])},{h:'Unit',f:r=>esc(r[2])},{h:'SL8 On Hand',c:'num',f:r=>nf(r[3])},{h:'Ordered',c:'num',f:r=>nf(r[4])},{h:'Location (assumed)',f:r=>`<span class="mono">${esc(r[5])}</span>`},{h:'Category',f:r=>r[6]?esc(r[6]):'<span class="d">-</span>'},{h:'',f:r=>`${r[7]?`<span class="chip c-b">${esc(r[7])}</span> `:''}<button class="btn sm" data-edit="item:${esc(r[0])}">Edit</button>`}], rows) + pager(L.length, IM.page, 'im');
+}
+function locTable(){
+  const L = locList(); IM.lpage = Math.min(IM.lpage, Math.max(0, Math.ceil(L.length/PG)-1));
+  const rows = L.slice(IM.lpage*PG, IM.lpage*PG+PG);
+  return table([{h:'Location',f:r=>`<span class="mono">${esc(r.loc)}</span>`},{h:'Zone',f:r=>esc(r.zone)},{h:'Rack',f:r=>esc(r.rack)},{h:'Level',f:r=>esc(r.level)},{h:'Type',f:r=>esc(r.type)},{h:'Items assigned',c:'num',f:r=>nf(r.items)},{h:'Status',f:r=>chip(r.active==='Active'?'Active':'Inactive')},{h:'',f:r=>`${r.flag?`<span class="chip c-b">${esc(r.flag)}</span> `:''}<button class="btn sm" data-edit="loc:${esc(r.loc)}">Edit</button>`}], rows) + pager(L.length, IM.lpage, 'loc');
+}
+const imLoading = () => IM.err ? `<div class="pb">Could not load the item list (${esc(IM.err)}).</div>` : `<div class="pb" id="imload">Loading SL8 item list...</div>`;
+
+/* add / edit form */
+function openForm(kind, key){
+  let f, title, isNew = !key;
+  if (kind==='item') {
+    const r = isNew ? ['', '', 'EA', 0, 0, '', '', ''] : IM.rows.find(x=>x[0]===key);
+    title = isNew ? 'Add item' : 'Edit item';
+    const units = window.ITEM_META.units.filter(u=>u!=='-');
+    f = `<label>Item Number *<input class="inp" id="f_item" value="${esc(r[0])}" ${isNew?'':'readonly'} required></label>
+      <label>Item Description *<input class="inp" id="f_desc" value="${esc(r[1])}" required maxlength="80"></label>
+      <div class="frow"><label>Unit *<select class="inp" id="f_unit">${units.map(u=>`<option ${u===r[2]?'selected':''}>${u}</option>`).join('')}</select></label>
+      <label>Location (assumed)<input class="inp mono" id="f_loc" value="${esc(r[5])}" placeholder="e.g. A-01-01" list="locopts"></label></div>
+      <label>Category (optional)<input class="inp" id="f_cat" value="${esc(r[6]||'')}" placeholder="Not in SL8 file yet"></label>
+      <div class="frow"><label>SL8 On Hand<input class="inp" value="${esc(r[3])}" readonly></label><label>Ordered<input class="inp" value="${esc(r[4])}" readonly></label></div>
+      <p class="foot">On Hand and Ordered come from SL8 and cannot be edited here. SL8 stays the official stock.</p>
+      <datalist id="locopts">${IM.locs.slice(0,400).map(l=>`<option value="${l.loc}">`).join('')}</datalist>`;
+  } else if (kind==='plan') {
+    title = 'Add delivery plan line';
+    f = `<div class="frow"><label>PO *<input class="inp mono" id="p_po" required></label><label>Line *<input class="inp" id="p_line" type="number" min="1" value="1"></label></div>
+      <label>Item (leave blank if no item code)<input class="inp mono" id="p_item" placeholder="e.g. FST-0291"></label>
+      <label>Item Description *<input class="inp" id="p_desc" maxlength="80"></label>
+      <div class="frow"><label>Ordered *<input class="inp" id="p_qty" type="number" min="0" step="any"></label><label>U/M<input class="inp" id="p_uom" value="EA"></label></div>
+      <div class="frow"><label>Vendor<input class="inp" id="p_vendor"></label><label>Name<input class="inp" id="p_name"></label></div>
+      <div class="frow"><label>Due Date<input class="inp" id="p_due" type="date"></label><label>Promise Date<input class="inp" id="p_prom" type="date"></label></div>
+      <label>Remark<input class="inp" id="p_rem"></label>`;
+  } else if (kind==='planImport') {
+    title = 'Add Delivery Plan from Excel';
+    PLAN.pending = null;
+    f = `<label>Excel or CSV file (same layout as sheet "แผนรับเข้า")<input class="inp" id="p_file" type="file" accept=".xlsx,.xls,.csv" style="padding:6px;height:auto"></label><div id="p_prev" class="foot">Choose the daily file. Only new lines are added; lines already in the plan are skipped.</div>`;
+  } else {
+    const l = isNew ? {loc:'',zone:'A',rack:'',level:'',type:'Rack / shelf',active:'Active'} : IM.locs.find(x=>x.loc===key);
+    title = isNew ? 'Add location' : 'Edit location';
+    f = `<label>Location code *<input class="inp mono" id="f_lc" value="${esc(l.loc)}" ${isNew?'':'readonly'} placeholder="e.g. A-13-01" required></label>
+      <div class="frow"><label>Zone *<input class="inp" id="f_zone" value="${esc(l.zone)}" required></label><label>Rack<input class="inp" id="f_rack" value="${esc(l.rack)}"></label><label>Level<input class="inp" id="f_lvl" value="${esc(l.level)}"></label></div>
+      <div class="frow"><label>Type<select class="inp" id="f_type">${['Rack / shelf','Pallet rack','Bin','Floor','Yard'].map(t=>`<option ${t===l.type?'selected':''}>${t}</option>`).join('')}</select></label>
+      <label>Status<select class="inp" id="f_act">${['Active','Inactive'].map(t=>`<option ${t===l.active?'selected':''}>${t}</option>`).join('')}</select></label></div>
+      <p class="foot">Location format is assumed until the real format is provided.</p>`;
+  }
+  $('#mTitle').textContent = title; $('#mBody').innerHTML = f; $('#mErr').textContent = '';
+  $('#mForm').dataset.kind = kind; $('#mForm').dataset.key = key||'';
+  $('#modal').hidden = false; setTimeout(()=>{ const i = $('#mBody input:not([readonly])'); if (i) i.focus(); }, 30);
+}
+function saveForm(e){
+  e.preventDefault();
+  const kind = $('#mForm').dataset.kind, key = $('#mForm').dataset.key, v = id => ($('#'+id)?.value||'').trim();
+  const err = m => { $('#mErr').textContent = m; };
+  if (kind==='plan') {
+    const po = v('p_po'), ln = +v('p_line'), d = v('p_desc');
+    if (!po || !ln || !d || v('p_qty')==='') return err('PO, Line, Item Description and Ordered are required.');
+    const res = addPlan([{po, line:ln, item:v('p_item'), desc:d, ordered:+v('p_qty'), uom:v('p_uom'), vendor:v('p_vendor'), supplier:v('p_name'), due:dIso(v('p_due')), promise:dIso(v('p_prom')), remark:v('p_rem')}], 'Manual');
+    if (!res.added) return err('This line already exists (same PO + Line + Item).');
+    $('#modal').hidden = true; render(); return toast('Line added for this session only.');
+  }
+  if (kind==='planImport') {
+    if (!PLAN.pending) return err('Choose a file first.');
+    const res = addPlan(PLAN.pending.rows, PLAN.pending.file);
+    $('#modal').hidden = true; S.planDate = 'All'; if (S.mode==='staff') { W.flow = 'receive'; W.step = 0; } render(); return toast(`Added ${res.added} new line(s), skipped ${res.skipped} duplicate(s). Session only.`);
+  }
+  if (kind==='item') {
+    const it = v('f_item'), d = v('f_desc');
+    if (!it || !d) return err('Item Number and Description are required.');
+    if (!key && IM.rows.some(r=>r[0].toLowerCase()===it.toLowerCase())) return err(`Item ${it} already exists. Duplicates are not allowed.`);
+    if (key) { const r = IM.rows.find(x=>x[0]===key); r[1]=d; r[2]=v('f_unit'); r[5]=v('f_loc').toUpperCase(); r[6]=v('f_cat'); r[7]=r[7]==='New'?'New':'Edited'; }
+    else IM.rows.unshift([it, d, v('f_unit'), 0, 0, v('f_loc').toUpperCase(), v('f_cat'), 'New']);
+    buildLocs();
+  } else {
+    const lc = v('f_lc').toUpperCase();
+    if (!lc || !v('f_zone')) return err('Location code and Zone are required.');
+    if (!key && IM.locs.some(l=>l.loc===lc)) return err(`Location ${lc} already exists.`);
+    if (key) { const l = IM.locs.find(x=>x.loc===key); Object.assign(l,{zone:v('f_zone'),rack:v('f_rack'),level:v('f_lvl'),type:v('f_type'),active:v('f_act'),flag:l.flag==='New'?'New':'Edited'}); }
+    else { IM.locs.unshift({loc:lc,zone:v('f_zone'),rack:v('f_rack'),level:v('f_lvl'),type:v('f_type'),active:v('f_act'),items:0,flag:'New'}); }
+  }
+  IM.changes++; $('#modal').hidden = true; render(); toast('Saved for this session only. Not stored permanently in the prototype.');
+}
+
+/* ---------- Delivery plan add / import (session only) ---------- */
+const PLAN = { pending:null, xl:null };
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const fmtD = d => `${String(d.getDate()).padStart(2,'0')}-${MON[d.getMonth()]}-${d.getFullYear()}`;
+const dIso = s => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s||''); return m ? `${m[3]}-${MON[+m[2]-1]}-${m[1]}` : ''; };
+const normH = c => String(c ?? '').replace(/\s+/g,' ').trim().toLowerCase();
+const planKey = r => `${String(r.po).trim()}|${+r.line||0}|${(r.item||r.desc||'').trim().toLowerCase()}`;
+function addPlan(list, src){
+  const keys = new Set(M.incomingPlan.map(planKey)); let added = 0, skipped = 0;
+  list.forEach(o=>{
+    const k = planKey(o); if (keys.has(k)) { skipped++; return; } keys.add(k);
+    const m = o.item && IM.rows ? IM.rows.find(r=>r[0]===o.item) : null;
+    const rq = +o.rqty||0, q = +o.ordered||0;
+    M.incomingPlan.push({...o, po:String(o.po).trim(), line:+o.line||0, ordered:q, plan:q, received:rq, loc:m?m[5]:'', inMaster:o.item?(IM.rows?!!m:undefined):undefined, cat:'-', st:rq&&rq>=q?'Received':rq?'Short':'Pending', src, flag:'New'});
+    added++;
+  });
+  return {added, skipped};
+}
+function loadXLSX(){ return PLAN.xl || (PLAN.xl = new Promise((res,rej)=>{ const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'; sc.onload = ()=>res(window.XLSX); sc.onerror = ()=>{ PLAN.xl = null; rej(new Error('Could not load the Excel reader')); }; document.head.appendChild(sc); })); }
+async function readPlanFile(file){
+  const X = await loadXLSX(); const wb = X.read(await file.arrayBuffer(), {cellDates:true});
+  for (const name of wb.SheetNames) {
+    const a = X.utils.sheet_to_json(wb.Sheets[name], {header:1, raw:true, defval:null});
+    const hi = a.findIndex(r=>r && r.some(c=>normH(c)==='po') && r.some(c=>normH(c)==='item'));
+    if (hi<0) continue;
+    const H = a[hi].map(normH), ix = k => H.indexOf(k), um = H.map((h,i)=>h==='u/m'?i:-1).filter(i=>i>=0);
+    const g = (r,i) => i<0 || r[i]==null ? '' : r[i];
+    const dt = v => v instanceof Date ? fmtD(v) : String(v||'').trim();
+    const rows = a.slice(hi+1).filter(r=>r && (g(r,ix('po'))!=='' || g(r,ix('item description'))!=='')).map(r=>({
+      line:g(r,ix('line')), po:String(g(r,ix('po'))).trim(), item:String(g(r,ix('item'))).trim(), desc:String(g(r,ix('item description'))).trim(),
+      ordered:+g(r,ix('ordered'))||0, uom:String(g(r,um[0]??-1)).trim(), vendor:String(g(r,ix('vendor'))).trim(), supplier:String(g(r,ix('name'))).trim(),
+      due:dt(g(r,ix('due date'))), promise:dt(g(r,ix('promise date'))), remark:String(g(r,ix('remark'))).trim(), rqty:+g(r,ix('qty'))||0, ruom:String(g(r,um[1]??-1)).trim() }));
+    return {sheet:name, rows, file:file.name};
+  }
+  throw new Error('No sheet with PO and Item columns was found in this file.');
+}
+document.addEventListener('change', async e => {
+  if (e.target.id!=='p_file' || !e.target.files[0]) return;
+  const box = $('#p_prev'); box.textContent = 'Reading file...'; PLAN.pending = null;
+  try {
+    const r = await readPlanFile(e.target.files[0]); const keys = new Set(M.incomingPlan.map(planKey));
+    const fresh = r.rows.filter(x=>!keys.has(planKey(x))).length;
+    PLAN.pending = r;
+    box.innerHTML = `<b>Sheet "${esc(r.sheet)}"</b>: ${r.rows.length} lines found. <b>${fresh} new</b>, ${r.rows.length-fresh} already in plan (will be skipped).` +
+      table([{h:'PO',f:x=>esc(x.po)},{h:'Line',f:x=>esc(x.line)},{h:'Item',f:x=>esc(x.item||'-')},{h:'Description',f:x=>esc(x.desc)},{h:'Ordered',c:'num',f:x=>esc(x.ordered)},{h:'Promise',f:x=>esc(x.promise)},{h:'',f:x=>keys.has(planKey(x))?'<span class="chip c-n">Skip</span>':'<span class="chip c-b">New</span>'}], [...r.rows].sort((a,b)=>keys.has(planKey(a))-keys.has(planKey(b))).slice(0,6)) + (r.rows.length>6?`<div class="foot">Showing 6 of ${r.rows.length}</div>`:'');
+  } catch(err) { box.innerHTML = `<span style="color:var(--r)">${esc(err.message||err)}</span>`; }
+});
+
+P.data = () => {
+  const t = S.tab.data, im = window.ITEM_META;
+  const h = head('Data Management', 'Source data used by Digital Stock. Item Master now uses the real SL8 item list. Import is manual (Excel or CSV) while there is no direct SL8 connection.');
+  const tb_ = tabs('data', [['datasets','Source Data'],['history','Import History',M.importHistory.length]]);
+  let body = '';
+  if (t==='datasets') {
+    const recs = id => id==='item' ? (IM.rows?IM.rows.length:im.unique) : id==='loc' ? (IM.locs?IM.locs.length:'-') : id==='plan' ? M.incomingPlan.length : M.datasets.find(x=>x.id===id).records;
+    const list = [{id:'item',name:'Item Master',st:'Warning',up:'04-Dec-2026',real:1},{id:'loc',name:'Location Master',st:'Warning',up:'Assumed'},...M.datasets.filter(x=>!['item','loc'].includes(x.id)).map(x=>x.id==='plan'?{id:'plan',name:x.name,up:'04-Dec-2026',real:1}:({id:x.id,name:x.name,st:x.err?'Error':x.warn?'Warning':'Valid',up:x.updated.split(' ')[0]}))];
+    const nav = panel('Datasets', `<div class="ds">${list.map(x=>`<button class="dsi ${x.id===S.ds?'on':''}" data-ds="${x.id}"><b>${esc(x.name)}</b>${x.real?'<span class="chip c-g">Real data</span>':chip(x.st)}<span>${typeof recs(x.id)==='number'?nf(recs(x.id)):'-'} records</span><span>${esc(x.up)}</span></button>`).join('')}<button class="dsi" data-tab="data:history"><b>Import History</b><span></span><span>${M.importHistory.length} recent imports</span></button></div>`, {flush:true});
+    let right = '';
+    if (S.ds==='item') {
+      right = panel('Item Master', `<div class="kvrow" style="margin-bottom:12px"><div><div class="l">Source</div><div class="v">${esc(im.file)}</div></div><div><div class="l">Last updated</div><div class="v">04-Dec-2026</div></div><div><div class="l">Total records</div><div class="v">${nf(recs('item'))}</div></div><div><div class="l">In stock (On Hand &gt; 0)</div><div class="v">${nf(im.withStock)}</div></div><div><div class="l">On order</div><div class="v">${nf(im.onOrder)}</div></div></div>
+        <div class="note-bar" style="margin:0"><b>Note</b><span>Unit Cost is not loaded. Location is made up for now (assumed) until real location data is provided.</span></div>`, {r:`<button class="btn pri sm" data-add="item">+ Add item</button>${btn('Import Excel','sm',SV.up)}${btn('Import CSV','sm',SV.up)}`}) +
+      panel('Data validation', `<div class="vsum"><div class="c-g"><div class="l">Rows in file</div><div class="v">${nf(im.rowsInFile)}</div></div><div class="c-a"><div class="l">Duplicate rows removed</div><div class="v">${nf(im.dupExtraRows)}</div></div><div class="c-g"><div class="l">Unique items kept</div><div class="v">${nf(im.unique)}</div></div></div>
+        <ul class="issues"><li>${im.dupItems} item numbers appeared twice. The first row was kept and the second ignored (no merging).</li><li>${im.exactDupRows} of them were exact copies. The other ${im.dupItems-im.exactDupRows} had a different On Hand value, which may mean SL8 lists them in more than one warehouse. Please confirm.</li></ul>
+        <details style="margin-top:8px"><summary style="cursor:pointer;font-size:12.5px;color:var(--blue)">Show duplicate items (${im.dupItems})</summary>${table([{h:'Item Number',f:r=>`<span class="mono">${esc(r[0])}</span>`},{h:'Description',f:r=>esc(r[2])},{h:'Unit',f:r=>esc(r[3])},{h:'On Hand per row',c:'num',f:r=>r[1].map(nf).join(' / ')},{h:'Kept',c:'num',f:r=>nf(r[1][0])}], window.ITEM_DUPS)}</details>`, {style:'margin-top:14px'}) +
+      `<section class="panel" style="margin-top:14px"><div class="ph"><h3>Item list</h3><span class="sub">${IM.changes?`${IM.changes} change(s) this session, not saved permanently`:'Search, filter, add or edit'}</span></div>
+        <div class="tb"><input class="inp wide" id="imq" value="${esc(IM.q)}" placeholder="Search item number or description">
+        <select class="inp" id="imunit">${['All',...im.units].map(u=>`<option ${u===IM.unit?'selected':''} value="${u}">${u==='All'?'All units':u}</option>`).join('')}</select>
+        <select class="inp" id="imstock">${['All','In stock','On order','Edited / new'].map(u=>`<option ${u===IM.stock?'selected':''}>${u}</option>`).join('')}</select></div>
+        <div id="imTable">${IM.rows?imTable():imLoading()}</div></section>`;
+    } else if (S.ds==='loc') {
+      const zones = IM.locs ? [...new Set(IM.locs.map(l=>l.zone))].sort() : [];
+      right = panel('Location Master', `<div class="kvrow" style="margin-bottom:12px"><div><div class="l">Source</div><div class="v">Assumed (made up)</div></div><div><div class="l">Total locations</div><div class="v">${IM.locs?nf(IM.locs.length):'-'}</div></div><div><div class="l">Zones</div><div class="v">${zones.join(', ')||'-'}</div></div><div><div class="l">Format</div><div class="v mono">Zone-Rack-Level</div></div></div>
+        <div class="note-bar" style="margin:0"><b>Note</b><span>These locations were made up so the screens can be tested. They will be replaced by the real location list.</span></div>`, {r:`<button class="btn pri sm" data-add="loc">+ Add location</button>${btn('Import Excel','sm',SV.up)}${btn('Import CSV','sm',SV.up)}`}) +
+      `<section class="panel" style="margin-top:14px"><div class="ph"><h3>Location list</h3><span class="sub">${IM.changes?`${IM.changes} change(s) this session, not saved permanently`:'Search, filter, add or edit'}</span></div>
+        <div class="tb"><input class="inp wide mono" id="locq" value="${esc(IM.lq)}" placeholder="Search location"><select class="inp" id="loczone">${['All',...zones].map(z=>`<option ${z===IM.lzone?'selected':''} value="${z}">${z==='All'?'All zones':'Zone '+z}</option>`).join('')}</select></div>
+        <div id="locTable">${IM.locs?locTable():imLoading()}</div></section>`;
+    } else if (S.ds==='plan') {
+      const pl = M.incomingPlan;
+      right = panel('Ordered Delivery Plan', `<div class="kvrow" style="margin-bottom:12px"><div><div class="l">Source</div><div class="v">Purchasing, updated daily (sheet "แผนรับเข้า")</div></div><div><div class="l">Total lines</div><div class="v">${pl.length}</div></div><div><div class="l">POs</div><div class="v">${new Set(pl.map(r=>r.po)).size}</div></div><div><div class="l">No item code</div><div class="v">${pl.filter(r=>!r.item).length}</div></div></div>
+        <div class="note-bar" style="margin:0"><b>Daily update</b><span>Each day, add the new file with "Add Delivery Plan". Lines already in the plan (same PO + Line + Item) are skipped, only new lines are added.</span></div>`, {r:`<button class="btn pri sm" data-add="planImport">${SV.up}Add Delivery Plan (Excel)</button><button class="btn sm" data-add="plan">+ Add line</button>`}) +
+      panel('Data preview', table([{h:'Line',k:'line',c:'num'},{h:'PO',f:r=>`<span class="mono">${esc(r.po)}</span>`},{h:'Item',f:itemCell},{h:'Item Description',k:'desc'},{h:'Ordered',k:'ordered',c:'num'},{h:'U/M',k:'uom'},{h:'Name',k:'supplier'},{h:'Due Date',k:'due',c:'nw'},{h:'Promise Date',k:'promise',c:'nw'},{h:'Source',f:r=>`${esc(r.src)}${r.flag?` <span class="chip c-b">${esc(r.flag)}</span>`:''}`}], pl), {style:'margin-top:14px', flush:true});
+    } else {
+      const d = M.datasets.find(x=>x.id===S.ds);
+      right = panel(d.name, `<div class="kvrow" style="margin-bottom:12px"><div><div class="l">Source</div><div class="v">${esc(d.source)}</div></div><div><div class="l">Last updated</div><div class="v">${esc(d.updated)}</div></div><div><div class="l">Total records</div><div class="v">${d.records.toLocaleString()}</div></div><div><div class="l">Columns</div><div class="v">${d.cols.length}</div></div></div>
+        <div class="drop"><b>Drop an Excel (.xlsx) or CSV file here</b><br>or use the import buttons. Import is not active in the prototype.</div>`, {r:`${btn('Import Excel','pri sm',SV.up)}${btn('Import CSV','sm',SV.up)}${btn('Template','sm',SV.dl)}`}) +
+      panel('Data validation', `<div class="vsum"><div class="c-g"><div class="l">Valid rows</div><div class="v">${d.ok.toLocaleString()}</div></div><div class="c-a"><div class="l">Warnings</div><div class="v">${d.warn}</div></div><div class="c-r"><div class="l">Errors</div><div class="v">${d.err}</div></div></div>${d.issues.length?`<ul class="issues">${d.issues.map(i=>`<li>${esc(i)}</li>`).join('')}</ul>`:'<div class="foot">No issues found.</div>'}`, {style:'margin-top:14px'}) +
+      panel('Data preview', table(d.cols.map((c,i)=>({h:esc(c),f:r=>r[i]===''?'<span class="chip c-a">Missing</span>':esc(r[i])})), d.rows),
+        {style:'margin-top:14px', flush:true, sub:`Showing ${d.rows.length} of ${d.records.toLocaleString()} (mock)`, tb:tb(`${search('Search in '+d.name)}${sel(['All rows','Valid only','Warnings','Errors'])}`)});
+    }
+    body = `<div class="g g12"><div class="col">${nav}</div><div class="col" style="gap:0">${right}</div></div>` + mockNote('Item Master is real SL8 data. Other datasets are still mock.');
+  }
+  if (t==='history') body = panel('Import history', table([{h:'Imported at',k:'time',c:'nw'},{h:'Dataset',k:'ds'},{h:'File name',f:r=>`<span class="mono">${esc(r.file)}</span>`},{h:'Format',k:'fmt'},{h:'Rows',c:'num',f:r=>r.rows.toLocaleString()},{h:'Validation',f:r=>chip(r.res)},{h:'Imported by',k:'by'}], M.importHistory),
+    {flush:true, tb:tb(`${search('Search file name')}${sel(['All datasets',...M.datasets.map(d=>d.name)])}${sel(['Last 30 days','Last 7 days'])}`)}) + mockNote();
+  return h + tb_ + body;
+};
+
+P.sl8 = () => {
+  const ps = M.sl8Postings, types = ['Receiving','Relocation','Issuing'];
+  const rows = ps.filter(r=>(S.sl8Type==='All'||r.type===S.sl8Type)&&(S.sl8St==='All'||r.st===S.sl8St||(S.sl8St==='Pending'&&r.st==='Overdue')));
+  const sum = types.map(ty=>{const l=ps.filter(r=>r.type===ty);return `<section class="panel"><div class="ph"><h3>${ty} Posting</h3></div><div class="pb"><div class="kvrow"><div><div class="l">Pending</div><div class="v" style="font-size:20px;color:var(--a)">${l.filter(r=>r.st!=='Completed').length}</div></div><div><div class="l">Over 24h</div><div class="v" style="font-size:20px;color:var(--r)">${l.filter(r=>r.st==='Overdue').length}</div></div><div><div class="l">Completed today</div><div class="v" style="font-size:20px;color:var(--g)">${l.filter(r=>r.st==='Completed').length}</div></div></div></div></section>`;}).join('');
+  return head('SL8 Monitoring', 'Follow up transactions that still need to be keyed into SL8, so nothing is missed. Tracking concept only, no direct SL8 connection.', btn('Export pending list','',SV.dl)) +
+    `<div class="note-bar"><b>How it works (concept)</b><span>Each confirmed receipt, relocation or issue creates a reference number here. Staff key the transaction in SL8, then record the SL8 document number to close it.</span></div>
+    <div class="g g3">${sum}</div>` +
+    panel('Posting list', table([{h:'Type',k:'type'},{h:'Reference Number',f:r=>`<span class="mono">${r.ref}</span>`},{h:'Source document',k:'src'},{h:'Item',f:r=>`<span class="mono">${esc(r.item)}</span>`},{h:'Qty',k:'qty',c:'num'},{h:'SL8 document no.',f:r=>r.sl8doc?`<span class="mono">${r.sl8doc}</span>`:'<span class="d">-</span>'},{h:'Keyed by',f:r=>esc(r.by||'-')},{h:'Last Updated',k:'updated',c:'nw'},{h:'Age',f:r=>r.age?`<span class="${r.st==='Overdue'?'neg':''}">${r.age}</span>`:'<span class="d">-</span>'},{h:'Status',f:r=>chip(r.st==='Overdue'?'Overdue':r.st)},{h:'',f:r=>r.st!=='Completed'?btn('Record SL8 no.','sm'):''}], rows),
+      {flush:true, sub:`${rows.length} items`, tb:tb(`<div class="seg">${['All',...types].map(k=>`<button class="${S.sl8Type===k?'on':''}" data-sl8t="${k}">${k}</button>`).join('')}</div><div class="seg">${['All','Pending','Overdue','Completed'].map(k=>`<button class="${S.sl8St===k?'on':''}" data-sl8s="${k}">${k}</button>`).join('')}</div>${search('Search reference, PO, MR')}`)}) + mockNote('Reference number format is a placeholder.');
+};
+
+P.kpi = () => {
+  const k = M.kpi;
+  const prim = k.primary.map(p=>{const lo=70,sc=v=>(v-lo)/(100-lo)*100;return panel(p.k, `<div class="bigkpi"><div class="v">${p.now.toFixed(1)}%</div><div class="m">Before <b>${p.before.toFixed(1)}%</b><br>Target <b>${p.target.toFixed(1)}%</b> (example)</div><div class="m">Change <b class="pos">+${(p.now-p.before).toFixed(1)} pts</b><br>Gap to target <b class="neg">${(p.now-p.target).toFixed(1)} pts</b></div></div>
+    <div class="bullet"><span class="ac" style="width:${sc(p.now)}%"></span><span class="bf" style="left:${sc(p.before)}%"></span><span class="tg" style="left:${sc(p.target)}%"></span></div><div class="leg" style="margin-top:6px"><span><i style="background:var(--navy)"></i>Actual</span><span><i style="background:#8a96a8"></i>Before</span><span><i style="background:var(--r)"></i>Target</span><span>Scale 70 to 100%</span></div>`, {sub:'Primary KPI'});}).join('');
+  const sec = k.secondary.map(s=>{const ch=Math.round((s.now-s.before)/s.before*100);return `<div class="sk"><div class="k">${esc(s.k)}</div><div class="v">${s.now}<small>${esc(s.unit)}</small></div><div class="d"><span class="${ch<0?'pos':'neg'}">${ch}%</span> <span class="d" style="color:var(--mut)">vs before (${s.before})</span></div></div>`;}).join('');
+  const dumb = k.secondary.map(s=>{const mx=Math.max(s.before,s.now)*1.1,a=s.before/mx*100,b=s.now/mx*100;return `<span>${esc(s.k)}</span><div class="tr"><span class="ln" style="left:${Math.min(a,b)}%;width:${Math.abs(a-b)}%"></span><span class="a" style="left:${a}%"></span><span class="b" style="left:${b}%"></span></div><span class="nw" style="font-variant-numeric:tabular-nums">${s.before} → <b>${s.now}</b></span>`;}).join('');
+  const hb = (list, tgt) => `<div class="hb">${list.map(x=>{const sc=v=>(v-80)/20*100;return `<span>${esc(x.k)}</span><div class="tr"><span style="width:${sc(x.v)}%;background:${x.v<tgt-5?'#c0352b':x.v<tgt?'#2b4c82':'#1d8049'}"></span><span class="tg" style="left:${sc(tgt)}%"></span></div><span class="vv">${x.v.toFixed(1)}%</span>`;}).join('')}</div><div class="leg" style="margin-top:8px"><span>Scale 80 to 100%</span><span><i style="background:var(--r)"></i>Example target ${tgt}%</span></div>`;
+  const tva = [...k.primary.map(p=>({k:p.k,a:p.now,t:p.target,u:'%'})), {k:'Receiving Time',a:28,t:25,u:' min'},{k:'Pending SL8 Transactions',a:8,t:5,u:''}];
+  return head('KPI & Reports', 'Project indicators for Digital Stock. All figures are mock data. Real targets and baselines will be set after data collection.', btn('Monthly report (PDF)','',SV.dl)+btn('Export Excel','',SV.dl)) +
+    `<div class="note-bar mock"><b>Mock data</b><span>Before, after and target values on this page are invented for layout only. They are not measured results or approved targets.</span></div>
+    <div class="tb" style="padding:0 0 12px;border:0">${sel(['Period: Nov 2026','Period: Oct 2026','Period: Q4 2026'])}${sel(['All zones','Zone A','Zone B','Zone C','Zone D','Zone E','Yard'])}${sel(['All categories',...k.byCategory.map(c=>c.k)])}</div>
+    <div class="g g2">${prim}</div>
+    <div class="sec">${sec}</div>
+    <div class="g g2">
+      ${panel('Monthly trend', `<div class="fig" id="trend"></div><div class="leg"><span><i style="background:var(--navy)"></i>Inventory Quantity Accuracy</span><span><i style="background:#6f9be0"></i>Location Accuracy</span></div>`, {sub:'Jun to Nov 2026'})}
+      ${panel('Before vs. after', `<div class="db">${dumb}</div><div class="leg" style="margin-top:10px"><span><i style="background:#aab4c3;border-radius:50%"></i>Before</span><span><i style="background:var(--navy);border-radius:50%"></i>After</span><span>Lower is better for all six</span></div>`, {sub:'Secondary KPI'})}
+    </div>
+    <div class="g g3">
+      ${panel('Target vs. actual', table([{h:'KPI',k:'k'},{h:'Actual',c:'num',f:r=>r.a+r.u},{h:'Target',c:'num',f:r=>r.t+r.u},{h:'Status',f:r=>chip(r.u==='%'?(r.a>=r.t?'Completed':'Pending'):(r.a<=r.t?'Completed':'Pending'))}], tva).replace(/Completed/g,'On target').replace(/c-g">On/g,'c-g">On').replace(/>Pending</g,'>Below target<'), {flush:true, sub:'Example targets'})}
+      ${panel('Accuracy by location', hb(k.byLocation, 95), {sub:'Location accuracy'})}
+      ${panel('Accuracy by item category', hb(k.byCategory, 95), {sub:'Quantity accuracy'})}
+    </div>` + mockNote('KPI definitions and calculation rules will be agreed before real data is used.');
+};
+
+/* ================= STAFF MODE (simple, step-by-step, Thai first) ================= */
+const W = { pos:new Set(), flow:null, step:0, po:null, li:0, qty:0, done:{}, pk:0, scan:null, ml:0, mq:{}, mscan:{}, q:'' };
+const sReset = () => Object.assign(W, { flow:null, step:0, po:null, li:0, qty:0, pk:0, scan:null, ml:0, mq:{}, mscan:{} });
+const sBtn = (cmd, th, en, cls='') => `<button class="sbtn ${cls}" data-s="${esc(cmd)}"><b>${th}</b>${en?`<span>${en}</span>`:''}</button>`;
+const sSteps = (labels, cur) => `<div class="ssteps">${labels.map((l,i)=>`<div class="${i<cur?'done':i===cur?'cur':''}"><i>${i<cur?'✓':i+1}</i><span>${l}</span></div>`).join('')}</div>`;
+const sTop = (th, en, back='home') => `<div class="stop"><button class="sback" data-s="${back}">‹ กลับ</button><div><h2>${th}</h2><p>${en}</p></div></div>`;
+const sPlanLines = po => M.incomingPlan.filter(r=>r.po===po);
+const sKey = (po,i) => po+'#'+i;
+
+function staffHome(){
+  const pl = M.incomingPlan, todo = pl.filter((r,i)=>!W.done[sKey(r.po,sPlanLines(r.po).indexOf(r))]).length;
+  const sundry = pl.filter(r=>!r.item).length;
+  const T = [['receive','รับของเข้า','Receive',`${todo} รายการรอรับวันนี้`,'#1f56b8',IC.receiving],['putaway','จัดเก็บ','Put away',`${M.waitingPutaway.length} กล่องรอจัดเก็บ`,'#14284b',IC.putaway],
+    ['issue','เบิกจ่าย','Issue',`${M.materialRequests.filter(r=>r.st!=='Issued').length} ใบเบิกรอจ่าย`,'#1d8049',IC.issuing],['find','ค้นหาของ','Find item',`ค้นหาจาก ${nf(window.ITEM_META.unique)} รายการ`,'#5a6577','<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>']];
+  return `<div class="swrap"><div class="shello"><h2>วันนี้ทำอะไร?</h2><p>เลือกงานที่ต้องการ ระบบจะพาทำทีละขั้นตอน</p></div>
+  <button class="stile wide" data-s="go:scan" style="--c:#b4530a"><svg viewBox="0 0 24 24"><path d="M3 7V3h4M17 3h4v4M21 17v4h-4M7 21H3v-4M7 12h10"/></svg><b>สแกนป้าย</b><span class="en">Scan label: ดูตำแหน่ง, On Hand และบันทึกสถานะ</span><span class="ct">สแกนแล้ววันนี้ ${SL.length} ครั้ง</span></button>
+  <div class="stiles">${T.map(t=>`<button class="stile" data-s="go:${t[0]}" style="--c:${t[4]}"><svg viewBox="0 0 24 24">${t[5]}</svg><b>${t[1]}</b><span class="en">${t[2]}</span><span class="ct">${t[3]}</span></button>`).join('')}</div>
+  ${sundry?`<div class="snote">📦 มีของ Sundry ${sundry} รายการ ที่ไม่ต้องจัดเก็บ ให้วางไว้ที่จุดรอรับ (Pickup area)</div>`:''}
+  <p class="sfoot">โหมดพนักงาน: ปุ่มต่างๆ เป็นการจำลอง ยังไม่บันทึกข้อมูลจริง</p></div>`;
+}
+
+function stReceive(){
+  const S4 = ['เลือก PO','เลือกสินค้า','นับจำนวน','พิมพ์ป้าย'];
+  if (W.step===0) {
+    const pos = [...new Set(M.incomingPlan.map(r=>r.po))];
+    return `<div class="swrap">${sTop('รับของเข้า','Receive goods')}${sSteps(S4,0)}
+      <label class="sscan"><span>สแกนหรือพิมพ์เลข PO</span><input id="wpo" class="mono" inputmode="numeric" placeholder="เช่น 26902590"></label>
+      ${sBtn('go:addpo','+ เพิ่ม PO ที่ไม่มีในแผน','Add a PO that is not in the plan')}
+      <div class="sbar"><h3 class="sh3">หรือแตะเลือก PO ที่จะเข้าวันนี้</h3><button class="sball" data-s="tickall">${pos.every(po=>W.pos.has(po))?'ยกเลิกทั้งหมด':'เลือกทั้งหมด'}</button></div>
+      <p class="shint">ติ๊ก ☐ ด้านซ้ายเพื่อเลือกหลาย PO แล้วพิมพ์ป้ายพร้อมกัน</p>
+      <div class="slist">${pos.map(po=>{const ls=sPlanLines(po),d=ls.filter((r,i)=>W.done[sKey(po,i)]).length,on=W.pos.has(po);return `<div class="srowx ${on?'on':''}"><button class="stick" data-s="tick:${esc(po)}" aria-label="เลือก PO ${esc(po)}">${on?'✓':''}</button><button class="srow" data-s="po:${esc(po)}"><div><b class="mono">PO ${esc(po)}</b><span>${esc(ls[0].supplier)}</span></div><div class="sr"><b>${d}/${ls.length}</b><span>รายการ</span></div></button></div>`;}).join('')}</div>
+      ${W.pos.size?`<div class="sprint">${sBtn('printpos',`พิมพ์ป้าย ${W.pos.size} PO (${M.incomingPlan.filter(r=>W.pos.has(r.po)).length} ป้าย)`,'Download labels PDF for the selected POs','pri')}</div>`:''}</div>`;
+  }
+  const ls = sPlanLines(W.po);
+  if (W.step===1) {
+    const all = ls.every((r,i)=>W.done[sKey(W.po,i)]);
+    return `<div class="swrap">${sTop('PO '+esc(W.po),esc(ls[0]?.supplier||''),'back')}${sSteps(S4,1)}
+      <h3 class="sh3">แตะสินค้าที่จะนับ</h3>
+      <div class="slist">${ls.map((r,i)=>{const ok=W.done[sKey(W.po,i)];return `<button class="srow ${ok?'ok':''}" data-s="item:${i}"><div><b>${esc(r.desc)}</b><span>${r.item?`<span class="mono">${esc(r.item)}</span>`:'<span class="stag">Sundry ไม่ต้องจัดเก็บ</span>'}</span></div><div class="sr"><b>${ok?'✓':esc(r.ordered)}</b><span>${ok?'รับแล้ว':esc(r.uom)}</span></div></button>`;}).join('')}</div>
+      ${all?`<div class="sok">✓ รับครบทุกรายการใน PO นี้แล้ว</div>${sBtn('home','กลับหน้าหลัก','Back to home','pri')}`:''}</div>`;
+  }
+  const r = ls[W.li];
+  if (W.step===2) {
+    const short = W.qty < r.ordered, over = W.qty > r.ordered;
+    return `<div class="swrap">${sTop('นับจำนวน','Count the goods','back')}${sSteps(S4,2)}
+      <div class="scard"><b class="big">${esc(r.desc)}</b><span>${r.item?esc(r.item):'Sundry'} · PO ${esc(r.po)} Line ${esc(r.line)}</span>
+      <div class="sexp">ต้องได้รับ <b>${esc(r.ordered)} ${esc(r.uom)}</b></div></div>
+      <div class="sqty"><button data-s="q:-1" aria-label="ลด">−</button><input id="wqty" type="number" inputmode="numeric" min="0" value="${W.qty}"><button data-s="q:1" aria-label="เพิ่ม">+</button></div>
+      <p class="sunit">${esc(r.uom)}</p>
+      ${short?`<div class="swarn">ได้รับไม่ครบ ขาด ${r.ordered-W.qty} ${esc(r.uom)}</div>`:over?`<div class="swarn">ได้รับเกิน ${W.qty-r.ordered} ${esc(r.uom)}</div>`:'<div class="sok">✓ จำนวนตรงกับที่สั่ง</div>'}
+      ${sBtn('next','ยืนยันจำนวน','Confirm quantity','pri')}</div>`;
+  }
+  if (W.step===3) {
+    return `<div class="swrap">${sTop('พิมพ์ป้าย','Print label','back')}${sSteps(S4,3)}
+      <div class="slabel">${label({item:r.item,desc:r.desc,po:r.po,line:r.line,qty:W.qty,uom:r.uom,loc:r.loc})}</div>
+      <div class="snote">${r.item?`ขั้นต่อไป: แปะป้ายบนกล่อง แล้ววางที่ <b>จุดรอจัดเก็บ</b>`:`ขั้นต่อไป: แปะใบ PO หน้าสินค้า แล้ววางที่ <b>จุดรอรับ (Pickup area)</b> ไม่ต้องจัดเก็บ`}</div>
+      ${sBtn('print','พิมพ์ป้าย (PDF) และไปรายการถัดไป','Download label PDF, then print','pri')}</div>`;
+  }
+}
+
+function stPut(){
+  const S4 = ['สแกนกล่อง','ไปที่ตำแหน่ง','สแกนชั้นวาง','เสร็จ'];
+  const list = M.waitingPutaway;
+  if (W.step===0) return `<div class="swrap">${sTop('จัดเก็บ','Put away')}${sSteps(S4,0)}
+    <label class="sscan"><span>สแกน QR บนป้ายกล่อง</span><input id="wscan" class="mono" placeholder="PKG-..."></label>
+    <h3 class="sh3">หรือแตะเลือกกล่องที่รอจัดเก็บ</h3>
+    <div class="slist">${list.map((p,i)=>`<button class="srow" data-s="pk:${i}"><div><b>${esc(p.desc)}</b><span class="mono">${esc(p.label)}</span></div><div class="sr"><b class="mono">${esc(p.plan)}</b><span>${esc(p.qty)} ${esc(p.uom)}</span></div></button>`).join('')}</div></div>`;
+  const p = list[W.pk];
+  if (W.step===1) return `<div class="swrap">${sTop('นำไปจัดเก็บ','Go to location','back')}${sSteps(S4,1)}
+    <div class="scard"><span>นำกล่องนี้ไปที่</span><div class="sloc">${esc(p.plan)}</div><b class="big">${esc(p.desc)}</b><span>${esc(p.qty)} ${esc(p.uom)} · ${esc(p.item)}</span></div>
+    ${sBtn('next','ถึงแล้ว สแกน QR ที่ชั้นวาง','I am at the location','pri')}</div>`;
+  if (W.step===2) {
+    const res = W.scan===null ? '' : W.scan===p.plan ? `<div class="sres ok"><b>✓ ตำแหน่งถูกต้อง</b><span>${esc(W.scan)}</span></div>${sBtn('next','ยืนยันจัดเก็บ','Confirm put-away','ok')}` :
+      `<div class="sres bad"><b>✕ ผิดตำแหน่ง</b><span>สแกนได้ ${esc(W.scan)} แต่ต้องวางที่ <b>${esc(p.plan)}</b></span></div>${sBtn('rescan','สแกนใหม่','Scan again')}`;
+    return `<div class="swrap">${sTop('สแกนชั้นวาง','Scan location QR','back')}${sSteps(S4,2)}
+      <div class="scard"><span>ต้องวางที่</span><div class="sloc">${esc(p.plan)}</div></div>
+      ${W.scan===null?`<label class="sscan"><span>สแกน QR ที่ชั้นวาง</span><input id="wloc" class="mono" placeholder="เช่น ${esc(p.plan)}"></label>
+      <div class="sdemo"><span>ทดลองกด:</span>${sBtn('loc:'+p.plan,'สแกนถูกตำแหน่ง','')}${sBtn('loc:B-09-09','สแกนผิดตำแหน่ง','')}</div>`:res}</div>`;
+  }
+  return `<div class="swrap">${sTop('เสร็จแล้ว','Done')}${sSteps(S4,4)}<div class="sbigok">✓<b>จัดเก็บเรียบร้อย</b><span>${esc(p.desc)} ที่ ${esc(p.plan)}</span></div>
+    ${sBtn('restart','จัดเก็บกล่องถัดไป','Next box','pri')}${sBtn('home','กลับหน้าหลัก','Back to home')}</div>`;
+}
+
+function stIssue(){
+  const S3 = ['เลือกใบเบิก','หยิบของ','ยืนยัน'], pk = M.pickingList;
+  if (W.step===0) return `<div class="swrap">${sTop('เบิกจ่าย','Issue goods')}${sSteps(S3,0)}
+    <h3 class="sh3">แตะเลือกใบเบิกที่จะจ่าย</h3>
+    <div class="slist">${M.materialRequests.filter(r=>r.st!=='Issued').map(r=>`<button class="srow" data-s="mr:${esc(r.mr)}"><div><b>${esc(r.dept)}</b><span class="mono">${esc(r.mr)} · ${esc(r.req)}</span></div><div class="sr"><b>${esc(r.need)}</b><span>ต้องการเวลา</span></div></button>`).join('')}</div></div>`;
+  if (W.step===1) {
+    const l = pk.lines[W.ml], q = W.mq[W.ml] ?? l.req, sc = W.mscan[W.ml];
+    return `<div class="swrap">${sTop(`หยิบรายการ ${W.ml+1} จาก ${pk.lines.length}`,'Pick item','back')}${sSteps(S3,1)}
+      <div class="scard"><span>ไปที่</span><div class="sloc">${esc(l.loc)}</div><b class="big">${esc(l.desc)}</b><span class="mono">${esc(l.item)}</span><div class="sexp">หยิบ <b>${esc(l.req)} ${esc(l.uom)}</b></div></div>
+      ${sc?'<div class="sres ok"><b>✓ สแกนถูกสินค้า</b></div>':`<div class="sdemo"><span>สแกน QR บนกล่อง:</span>${sBtn('mscan','ทดลองสแกน','')}</div>`}
+      <div class="sqty"><button data-s="mq:-1">−</button><input id="wmq" type="number" min="0" value="${q}"><button data-s="mq:1">+</button></div><p class="sunit">จำนวนที่หยิบจริง (${esc(l.uom)})</p>
+      ${sc?sBtn('next', W.ml<pk.lines.length-1?'รายการถัดไป':'ไปหน้ายืนยัน','Next','pri'):'<div class="swarn">ต้องสแกน QR สินค้าก่อน จึงจะไปต่อได้</div>'}</div>`;
+  }
+  if (W.step===2) return `<div class="swrap">${sTop('ตรวจและยืนยัน','Confirm issue','back')}${sSteps(S3,2)}
+    <div class="slist">${pk.lines.map((l,i)=>{const q=W.mq[i]??l.req;return `<div class="srow ${q<l.req?'warn':'ok'}"><div><b>${esc(l.desc)}</b><span class="mono">${esc(l.loc)}</span></div><div class="sr"><b>${q}/${l.req}</b><span>${esc(l.uom)}</span></div></div>`;}).join('')}</div>
+    ${pk.lines.some((l,i)=>(W.mq[i]??l.req)<l.req)?'<div class="swarn">มีบางรายการหยิบได้ไม่ครบ</div>':''}
+    ${sBtn('next','ยืนยันการเบิกจ่าย','Confirm issue','ok')}</div>`;
+  return `<div class="swrap">${sTop('เสร็จแล้ว','Done')}${sSteps(S3,3)}<div class="sbigok">✓<b>จ่ายของเรียบร้อย</b><span>${esc(pk.mr)} · ${esc(pk.dept)}</span></div>${sBtn('home','กลับหน้าหลัก','Back to home','pri')}</div>`;
+}
+
+function stFind(){
+  return `<div class="swrap">${sTop('ค้นหาของ','Find item')}
+    <label class="sscan"><span>พิมพ์รหัสหรือชื่อสินค้า</span><input id="wfind" value="${esc(W.q)}" placeholder="เช่น WASHER หรือ FST-0291"></label>
+    <div id="wfres">${stFindRes()}</div></div>`;
+}
+function stFindRes(){
+  if (!IM.rows) return '<p class="sfoot">กำลังโหลดรายการสินค้า...</p>';
+  const q = W.q.trim().toLowerCase(); if (q.length<2) return '<p class="sfoot">พิมพ์อย่างน้อย 2 ตัวอักษร</p>';
+  const L = IM.rows.filter(r=>r[0].toLowerCase().includes(q)||r[1].toLowerCase().includes(q));
+  return `<div class="slist">${L.slice(0,20).map(r=>`<div class="srow"><div><b>${esc(r[1])}</b><span class="mono">${esc(r[0])} · คงเหลือใน SL8 ${nf(r[3])} ${esc(r[2])}</span></div><div class="sr"><b class="mono">${esc(r[5])}</b><span>ตำแหน่ง (สมมติ)</span></div></div>`).join('')}</div><p class="sfoot">${L.length>20?`แสดง 20 จาก ${nf(L.length)} รายการ`:`พบ ${L.length} รายการ`}</p>`;
+}
+function staffView(){ return !W.flow ? staffHome() : {receive:stReceive, putaway:stPut, issue:stIssue, find:stFind, scan:stScan, addpo:stAddPO}[W.flow](); }
+
+function sAct(cmd){
+  const [c, a] = [cmd.split(':')[0], cmd.slice(cmd.indexOf(':')+1)];
+  if (c==='home') { sReset(); }
+  else if (c==='go') { sReset(); W.flow = a; SC.res = null; if (a==='scan') setTimeout(()=>{ const i = document.getElementById('wsc'); if (i) i.focus(); }, 60); }
+  else if (c==='apadd') { AP.lines.push({item:'',desc:'',qty:1,uom:'EA'}); }
+  else if (c==='apdel') { AP.lines.splice(+a,1); }
+  else if (c==='apq') { const [i,dd] = a.split(':'); AP.lines[+i].qty = Math.max(1,(+AP.lines[+i].qty||1)+(+dd)); }
+  else if (c==='apsave') { return apSave(); }
+  else if (c==='apxl') { return openForm('planImport',''); }
+  else if (c==='back' && W.flow==='addpo') { W.flow = 'receive'; W.step = 0; }
+  else if (c==='back') { if (W.step>0) { W.step--; W.scan = null; } else sReset(); }
+  else if (c==='po') { W.po = a; W.step = 1; }
+  else if (c==='scex') { return scanDo(a); }
+  else if (c==='st') { SC.status = a; render(); return; }
+  else if (c==='scsave') { return scanSave(); }
+  else if (c==='xlout') { return excelOut(); }
+  else if (c==='tick') { W.pos.has(a) ? W.pos.delete(a) : W.pos.add(a); render(); return; }
+  else if (c==='tickall') { const pos = [...new Set(M.incomingPlan.map(r=>r.po))]; const all = pos.every(p=>W.pos.has(p)); pos.forEach(p=>all?W.pos.delete(p):W.pos.add(p)); render(); return; }
+  else if (c==='printpos') { const rows = M.incomingPlan.filter(r=>W.pos.has(r.po)); printLabels(rows.map(r=>({l:{item:r.item,desc:r.desc,po:r.po,line:r.line,qty:r.received||r.plan,uom:r.uom,loc:r.loc,supplier:r.supplier}, boxes:1})), 'PO-x'+W.pos.size); render(); return; }
+  else if (c==='item') { W.li = +a; W.qty = sPlanLines(W.po)[W.li].ordered; W.step = 2; }
+  else if (c==='q') { W.qty = Math.max(0, W.qty + +a); }
+  else if (c==='print') { const r = sPlanLines(W.po)[W.li]; printLabels([{l:{item:r.item,desc:r.desc,po:r.po,line:r.line,qty:W.qty,uom:r.uom,loc:r.loc,supplier:r.supplier}, boxes:1}], r.po+'-L'+r.line); W.done[sKey(W.po,W.li)] = 1; W.step = 1; }
+  else if (c==='pk') { W.pk = +a; W.step = 1; }
+  else if (c==='loc') { W.scan = a; }
+  else if (c==='rescan') { W.scan = null; }
+  else if (c==='restart') { W.step = 0; W.scan = null; }
+  else if (c==='mr') { W.step = 1; W.ml = 0; W.mq = {}; W.mscan = {}; }
+  else if (c==='mscan') { W.mscan[W.ml] = 1; }
+  else if (c==='mq') { const l = M.pickingList.lines[W.ml]; W.mq[W.ml] = Math.max(0, (W.mq[W.ml] ?? l.req) + +a); }
+  else if (c==='next') {
+    if (W.flow==='issue' && W.step===1 && W.ml < M.pickingList.lines.length-1) W.ml++;
+    else { W.step++; W.scan = W.flow==='putaway' && W.step===2 ? null : W.scan; }
+  }
+  render(); window.scrollTo(0,0);
+}
+
+/* ================= SCAN LABEL + STATUS LOG (Excel in / out) ================= */
+const SL = [];   /* scan log, newest last */
+try { const sv = JSON.parse(localStorage.getItem('dss-scanlog')||'[]'); if (Array.isArray(sv)) SL.push(...sv); } catch(e) {}
+const slSave = () => { try { localStorage.setItem('dss-scanlog', JSON.stringify(SL)); } catch(e) {} };
+const SC = { res:null, status:'', note:'', loc:'' };
+const ST_ITEM = [['stored','จัดเก็บแล้ว','Stored','ok'],['waiting','รอจัดเก็บ','Waiting for put-away','warn'],['other','อื่นๆ','Other','n']];
+const ST_SUN = [['waitpick','รอผู้ใช้มารับ','Waiting for pickup','warn'],['picked','ผู้ใช้รับแล้ว','Picked up','ok'],['other','อื่นๆ','Other','n']];
+const stName = k => ({stored:'Stored',waiting:'Waiting for put-away',other:'Other',waitpick:'Waiting for pickup',picked:'Picked up'}[k]||k);
+const stTh = k => ({stored:'จัดเก็บแล้ว',waiting:'รอจัดเก็บ',other:'อื่นๆ',waitpick:'รอผู้ใช้มารับ',picked:'ผู้ใช้รับแล้ว'}[k]||k);
+const stTone = k => ({stored:'g',picked:'g',waiting:'a',waitpick:'a',other:'n'}[k]||'n');
+const master = code => IM.rows ? IM.rows.find(r=>r[0].toLowerCase()===String(code).toLowerCase()) : null;
+const lineKey = (po,line) => `${po}|${line}`;
+function lastStatus(po, line){ for (let i=SL.length-1;i>=0;i--) if (SL[i].po===String(po) && (SL[i].line==line || SL[i].line==='all')) return SL[i]; return null; }
+function decode(raw){
+  let v = String(raw||'').trim(); const hi = v.indexOf('#s-'); if (hi>=0) v = v.slice(hi+3); if (!v) return null;
+  const pl = M.incomingPlan;
+  const m = /^PKG-(\d{6})-(\d{3,})-(\d+)-(\d+)$/i.exec(v);
+  if (m) {
+    const r = pl.find(x=>x.po.endsWith(m[2]) && +x.line===+m[3]);
+    if (!r) return {err:`ไม่พบ Package ${v} ในแผนรับเข้า (PO ลงท้าย ${m[2]} Line ${+m[3]})`};
+    const mm = r.item ? master(r.item) : null;
+    return {type:'Package', code:v, po:r.po, line:r.line, box:+m[4], item:r.item, desc:r.desc, qty:r.received||r.plan, uom:r.uom, loc:mm?mm[5]:r.loc, onhand:mm?mm[3]:null, ordered:mm?mm[4]:null, sundry:!r.item, vendor:r.supplier};
+  }
+  const ls = pl.filter(x=>x.po===v);
+  if (ls.length) { const sundry = ls.every(x=>!x.item); return {type:'PO', code:v, po:v, line:'all', box:'', item:ls.length===1?ls[0].item:'', desc:ls.length===1?ls[0].desc:`${ls.length} รายการ: `+ls.map(x=>x.desc).join(', '), qty:ls.length===1?(ls[0].received||ls[0].plan):'', uom:ls.length===1?ls[0].uom:'', loc:sundry?'Pickup area':'', onhand:null, sundry, vendor:ls[0].supplier, lines:ls}; }
+  const mm = master(v);
+  if (mm) return {type:'Item', code:v, po:'', line:'', box:'', item:mm[0], desc:mm[1], qty:'', uom:mm[2], loc:mm[5], onhand:mm[3], ordered:mm[4], sundry:false};
+  return {err: IM.rows ? `ไม่พบ "${v}" ในแผนรับเข้า หรือ Item Master` : 'กำลังโหลด Item Master กรุณาลองใหม่อีกครั้ง'};
+}
+function scanDo(v){ const r = decode(v); SC.res = r; SC.status = ''; SC.note = ''; SC.loc = r && !r.err ? (r.loc||'') : ''; render(); }
+function scanSave(){
+  const r = SC.res; if (!r || r.err) return;
+  if (!SC.status) return toast('เลือกสถานะก่อนบันทึก');
+  if (SC.status==='other' && !SC.note.trim()) return toast('กรุณาใส่หมายเหตุสำหรับ "อื่นๆ"');
+  const d = new Date(), t = `${TODAY} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+  SL.push({time:t, code:r.code, type:r.type, po:r.po, line:r.line, box:r.box, item:r.item, desc:r.desc, qty:r.qty, uom:r.uom, planLoc:r.loc||'', loc:SC.loc.trim().toUpperCase(), onhand:r.onhand??'', status:SC.status, note:SC.note.trim()});
+  slSave(); toast(`บันทึกแล้ว: ${stTh(SC.status)}`); SC.res = null; render();
+  setTimeout(()=>{ const i = document.getElementById('wsc'); if (i) i.focus(); }, 50);
+}
+function scanLogTable(limit){
+  const rows = SL.slice().reverse().slice(0, limit||SL.length);
+  if (!rows.length) return '<p class="sfoot">ยังไม่มีการสแกน</p>';
+  return table([{h:'เวลา Time',k:'time',c:'nw'},{h:'สแกน Code',f:r=>`<span class="mono">${esc(r.code)}</span>`},{h:'PO / Line',f:r=>r.po?`${esc(r.po)} / ${esc(r.line)}`:'-'},{h:'Item',f:r=>r.item?`<span class="mono">${esc(r.item)}</span>`:'-'},{h:'Description',k:'desc'},{h:'Location',f:r=>`<span class="mono">${esc(r.loc||'-')}</span>`},{h:'On Hand (SL8)',c:'num',f:r=>r.onhand===''?'-':nf(r.onhand)},{h:'สถานะ Status',f:r=>`<span class="chip c-${stTone(r.status)}">${esc(stTh(r.status))}</span>`},{h:'หมายเหตุ',f:r=>esc(r.note||'')}], rows);
+}
+function stScan(){
+  const r = SC.res, ex1 = M.incomingPlan.find(x=>x.item), ex2 = M.incomingPlan.find(x=>!x.item);
+  const cnt = k => SL.filter(x=>x.status===k).length;
+  let res = '';
+  if (r && r.err) res = `<div class="sres bad"><b>ไม่พบข้อมูล</b><span>${esc(r.err)}</span></div>`;
+  else if (r) {
+    const opts = r.sundry ? ST_SUN : ST_ITEM, prev = r.po ? lastStatus(r.po, r.line) : null;
+    res = `<div class="scard" style="text-align:left;align-items:stretch">
+      <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><span class="stag">${r.type==='Package'?'ป้ายกล่อง':r.type==='PO'?'เลข PO':'รหัสสินค้า'}${r.sundry?' · Sundry':''}</span>${prev?`<span>สถานะล่าสุด: <b class="chip c-${stTone(prev.status)}">${esc(stTh(prev.status))}</b> (${esc(prev.time)})</span>`:''}</div>
+      <b class="big">${esc(r.desc)}</b>
+      <span class="mono">${r.item?esc(r.item):'ไม่มีรหัส Item'}${r.po?` · PO ${esc(r.po)}${r.line!=='all'?` Line ${esc(r.line)}`:''}${r.box?` · กล่อง ${esc(r.box)}`:''}`:''}</span>
+      <div class="sgrid"><div><span>ตำแหน่ง Location</span><b class="mono">${esc(r.loc||'-')}</b>${r.sundry?'':'<small>(สมมติ)</small>'}</div><div><span>คงเหลือ On Hand (SL8)</span><b>${r.onhand==null?'-':nf(r.onhand)} <small>${esc(r.uom||'')}</small></b></div><div><span>จำนวนรับ Qty</span><b>${r.qty===''?'-':esc(r.qty)} <small>${esc(r.uom||'')}</small></b></div></div>
+    </div>
+    <h3 class="sh3">เลือกสถานะ</h3>
+    <div class="sopts">${opts.map(([k,th,en,t])=>`<button class="sopt ${SC.status===k?'on '+t:''}" data-s="st:${k}"><b>${th}</b><span>${en}</span></button>`).join('')}</div>
+    ${SC.status==='stored'?`<label class="sscan"><span>ตำแหน่งที่จัดเก็บจริง (แก้ได้)</span><input id="wscloc" class="mono" value="${esc(SC.loc)}"></label>`:''}
+    ${SC.status?`<label class="sscan"><span>หมายเหตุ${SC.status==='other'?' (จำเป็น)':' (ถ้ามี)'}</span><input id="wscnote" value="${esc(SC.note)}" placeholder="${SC.status==='other'?'เช่น ของเสียหาย, รอ QC, ส่งคืน':''}"></label>`:''}
+    ${sBtn('scsave','บันทึก','Save status','pri')}`;
+  }
+  return `<div class="swrap">${sTop('สแกนป้าย','Scan label')}
+    <label class="sscan"><span>สแกน QR บนป้าย (หรือพิมพ์ แล้วกด Enter)</span><input id="wsc" class="mono" placeholder="PKG-... / เลข PO / รหัส Item" autocomplete="off"></label>
+    ${!r?`<div class="sdemo"><span>ทดลองโดยไม่ใช้เครื่องสแกน:</span>${ex1?sBtn('scex:'+pkgId(ex1),'ป้ายกล่อง '+esc(ex1.item),''):''}${ex2?sBtn('scex:'+ex2.po,'ป้าย Sundry PO '+esc(ex2.po),''):''}</div>`:''}
+    ${res}
+    <div class="sbar"><h3 class="sh3">ประวัติการสแกน (${SL.length})</h3></div>
+    <div class="sstat"><span class="chip c-g">จัดเก็บแล้ว ${cnt('stored')}</span><span class="chip c-a">รอจัดเก็บ ${cnt('waiting')}</span><span class="chip c-a">รอรับ ${cnt('waitpick')}</span><span class="chip c-g">รับแล้ว ${cnt('picked')}</span><span class="chip c-n">อื่นๆ ${cnt('other')}</span></div>
+    <div class="sxl">${sBtn('xlout','ดาวน์โหลด Excel','Save scan results to Excel','pri')}<label class="sbtn" style="cursor:pointer"><b>เปิด Excel เดิมเพื่อทำต่อ</b><span>Open a saved Excel to continue</span><input type="file" id="xlin" accept=".xlsx" hidden></label></div>
+    <div class="panel">${scanLogTable(30)}</div>
+    <p class="sfoot">ข้อมูลการสแกนเก็บในเครื่องนี้ชั่วคราว ให้กด "ดาวน์โหลด Excel" เพื่อเก็บไว้ทุกครั้ง</p></div>`;
+}
+async function excelOut(){
+  try {
+    toast('กำลังสร้างไฟล์ Excel...');
+    const X = await loadXLSX();
+    const log = [['Time','Scanned code','Type','PO','Line','Box','Item','Description','Qty','U/M','Planned location','Actual location','On Hand (SL8)','Status','Status (TH)','Note'], ...SL.map(r=>[r.time,r.code,r.type,r.po,r.line,r.box,r.item,r.desc,r.qty,r.uom,r.planLoc,r.loc,r.onhand,stName(r.status),stTh(r.status),r.note])];
+    const plan = [['Line','PO','Item','Item Description','Ordered','U/M','Vendor','Name','Due Date','Promise Date','Remark','Location','On Hand (SL8)','Scan status','Last scan','Note'], ...M.incomingPlan.map(r=>{ const m = r.item?master(r.item):null, s = lastStatus(r.po, r.line); return [r.line,r.po,r.item,r.desc,r.ordered,r.uom,r.vendor,r.supplier,r.due,r.promise,r.remark,r.item?(m?m[5]:r.loc):'Pickup area',m?m[3]:'',s?stName(s.status):'Not scanned',s?s.time:'',s?s.note:'']; })];
+    const wb = X.utils.book_new();
+    const ws1 = X.utils.aoa_to_sheet(plan); ws1['!cols'] = [6,11,16,40,8,6,8,30,12,12,14,12,12,20,16,24].map(w=>({wch:w}));
+    const ws2 = X.utils.aoa_to_sheet(log); ws2['!cols'] = [17,24,9,11,5,5,16,40,6,6,12,12,12,20,14,24].map(w=>({wch:w}));
+    X.utils.book_append_sheet(wb, ws1, 'แผนรับเข้า + สถานะ'); X.utils.book_append_sheet(wb, ws2, 'Scan log');
+    const buf = X.write(wb, {bookType:'xlsx', type:'array'});
+    const dl = await getDL();
+    if (!dl) return toast('ดาวน์โหลดไม่ได้ในมุมมองนี้ ให้เปิดหน้าใน claude.ai');
+    await dl.save({filename:`DigitalStock-scan-${YMD}.xlsx`, data:new Blob([buf])});
+    toast('บันทึก Excel แล้ว');
+  } catch(e) { toast(e && e.code==='declined' ? 'ยกเลิกการดาวน์โหลด' : `สร้าง Excel ไม่สำเร็จ: ${e.message||e.code||e}`); }
+}
+async function excelIn(file){
+  try {
+    const X = await loadXLSX(), wb = X.read(await file.arrayBuffer());
+    const ws = wb.Sheets['Scan log']; if (!ws) return toast('ไฟล์นี้ไม่มีชีต "Scan log"');
+    const a = X.utils.sheet_to_json(ws, {header:1, defval:''}), H = a[0].map(normH), g = (r,k) => r[H.indexOf(k)] ?? '';
+    const rev = {'stored':'stored','waiting for put-away':'waiting','other':'other','waiting for pickup':'waitpick','picked up':'picked'};
+    const keyOf = r => `${r.time}|${r.code}|${r.status}`, have = new Set(SL.map(keyOf)); let n = 0;
+    a.slice(1).filter(r=>r.some(c=>c!=='')).forEach(r=>{ const o = {time:String(g(r,'time')), code:String(g(r,'scanned code')), type:String(g(r,'type')), po:String(g(r,'po')), line:g(r,'line'), box:g(r,'box'), item:String(g(r,'item')), desc:String(g(r,'description')), qty:g(r,'qty'), uom:String(g(r,'u/m')), planLoc:String(g(r,'planned location')), loc:String(g(r,'actual location')), onhand:g(r,'on hand (sl8)'), status:rev[normH(g(r,'status'))]||'other', note:String(g(r,'note'))}; if (!have.has(keyOf(o))) { SL.push(o); have.add(keyOf(o)); n++; } });
+    slSave(); render(); toast(`เปิดไฟล์แล้ว เพิ่มประวัติ ${n} รายการ`);
+  } catch(e) { toast(`เปิดไฟล์ไม่สำเร็จ: ${e.message||e}`); }
+}
+
+/* ---------- Staff: add PO (manual lines or Excel) ---------- */
+const AP = { po:'', vendor:'', lines:[{item:'',desc:'',qty:1,uom:'EA'}] };
+function apLine(l, i){
+  const m = l.item ? master(l.item) : null;
+  return `<div class="scard apline" style="text-align:left;align-items:stretch">
+    <div class="sbar"><b>รายการที่ ${i+1}</b>${AP.lines.length>1?`<button class="sball" data-s="apdel:${i}">ลบ</button>`:''}</div>
+    <label class="sscan"><span>รหัส Item (สแกนหรือพิมพ์ ถ้าไม่มีรหัสให้เว้นว่าง)</span><input class="mono" data-ap="item:${i}" value="${esc(l.item)}" placeholder="เช่น FST-0291"></label>
+    ${l.item?(m?`<div class="sok">✓ ${esc(m[1])} · ${esc(m[2])} · Location ${esc(m[5]||'-')}</div>`:'<div class="swarn">ไม่พบรหัสนี้ใน Item Master (บันทึกได้ แต่จะไม่มี Location)</div>'):''}
+    ${!l.item||!m?`<label class="sscan"><span>ชื่อสินค้า *</span><input data-ap="desc:${i}" value="${esc(l.desc)}" placeholder="${l.item?'':'เช่น ดอกสว่าน 3 mm (ของ Sundry)'}"></label>`:''}
+    <div class="sqty"><button data-s="apq:${i}:-1">−</button><input type="number" min="1" data-ap="qty:${i}" value="${esc(l.qty)}"><button data-s="apq:${i}:1">+</button></div><p class="sunit">${esc(m?m[2]:l.uom)}</p>
+  </div>`;
+}
+function stAddPO(){
+  return `<div class="swrap">${sTop('เพิ่ม PO','Add PO','back')}
+    <label class="sscan"><span>เลข PO *</span><input id="appo" class="mono" inputmode="numeric" value="${esc(AP.po)}" placeholder="เช่น 26902700"></label>
+    <label class="sscan"><span>ชื่อผู้ขาย (ถ้ามี)</span><input id="apvendor" value="${esc(AP.vendor)}"></label>
+    ${AP.lines.map(apLine).join('')}
+    ${sBtn('apadd','+ เพิ่มรายการ','Add another line')}
+    ${sBtn('apsave',`บันทึก PO (${AP.lines.length} รายการ)`,'Save PO to today\'s plan','pri')}
+    <div class="sdemo"><span>หรือนำเข้าทั้งไฟล์:</span>${sBtn('apxl','นำเข้าไฟล์ Excel แผนรับเข้า','Import delivery plan file')}</div>
+    <p class="sfoot">PO ที่เพิ่มจะขึ้นในรายการ "รับของเข้า" และหน้า Daily Incoming Plan ทันที (เก็บในเครื่องนี้ชั่วคราว)</p></div>`;
+}
+function apSave(){
+  const po = AP.po.trim(); if (!po) return toast('กรุณาใส่เลข PO');
+  const used = new Set(M.incomingPlan.filter(r=>r.po===po).map(r=>+r.line)); let ln = 0;
+  const rows = [];
+  for (const l of AP.lines) {
+    const m = l.item ? master(l.item) : null, desc = m ? m[1] : l.desc.trim();
+    if (!desc) return toast('กรุณาใส่ชื่อสินค้าให้ครบทุกรายการ');
+    do { ln++; } while (used.has(ln));
+    rows.push({po, line:ln, item:m?m[0]:l.item.trim(), desc, ordered:+l.qty||1, uom:m?m[2]:(l.uom||'EA'), vendor:'', supplier:AP.vendor.trim(), due:TODAY, promise:TODAY, remark:'Added by staff'});
+  }
+  const res = addPlan(rows, 'Staff (manual)');
+  try { localStorage.setItem('dss-addedplan', JSON.stringify(M.incomingPlan.filter(r=>r.src==='Staff (manual)'))); } catch(e) {}
+  toast(`เพิ่ม PO ${po} แล้ว ${res.added} รายการ${res.skipped?`, ข้ามที่ซ้ำ ${res.skipped}`:''}`);
+  Object.assign(AP, {po:'', vendor:'', lines:[{item:'',desc:'',qty:1,uom:'EA'}]});
+  W.flow = 'receive'; W.step = 0; render();
+}
+
+/* trend chart (SVG at real pixel size) */
+let ro = null;
+function drawTrend(){
+  const s = $('#trend'); if (!s) return; const k = M.kpi;
+  const W = s.clientWidth, H = s.clientHeight, L = 40, R = 46, T = 14, B = 26, lo = 75, hi = 100;
+  const x = i => L + i*(W-L-R)/(k.months.length-1), y = v => T + (hi-v)/(hi-lo)*(H-T-B);
+  let g = '';
+  for (let v=lo; v<=hi; v+=5) g += `<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#e6eaf0"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${v}%</text>`;
+  k.months.forEach((m,i)=>{ if (W<420 && i%2) return; g += `<text x="${x(i)}" y="${H-6}" text-anchor="middle">${m}</text>`; });
+  const line = (d,c) => `<polyline fill="none" stroke="${c}" stroke-width="2.5" points="${d.map((v,i)=>x(i)+','+y(v)).join(' ')}"/>${d.map((v,i)=>`<circle cx="${x(i)}" cy="${y(v)}" r="3.5" fill="#fff" stroke="${c}" stroke-width="2"/>`).join('')}<text x="${x(d.length-1)+8}" y="${y(d[d.length-1])+4}" style="fill:${c};font-weight:600">${d[d.length-1]}%</text>`;
+  g += `<line x1="${L}" x2="${W-R}" y1="${y(97)}" y2="${y(97)}" stroke="#c0352b" stroke-dasharray="4 4"/><text x="${L+6}" y="${y(97)-6}" style="fill:#c0352b">Example target 97%</text>`;
+  s.innerHTML = `<svg>${g}${line(k.trendLoc,'#6f9be0')}${line(k.trendQty,'#14284b')}</svg>`;
+}
+
+/* ================= RENDER / ROUTING ================= */
+function renderNav(){
+  $('#nav').innerHTML = NAV.map(n=>`<div class="grp">${n.g}</div>${n.items.map(([id,l,b,w])=>`<button class="ni ${S.page===id?'on':''}" data-go="${id}"><svg viewBox="0 0 24 24">${IC[id]}</svg>${esc(l)}${b?`<span class="bd ${w||''}">${b}</span>`:''}</button>`).join('')}`).join('');
+}
+function render(){
+  document.body.classList.toggle('staff', S.mode==='staff');
+  $('#mStaff').classList.toggle('on', S.mode==='staff'); $('#mFull').classList.toggle('on', S.mode!=='staff');
+  if (S.mode==='staff') { $('#crumb').textContent = 'โหมดพนักงาน / Staff mode'; $('#ptitle').textContent = 'Digital Stock'; $('#view').innerHTML = staffView(); if (ro) { ro.disconnect(); ro = null; } return; }
+  renderNav();
+  $('#crumb').textContent = `${GROUP[S.page]} / Phase 01 prototype`;
+  $('#ptitle').textContent = TITLE[S.page];
+  $('#view').innerHTML = P[S.page]();
+  if (ro) { ro.disconnect(); ro = null; }
+  const tr = $('#trend'); if (tr) { ro = new ResizeObserver(drawTrend); ro.observe(tr); }
+}
+function go(p, scroll=true){
+  if (/^s-[A-Za-z0-9-]+$/.test(p)) { S.mode = 'staff'; sReset(); W.flow = 'scan'; const code = p.slice(2); const run = () => scanDo(code); IM.rows ? run() : (render(), loadWait.push(run)); return; }
+  if (p==='staff') { S.mode = 'staff'; render(); if (location.hash!=='#staff') history.replaceState(null,'','#staff'); return; }
+  if (!P[p]) p = 'dashboard';
+  S.mode = 'full'; S.page = p; render(); closeMenu();
+  if (location.hash !== '#'+p) history.replaceState(null, '', '#'+p);
+  if (scroll) window.scrollTo(0,0);
+}
+let tt;
+function toast(m){ const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(()=>t.classList.remove('show'), 2200); }
+function closeMenu(){ $('#side').classList.remove('open'); $('#scrim').classList.remove('open'); }
+
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-go],[data-tab],[data-po],[data-poitem],[data-lopt],[data-case],[data-ds],[data-sl8t],[data-sl8s],[data-invf],[data-goput],[data-goiss],[data-proto],[data-add],[data-edit],[data-pg],[data-s],[data-mode],[data-print],[data-pick],[data-pickall],#poGo');
+  if (!el) return;
+  const d = el.dataset;
+  if (el.tagName === 'A') e.preventDefault();
+  if (d.pick) { const i = +d.pick; S.sel.has(i) ? S.sel.delete(i) : S.sel.add(i); return render(); }
+  if (d.pickall) { const pl = M.incomingPlan, rows = pl.map((r,i)=>i).filter(i=>S.planDate==='All'||pl[i].promise===S.planDate); const all = rows.every(i=>S.sel.has(i)); rows.forEach(i=>all?S.sel.delete(i):S.sel.add(i)); return render(); }
+  if (d.print) {
+    const pl = M.incomingPlan, mk = r => ({item:r.item,desc:r.desc,po:r.po,line:r.line,qty:r.received||r.plan,uom:r.uom,loc:r.loc,supplier:r.supplier});
+    if (d.print==='po') { const r = pl.filter(x=>x.po===S.po)[S.poItem] || pl.filter(x=>x.po===S.po)[0]; return printLabels([{l:mk(r), boxes:Math.max(1,Math.min(50,S.boxes))}], r.po+'-L'+r.line); }
+    const picked = [...S.sel].sort((a,b)=>a-b).map(i=>pl[i]);
+    if (d.print==='daily') { const rows = pl.filter(r=>S.planDate==='All'||r.promise===S.planDate); return printLabels(rows.map(r=>({l:mk(r), boxes:1})), 'daily'); }
+    if (d.print==='selected' || d.print==='reprint') { if (!picked.length) return toast('Tick the lines to print first. / เลือกรายการที่จะพิมพ์ก่อน'); return printLabels(picked.map(r=>({l:mk(r), boxes:1})), d.print); }
+    if (d.print==='bypo') { if (!picked.length) return toast('Tick one line of the PO first. / เลือก 1 รายการของ PO ที่จะพิมพ์ก่อน'); const pos = [...new Set(picked.map(r=>r.po))]; return printLabels(pl.filter(r=>pos.includes(r.po)).map(r=>({l:mk(r), boxes:1})), 'PO-'+pos.join('-')); }
+    if (d.print==='set') { const set = S.labelOpt==='po' ? pl.filter(r=>r.po===S.po) : S.labelOpt==='sel' ? [...S.sel].sort((a,b)=>a-b).map(i=>pl[i]) : S.labelOpt==='re' ? (S.sel.size?[...S.sel].sort((a,b)=>a-b).map(i=>pl[i]):pl.filter(r=>r.po===S.po)) : pl.slice(); return printLabels(set.map(r=>({l:mk(r), boxes:1})), S.labelOpt); }
+  }
+  if (d.s) return sAct(d.s);
+  if (d.mode) return d.mode==='staff' ? (sReset(), go('staff')) : (sReset(), go(S.page||'dashboard'));
+  if (d.go) return go(d.go);
+  if (d.tab) { const [p,t] = d.tab.split(':'); S.tab[p] = t; return render(); }
+  if (d.po) { S.po = d.po; S.poItem = 0; S.tab.receiving = 'po'; return go('receiving'); }
+  if (d.poitem) { S.poItem = +d.poitem; return render(); }
+  if (d.lopt) { S.labelOpt = d.lopt; return render(); }
+  if (d.case) { S.scanCase = d.case; return render(); }
+  if (d.ds) { S.ds = d.ds; return render(); }
+  if (d.sl8t) { S.sl8Type = d.sl8t; return render(); }
+  if (d.sl8s) { S.sl8St = d.sl8s; return render(); }
+  if (d.invf) { S.invF = d.invf; return render(); }
+  if (d.goput) { S.tab.putaway = d.goput; return go('putaway'); }
+  if (d.goiss) { S.tab.issuing = d.goiss; return go('issuing'); }
+  if (d.add) return openForm(d.add, '');
+  if (d.edit) { const i = d.edit.indexOf(':'); return openForm(d.edit.slice(0,i), d.edit.slice(i+1)); }
+  if (d.pg) { const [k,n] = d.pg.split(':'); if (k==='im') { IM.page += +n; $('#imTable').innerHTML = imTable(); } else { IM.lpage += +n; $('#locTable').innerHTML = locTable(); } return; }
+  if (el.id === 'poGo') { const v = $('#poSearch').value.trim(); if (M.incomingPlan.some(r=>r.po===v)) { S.po = v; S.poItem = 0; return render(); } return toast('PO not found in mock data. Try one of the listed POs.'); }
+  if ('proto' in d) toast('Prototype only. This action will be built in a later phase.');
+});
+document.addEventListener('keydown', e => {
+  if (e.key!=='Enter') return; const id = e.target.id, v = e.target.value.trim();
+  if (e.target.dataset && e.target.dataset.ap) { e.target.blur(); return; }
+  if (id==='wsc') { if (v) scanDo(v); e.target.value = ''; return; }
+  if (id==='wscnote' || id==='wscloc') return scanSave();
+  if (id==='wpo') { if (M.incomingPlan.some(r=>r.po===v)) sAct('po:'+v); else toast('ไม่พบ PO นี้ในแผนรับเข้า'); }
+  if (id==='wscan') { const i = M.waitingPutaway.findIndex(p=>p.label.toLowerCase()===v.toLowerCase()); if (i>=0) sAct('pk:'+i); else toast('ไม่พบกล่องนี้ในรายการรอจัดเก็บ'); }
+  if (id==='wloc' && v) sAct('loc:'+v.toUpperCase());
+  if (id==='wqty' || id==='wmq') render();
+});
+document.addEventListener('keydown', e => { if (e.key==='Enter' && e.target.id==='poSearch') $('#poGo').click(); if (e.key==='Enter' && e.target.id==='gs') toast('Global search is not active in the prototype.'); });
+$('#menuBtn').addEventListener('click', ()=>{ $('#side').classList.add('open'); $('#scrim').classList.add('open'); });
+$('#scrim').addEventListener('click', closeMenu);
+window.addEventListener('hashchange', ()=>{ const p = location.hash.slice(1); if (p && (p!==S.page || p.startsWith('s-'))) go(p); });
+
+$('#tdate').textContent = M.meta.date; $('#tshift').textContent = M.meta.shift;
+document.addEventListener('input', e => {
+  const id = e.target.id;
+  if (id==='imq') { IM.q = e.target.value; IM.page = 0; if (IM.rows) $('#imTable').innerHTML = imTable(); }
+  if (id==='locq') { IM.lq = e.target.value; IM.lpage = 0; if (IM.locs) $('#locTable').innerHTML = locTable(); }
+  if (id==='boxes') { S.boxes = Math.max(1, Math.min(50, +e.target.value||1)); }
+  if (id==='appo') AP.po = e.target.value;
+  if (id==='apvendor') AP.vendor = e.target.value;
+  if (e.target.dataset && e.target.dataset.ap) { const [k,i] = e.target.dataset.ap.split(':'); AP.lines[+i][k] = e.target.value; }
+  if (id==='wscloc') { SC.loc = e.target.value; }
+  if (id==='wscnote') { SC.note = e.target.value; }
+  if (id==='wfind') { W.q = e.target.value; $('#wfres').innerHTML = stFindRes(); }
+  if (id==='wqty') { W.qty = Math.max(0, +e.target.value||0); }
+  if (id==='wmq') { W.mq[W.ml] = Math.max(0, +e.target.value||0); }
+  if (id==='isq') { S.isq = e.target.value; $('#isRes').innerHTML = isRes(); }
+});
+document.addEventListener('change', e => {
+  const id = e.target.id;
+  if (id==='imunit' || id==='imstock') { IM[id==='imunit'?'unit':'stock'] = e.target.value; IM.page = 0; if (IM.rows) $('#imTable').innerHTML = imTable(); }
+  if (id==='plandate') { S.planDate = e.target.value; return render(); }
+  if (id==='loczone') { IM.lzone = e.target.value; IM.lpage = 0; if (IM.locs) $('#locTable').innerHTML = locTable(); }
+});
+$('#mForm').addEventListener('submit', saveForm);
+document.addEventListener('change', e=>{ if (e.target.dataset && e.target.dataset.ap && e.target.dataset.ap.startsWith('item:') && S.mode==='staff') setTimeout(render,0); if (e.target.id==='xlin' && e.target.files[0]) { excelIn(e.target.files[0]); e.target.value=''; } });
+$('#pvClose').addEventListener('click', ()=>{ $('#pvModal').hidden = true; });
+$('#pvDl').addEventListener('click', downloadPDF);
+$('#pvSeg').addEventListener('click', e=>{ const b = e.target.closest('[data-pvl]'); if (b) { PR.layout = b.dataset.pvl; renderPreview(); } });
+$('#pvModal').addEventListener('click', e=>{ if (e.target.id==='pvModal') $('#pvModal').hidden = true; });
+$('#mCancel').addEventListener('click', ()=>{ $('#modal').hidden = true; });
+$('#modal').addEventListener('click', e=>{ if (e.target.id==='modal') $('#modal').hidden = true; });
+document.addEventListener('keydown', e=>{ if (e.key==='Escape') { $('#modal').hidden = true; $('#pvModal').hidden = true; } });
+go(location.hash.slice(1) || 'staff', false);
+loadItems();
+try { const ad = JSON.parse(localStorage.getItem('dss-addedplan')||'[]'); if (Array.isArray(ad) && ad.length) { const k = new Set(M.incomingPlan.map(planKey)); ad.forEach(r=>{ if (!k.has(planKey(r))) M.incomingPlan.push(r); }); render(); } } catch(e) {}
+}
+</script>
