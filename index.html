@@ -439,7 +439,7 @@ const TODAY = `${String(TD.getDate()).padStart(2,'0')}-${['Jan','Feb','Mar','Apr
 const YMD = `${String(TD.getFullYear()).slice(2)}${String(TD.getMonth()+1).padStart(2,'0')}${String(TD.getDate()).padStart(2,'0')}`;
 const qrCode = (l, box=1) => l.item ? pkgId(l, box) : String(l.po);
 const HOSTED = /\.(github\.io|pages\.dev)$/.test(location.hostname);
-const APP_URL = HOSTED ? location.origin + location.pathname : 'https://claude.ai/artifact/HhpkKTiXTwuRzzfT6JYpNh';
+const APP_URL = HOSTED ? location.origin + location.pathname : 'https://7sda58.github.io/WMS-PROTOTYPE-/';
 async function getDL(){
   try { const d = await window.claude?.use?.('downloads'); if (d) return d; } catch(e) {}
   return { save: async ({filename, data}) => { const b = data instanceof Blob ? data : new Blob([data]); const u = URL.createObjectURL(b); const a = document.createElement('a'); a.href = u; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u), 4000); return {status:'saved'}; } };
