@@ -325,6 +325,15 @@ div.srow{cursor:default}
 .scrim{display:none}
 .modal{position:fixed;inset:0;background:rgba(10,20,40,.4);z-index:70;display:grid;place-items:center;padding:16px}
 .modal[hidden]{display:none}
+.navdemo{opacity:.55}.navdemo:hover{opacity:.9}
+.ovgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:16px}
+.ovc{all:unset;cursor:pointer;background:#fff;border:1.5px solid #dfe5ee;border-radius:14px;padding:16px 18px;display:flex;flex-direction:column;gap:2px}
+.ovc .ovn{font-size:38px;font-weight:700;color:#13284f;line-height:1.1}.ovc .ovn small{font-size:20px;color:#7a8597;font-weight:600}
+.ovc b{font-size:18px;color:#13284f}.ovc .ove{font-size:12px;color:#7a8597}.ovc .ovs{font-size:13px;color:#4a5566;margin-top:6px}
+.ovc.red .ovn{color:#b3261e}.ovc.amber .ovn{color:#a15c00}.ovc.on{border-color:#1f56b8;box-shadow:0 0 0 3px #dbe6fb}
+.ovtwo{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0}
+.ovempty{padding:18px;color:#5b6575;margin:0}.ovfoot{color:#6b7587;font-size:13px;margin:6px 2px 24px}
+@media (max-width:900px){.ovgrid{grid-template-columns:1fr 1fr}.ovtwo{grid-template-columns:1fr}}
 .sseg{display:flex;gap:6px;margin:6px 0 2px}.sseg button{flex:1;padding:12px;border:1px solid #cfd6e2;background:#fff;border-radius:10px;font:600 16px inherit;font-family:inherit;cursor:pointer}.sseg button.on{background:#13284f;color:#fff;border-color:#13284f}
 .slate{color:#b3261e;font-weight:700}.stoday{color:#1e7b34;font-weight:700}
 .mockpill.sync-ok{background:#e6f4ea;color:#1e7b34;border-color:#b7dfc1;cursor:pointer}
@@ -398,16 +407,14 @@ const IC = {
   kpi:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'
 };
 const NAV = [
-  {g:'Overview', items:[['dashboard','Dashboard']]},
-  {g:'Operations', items:[['receiving','Receiving','9'],['putaway','Put-away & Storage','7'],['issuing','Issuing','4']]},
-  {g:'Control', items:[['inventory','Inventory Control'],['sl8','SL8 Monitoring','8','warn']]},
-  {g:'Data & Reports', items:[['data','Data Management'],['kpi','KPI & Reports']]}
+  {g:'ใช้งานจริง', items:[['overview','ภาพรวมวันนี้'],['data','ข้อมูล / นำเข้าไฟล์']]},
+  {g:'ตัวอย่าง (ยังไม่ใช้งานจริง)', demo:true, items:[['dashboard','Dashboard'],['receiving','Receiving'],['putaway','Put-away & Storage'],['issuing','Issuing'],['inventory','Inventory Control'],['sl8','SL8 Monitoring'],['kpi','KPI & Reports']]}
 ];
 const GROUP = {}; const TITLE = {};
 NAV.forEach(n => n.items.forEach(i => { GROUP[i[0]] = n.g; TITLE[i[0]] = i[1]; }));
 
 /* ---------- UI state (presentation only) ---------- */
-const S = { mode:'full', page:'dashboard', tab:{receiving:'plan', putaway:'waiting', issuing:'requests', inventory:'compare', data:'datasets'},
+const S = { mode:'full', page:'overview', tab:{receiving:'plan', putaway:'waiting', issuing:'requests', inventory:'compare', data:'datasets'},
   po:'26902590', poItem:0, boxes:1, sel:new Set(), planDate:'All', isq:'WASHER', labelOpt:'po', scanCase:'match', ds:'item', sl8Type:'All', sl8St:'All', invF:'All' };
 
 /* ---------- helpers ---------- */
@@ -545,6 +552,42 @@ const labelStd = l => `<div class="label"><div class="hd"><span>HEIL TRAILER ASI
 /* ================= PAGES ================= */
 const P = {};
 
+/* ---------- Supervisor: one simple page with real data only ---------- */
+function lastByCode(){ const m = new Map(); SL.forEach(r=>{ if (r.code) m.set(String(r.code).toUpperCase(), r); }); return [...m.values()]; }
+P.overview = () => {
+  const today = dKey(new Date()), all = [...new Set(M.incomingPlan.map(r=>r.po))].map(poInfo);
+  const tdy = all.filter(x=>dKey(x.d)===today), late = all.filter(x=>x.open && x.late>0);
+  const tLines = tdy.reduce((a,x)=>a+x.ls.length,0), tDone = tdy.reduce((a,x)=>a+x.done,0);
+  const last = lastByCode(), wait = M.waitingPutaway, pick = last.filter(r=>r.status==='waitpick');
+  const moved = SL.filter(r=>r.status==='stored' && r.planLoc && r.loc && String(r.loc).toUpperCase()!==String(r.planLoc).toUpperCase()).slice(-30).reverse();
+  const noLoc = M.incomingPlan.filter(r=>r.item && !r.loc && r.inMaster!==false);
+  const card = (n, th, en, sub, tone, id) => `<button class="ovc ${tone}" data-ov="${id}"><span class="ovn">${n}</span><b>${th}</b><span class="ove">${en}</span><span class="ovs">${sub}</span></button>`;
+  const sel = S.ov || 'today';
+  const poRow = x => ({po:x.po, sup:x.ls[0]?.supplier||'', date:x.d?fmtD(x.d):'-', late:x.late, prog:`${x.done}/${x.ls.length}`, open:x.open});
+  const poTable = rows => rows.length ? table([{h:'PO',f:r=>`<span class="mono">${esc(r.po)}</span>`},{h:'ผู้ขาย',k:'sup'},{h:'วันนัด',k:'date',c:'nw'},{h:'รับแล้ว (รายการ)',k:'prog',c:'num'},{h:'สถานะ',f:r=>!r.open?'<span class="chip c-g">รับครบ</span>':r.late>0?`<span class="chip c-r">ค้าง ${r.late} วัน</span>`:'<span class="chip c-a">รอรับ</span>'}], rows.map(poRow)) : '<p class="ovempty">ไม่มีรายการ</p>';
+  const boxTable = rows => rows.length ? table([{h:'ป้าย',f:r=>`<span class="mono">${esc(r.label||r.code)}</span>`},{h:'สินค้า',f:r=>esc(r.desc)},{h:'PO',f:r=>`<span class="mono">${esc(r.po)}</span>`},{h:'จำนวน',f:r=>`${esc(r.qty)} ${esc(r.uom)}`,c:'num'},{h:'Location',f:r=>r.plan||r.loc?`<span class="mono">${esc(r.plan||r.loc)}</span>`:'<span class="chip c-r">ไม่มี</span>'},{h:'รอมา',f:r=>esc(r.age||r.time||'')}], rows) : '<p class="ovempty">ไม่มีรายการ</p>';
+  const detail = {
+    today: ['PO ที่นัดส่งวันนี้', 'รายการตามแผนรับเข้าของวันนี้ และรับไปแล้วกี่รายการ', poTable(tdy)],
+    late: ['PO ค้างรับ', 'เลยวันนัดแล้วแต่ยังรับไม่ครบ ควรตามผู้ขาย หรือลบ PO ที่ไม่ใช้แล้ว (ในหน้าพนักงาน)', poTable(late)],
+    wait: ['กล่องรอจัดเก็บ', 'สแกนรับแล้ว แต่ยังไม่ได้นำขึ้นชั้น', boxTable(wait)],
+    pick: ['Sundry รอผู้ใช้มารับ', 'ของสั่งเฉพาะงาน ไม่ต้องจัดเก็บ รอแผนกที่สั่งมารับ', boxTable(pick)]
+  }[sel];
+  const scans = SL.slice(-10).reverse();
+  return head('ภาพรวมวันนี้', 'ข้อมูลจริงจาก Google Sheet อัปเดตทุก 15 วินาที แตะการ์ดเพื่อดูรายละเอียด') + `
+  <div class="ovgrid">
+    ${card(`${tDone}<small>/${tLines}</small>`, 'รับเข้าวันนี้', 'Received today', `${tdy.length} PO นัดส่งวันนี้ (นับเป็นรายการ)`, sel==='today'?'on':'', 'today')}
+    ${card(late.length, 'ค้างรับ', 'Overdue POs', 'PO เลยวันนัดแล้วยังรับไม่ครบ', (late.length?'red ':'')+(sel==='late'?'on':''), 'late')}
+    ${card(wait.length, 'รอจัดเก็บ', 'Waiting for put-away', 'กล่องที่ยังไม่ได้ขึ้นชั้น', (wait.length?'amber ':'')+(sel==='wait'?'on':''), 'wait')}
+    ${card(pick.length, 'Sundry รอรับ', 'Waiting for pickup', 'รอผู้ใช้มารับของ', sel==='pick'?'on':'', 'pick')}
+  </div>
+  ${panel(detail[0], detail[2], {sub: detail[1], flush:true})}
+  <div class="ovtwo">
+    ${panel(`ตำแหน่งไม่ตรงระบบ (${moved.length})`, moved.length ? table([{h:'เวลา',k:'time',c:'nw'},{h:'สินค้า',f:r=>`${esc(r.desc)}<br><span class="mono d">${esc(r.item||'')}</span>`},{h:'ในระบบ → วางจริง',f:r=>`<span class="mono">${esc(r.planLoc)} → <b>${esc(r.loc)}</b></span>`},{h:'หมายเหตุ',f:r=>esc(r.note||'')}], moved) : '<p class="ovempty">ไม่มี ทุกกล่องวางตรงตำแหน่ง</p>', {sub:'พนักงานวางไม่ตรง Location ในระบบ ถ้าจะใช้ที่ใหม่ ให้แก้ในแท็บ Locations ของ Sheet', flush:true})}
+    ${panel(`Item ในแผนที่ยังไม่มี Location (${noLoc.length})`, noLoc.length ? table([{h:'Item',f:r=>`<span class="mono">${esc(r.item)}</span>`},{h:'สินค้า',k:'desc'},{h:'PO',f:r=>`<span class="mono">${esc(r.po)}</span>`}], noLoc.slice(0,30)) : '<p class="ovempty">ทุก Item ในแผนมี Location แล้ว</p>', {sub:'ควรกำหนด Location ก่อนของมาถึง', flush:true})}
+  </div>
+  ${panel('สแกนล่าสุด', scans.length ? table([{h:'เวลา',k:'time',c:'nw'},{h:'สินค้า',f:r=>esc(r.desc)},{h:'PO / Line',f:r=>r.po?`<span class="mono">${esc(r.po)} / ${esc(r.line)}</span>`:'-'},{h:'สถานะ',f:r=>`<span class="chip c-${stTone(r.status)}">${esc(stTh(r.status))}</span>`},{h:'Location',f:r=>`<span class="mono">${esc(r.loc||'-')}</span>`},{h:'หมายเหตุ',f:r=>esc(r.note||'')}], scans) : '<p class="ovempty">ยังไม่มีการสแกน</p>', {sub:'10 รายการล่าสุดจากทุกเครื่อง', flush:true})}
+  <div class="ovfoot">${SY.on?`ข้อมูลจาก Google Sheet · ${SY.ok?'เชื่อมต่อแล้ว อัปเดตล่าสุด '+esc(SY.last):'กำลังเชื่อมต่อ...'}`:'ยังไม่ได้เชื่อม Google Sheet'} · นำเข้าแผนรับเข้า / SL8 / Location ได้ที่เมนู "ข้อมูล / นำเข้าไฟล์"</div>`;
+};
 P.dashboard = () => {
   const d = M.dashboard, pl = M.incomingPlan;
   const rcvd = pl.filter(r=>r.st!=='Pending').length;
@@ -1521,7 +1564,7 @@ function drawTrend(){
 
 /* ================= RENDER / ROUTING ================= */
 function renderNav(){
-  $('#nav').innerHTML = NAV.map(n=>`<div class="grp">${n.g}</div>${n.items.map(([id,l,b,w])=>`<button class="ni ${S.page===id?'on':''}" data-go="${id}"><svg viewBox="0 0 24 24">${IC[id]}</svg>${esc(l)}${b?`<span class="bd ${w||''}">${b}</span>`:''}</button>`).join('')}`).join('');
+  $('#nav').innerHTML = NAV.map(n=>`<div class="grp">${n.g}</div><div class="${n.demo?'navdemo':''}">${n.items.map(([id,l,b,w])=>`<button class="ni ${S.page===id?'on':''}" data-go="${id}"><svg viewBox="0 0 24 24">${IC[id]||IC.dashboard}</svg>${esc(l)}${b?`<span class="bd ${w||''}">${b}</span>`:''}</button>`).join('')}</div>`).join('');
 }
 function render(){
   document.body.classList.toggle('staff', S.mode==='staff');
@@ -1537,7 +1580,7 @@ function render(){
 function go(p, scroll=true){
   if (/^s-[A-Za-z0-9-]+$/.test(p)) { S.mode = 'staff'; sReset(); W.flow = 'scan'; const code = p.slice(2); SC.pend = code; const run = () => scanDo(code); IM.rows ? run() : (render(), loadWait.push(run)); return; }
   if (p==='staff') { S.mode = 'staff'; render(); if (location.hash!=='#staff') history.replaceState(null,'','#staff'); return; }
-  if (!P[p]) p = 'dashboard';
+  if (!P[p]) p = 'overview';
   S.mode = 'full'; S.page = p; render(); closeMenu();
   if (location.hash !== '#'+p) history.replaceState(null, '', '#'+p);
   if (scroll) window.scrollTo(0,0);
@@ -1547,9 +1590,10 @@ function toast(m){ const t = $('#toast'); t.textContent = m; t.classList.add('sh
 function closeMenu(){ $('#side').classList.remove('open'); $('#scrim').classList.remove('open'); }
 
 document.addEventListener('click', e => {
-  const el = e.target.closest('[data-go],[data-tab],[data-po],[data-poitem],[data-lopt],[data-case],[data-ds],[data-sl8t],[data-sl8s],[data-invf],[data-goput],[data-goiss],[data-proto],[data-add],[data-edit],[data-pg],[data-s],[data-mode],[data-print],[data-pick],[data-pickall],#poGo');
+  const el = e.target.closest('[data-go],[data-tab],[data-po],[data-poitem],[data-lopt],[data-case],[data-ds],[data-sl8t],[data-sl8s],[data-invf],[data-goput],[data-goiss],[data-proto],[data-add],[data-edit],[data-pg],[data-s],[data-mode],[data-print],[data-pick],[data-pickall],[data-ov],#poGo');
   if (!el) return;
   const d = el.dataset;
+  if (d.ov) { S.ov = d.ov; return render(); }
   if (el.tagName === 'A') e.preventDefault();
   if (d.pick) { const i = +d.pick; S.sel.has(i) ? S.sel.delete(i) : S.sel.add(i); return render(); }
   if (d.pickall) { const pl = M.incomingPlan, rows = pl.map((r,i)=>i).filter(i=>S.planDate==='All'||pl[i].promise===S.planDate); const all = rows.every(i=>S.sel.has(i)); rows.forEach(i=>all?S.sel.delete(i):S.sel.add(i)); return render(); }
