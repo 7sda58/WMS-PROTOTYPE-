@@ -581,8 +581,8 @@ P.overview = () => {
     wait: ['กล่องรอจัดเก็บ', 'สแกนรับแล้ว แต่ยังไม่ได้นำขึ้นชั้น', boxTable(wait)],
     pick: ['Sundry รอผู้ใช้มารับ', 'ของสั่งเฉพาะงาน ไม่ต้องจัดเก็บ รอแผนกที่สั่งมารับ', boxTable(pick)]
   }[sel];
-  const scans = SL.slice(-10).reverse();
-  return head('ภาพรวมวันนี้', 'ข้อมูลจริงจาก Google Sheet อัปเดตทุก 15 วินาที แตะการ์ดเพื่อดูรายละเอียด') + `
+  const scans = SL.slice(-10).reverse(), shortL = SL.filter(r=>/^รับ(ไม่ครบ|เกิน)/.test(r.note||'')).slice(-30).reverse();
+  return head('ภาพรวมวันนี้', 'ข้อมูลจริงจาก Google Sheet อัปเดตทุก 15 วินาที แตะการ์ดเพื่อดูรายละเอียด', `<button class="btn pri" data-s="xlout">${SV.dl}ส่งออก Excel</button>`) + `
   <div class="ovgrid">
     ${card(`${tDone}<small>/${tLines}</small>`, 'รับเข้าวันนี้', 'Received today', `${tdy.length} PO นัดส่งวันนี้ (นับเป็นรายการ)`, sel==='today'?'on':'', 'today')}
     ${card(late.length, 'ค้างรับ', 'Overdue POs', 'PO เลยวันนัดแล้วยังรับไม่ครบ', (late.length?'red ':'')+(sel==='late'?'on':''), 'late')}
@@ -594,6 +594,7 @@ P.overview = () => {
     ${panel(`ตำแหน่งไม่ตรงระบบ (${moved.length})`, moved.length ? table([{h:'เวลา',k:'time',c:'nw'},{h:'สินค้า',f:r=>`${esc(r.desc)}<br><span class="mono d">${esc(r.item||'')}</span>`},{h:'ในระบบ → วางจริง',f:r=>`<span class="mono">${esc(r.planLoc)} → <b>${esc(r.loc)}</b></span>`},{h:'หมายเหตุ',f:r=>esc(r.note||'')}], moved) : '<p class="ovempty">ไม่มี ทุกกล่องวางตรงตำแหน่ง</p>', {sub:'พนักงานวางไม่ตรง Location ในระบบ ถ้าจะใช้ที่ใหม่ ให้แก้ในแท็บ Locations ของ Sheet', flush:true})}
     ${panel(`Item ในแผนที่ยังไม่มี Location (${noLoc.length})`, noLoc.length ? table([{h:'Item',f:r=>`<span class="mono">${esc(r.item)}</span>`},{h:'สินค้า',k:'desc'},{h:'PO',f:r=>`<span class="mono">${esc(r.po)}</span>`}], noLoc.slice(0,30)) : '<p class="ovempty">ทุก Item ในแผนมี Location แล้ว</p>', {sub:'ควรกำหนด Location ก่อนของมาถึง', flush:true})}
   </div>
+  ${shortL.length ? panel(`รับไม่ครบ / ไม่ตรงแผน (${shortL.length})`, table([{h:'เวลา',k:'time',c:'nw'},{h:'สินค้า',f:r=>`${esc(r.desc)}<br><span class="mono d">${esc(r.item||'')}</span>`},{h:'PO / Line',f:r=>r.po?`<span class="mono">${esc(r.po)} / ${esc(r.line)}</span>`:'-'},{h:'หมายเหตุ',f:r=>`<b style="color:#b3261e">${esc(r.note)}</b>`}], shortL), {flush:true}) : ''}
   ${panel('สแกนล่าสุด', scans.length ? table([{h:'เวลา',k:'time',c:'nw'},{h:'สินค้า',f:r=>esc(r.desc)},{h:'PO / Line',f:r=>r.po?`<span class="mono">${esc(r.po)} / ${esc(r.line)}</span>`:'-'},{h:'สถานะ',f:r=>`<span class="chip c-${stTone(r.status)}">${esc(stTh(r.status))}</span>`},{h:'Location',f:r=>`<span class="mono">${esc(r.loc||'-')}</span>`},{h:'หมายเหตุ',f:r=>esc(r.note||'')}], scans) : '<p class="ovempty">ยังไม่มีการสแกน</p>', {sub:'10 รายการล่าสุดจากทุกเครื่อง', flush:true})}
   <div class="ovfoot">${SY.on?`ข้อมูลจาก Google Sheet · ${SY.ok?'เชื่อมต่อแล้ว อัปเดตล่าสุด '+esc(SY.last):'กำลังเชื่อมต่อ...'}`:'ยังไม่ได้เชื่อม Google Sheet'} · นำเข้าแผนรับเข้า / SL8 / Location ได้ที่เมนู "ข้อมูล / นำเข้าไฟล์"</div>`;
 };
@@ -1434,7 +1435,7 @@ async function syncNow(manual){
     SL.splice(0, SL.length, ...remote, ...local); slSave(); SY.scanIds = new Set(remote.map(x=>x.id));
     if (j.locs) { const lk = j.lh || JSON.stringify(j.locs); if (lk !== SY.lk) { SY.lk = lk; SY.lh = j.lh || ''; SY.locs = toLocObjs(j.locs); applyLocs(); changed = true; if (j.lh) locsSave(j.lh, j.locs); } }
     else if (j.lh && !SY.lk) { SY.lk = j.lh; applyLocs(); }
-    if (W.flow==='scan' && SC.pend && IM.rows && (!SC.res || SC.res.err)) { const pc = SC.pend; SC.pend = ''; const r2 = decode(pc); if (r2 && !r2.err) { SC.res = r2; SC.status = nextStatus(r2); SC.note = ''; SC.loc = r2.loc||''; changed = true; } } else if (SC.res && !SC.res.err) SC.pend = '';
+    if (W.flow==='scan' && SC.pend && IM.rows && (!SC.res || SC.res.err)) { const pc = SC.pend; SC.pend = ''; const r2 = decode(pc); if (r2 && !r2.err) { SC.res = r2; SC.status = nextStatus(r2); SC.note = ''; SC.loc = r2.loc||''; SC.qty = r2.qty!=null ? String(r2.qty) : ''; changed = true; } } else if (SC.res && !SC.res.err) SC.pend = '';
     const d = new Date(); SY.last = `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; SY.ok = true; if (!PEND.length) SY.err = '';
     const typing = document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && document.activeElement.id !== 'wsc';
     if ((changed || manual) && !typing && !document.querySelector('.modal:not([hidden])')) render();
@@ -1523,7 +1524,7 @@ async function pullItems(itemsAt){
 }
 
 
-const SC = { res:null, status:'', note:'', loc:'' };
+const SC = { res:null, status:'', note:'', loc:'', qty:'' };
 const ST_ITEM = [['stored','จัดเก็บแล้ว','Stored','ok'],['waiting','รอจัดเก็บ','Waiting for put-away','warn'],['other','อื่นๆ','Other','n']];
 const ST_SUN = [['waitpick','รอผู้ใช้มารับ','Waiting for pickup','warn'],['picked','ผู้ใช้รับแล้ว','Picked up','ok'],['stored','จัดเก็บแล้ว','Stored','ok'],['waiting','รอจัดเก็บ','Waiting for put-away','warn'],['other','อื่นๆ','Other','n']];
 const stName = k => ({stored:'Stored',waiting:'Waiting for put-away',other:'Other',waitpick:'Waiting for pickup',picked:'Picked up'}[k]||k);
@@ -1554,14 +1555,21 @@ const lastOfCode = code => { const c = String(code||'').toUpperCase(); for (let 
 function nextStatus(r){ if (!r || r.err || r.type!=='Package') return ''; const p = lastOfCode(r.code); const s = p ? p.status : '';
   if (r.sundry) return s==='waitpick' ? 'picked' : s ? '' : 'waitpick';
   return s==='waiting' ? 'stored' : s ? '' : 'waiting'; }
-function scanDo(v){ const r = decode(v); SC.res = r; SC.status = nextStatus(r); SC.note = ''; SC.loc = r && !r.err ? (r.loc||'') : ''; render(); }
+function scanDo(v){ const r = decode(v); SC.res = r; SC.status = nextStatus(r); SC.note = ''; SC.loc = r && !r.err ? (r.loc||'') : ''; SC.qty = r && !r.err && r.qty!=null ? String(r.qty) : ''; render(); }
+function qtyWarn(){ const r = SC.res; if (!r || r.qty===''||r.qty==null || String(SC.qty).trim()==='' || +SC.qty===+r.qty) return '';
+  return `<div class="swarn">${+SC.qty<+r.qty?'รับไม่ครบ':'รับเกินแผน'} ${esc(SC.qty)}/${esc(r.qty)} ${esc(r.uom||'')} กรุณาใส่หมายเหตุ</div>`; }
 function scanSave(){
   const r = SC.res; if (!r || r.err) return;
   if (!SC.status) return toast('เลือกสถานะก่อนบันทึก');
   if (SC.status==='stored' && r.loc && SC.loc.trim() && SC.loc.trim().toUpperCase()!==String(r.loc).toUpperCase() && !SC.note.trim()) return toast('ตำแหน่งไม่ตรงกับระบบ กรุณาใส่หมายเหตุ');
   if (SC.status==='other' && !SC.note.trim()) return toast('กรุณาใส่หมายเหตุสำหรับ "อื่นๆ"');
+  const exp = r.qty===''||r.qty==null ? null : +r.qty, qs = String(SC.qty??'').trim(), got = qs==='' ? exp : +qs;
+  if (qs!=='' && (!isFinite(got) || got<0)) return toast('จำนวนไม่ถูกต้อง');
+  const short = exp!=null && got!=null && got!==exp;
+  if (short && !SC.note.trim()) { toast(got<exp ? `รับ ${got} จาก ${exp} (ไม่ครบ) กรุณาใส่หมายเหตุ` : `รับ ${got} มากกว่าแผน ${exp} กรุณาใส่หมายเหตุ`); const n = document.getElementById('wscnote'); if (n) n.focus(); return; }
+  const qnote = short ? `${got<exp?'รับไม่ครบ':'รับเกิน'} ${got}/${exp}` : '';
   const d = new Date(), t = `${TODAY} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
-  const row = {id:newId(), time:t, code:r.code, type:r.type, po:r.po, line:r.line, box:r.box, item:r.item, desc:r.desc, qty:r.qty, uom:r.uom, planLoc:r.loc||'', loc:SC.loc.trim().toUpperCase(), onhand:r.onhand??'', status:SC.status, note:SC.note.trim()}; SL.push(row);
+  const row = {id:newId(), time:t, code:r.code, type:r.type, po:r.po, line:r.line, box:r.box, item:r.item, desc:r.desc, qty:got??'', uom:r.uom, planLoc:r.loc||'', loc:SC.loc.trim().toUpperCase(), onhand:r.onhand??'', status:SC.status, note:[qnote, SC.note.trim()].filter(Boolean).join(' · ')}; SL.push(row);
   slSave(); queue('scan', [row]); toast(`บันทึกแล้ว: ${stTh(SC.status)}`); SC.res = null; render();
   setTimeout(()=>{ const i = document.getElementById('wsc'); if (i) i.focus(); }, 50);
 }
@@ -1590,7 +1598,8 @@ function stScan(){
     <h3 class="sh3">เลือกสถานะ</h3>
     <div class="sopts">${opts.map(([k,th,en,t])=>`<button class="sopt ${SC.status===k?'on '+t:''}" data-s="st:${k}"><b>${th}</b><span>${en}</span></button>`).join('')}</div>
     ${SC.status==='stored'?`<label class="sscan"><span>ตำแหน่งที่จัดเก็บจริง (แก้ได้)</span><input id="wscloc" class="mono" value="${esc(SC.loc)}"></label>`:''}
-    ${SC.status?`<label class="sscan"><span>หมายเหตุ${SC.status==='other'?' (จำเป็น)':' (ถ้ามี)'}</span><input id="wscnote" value="${esc(SC.note)}" placeholder="${SC.status==='other'?'เช่น ของเสียหาย, รอ QC, ส่งคืน':''}"></label>`:''}
+    ${r.qty!==''&&r.qty!=null?`<label class="sscan"><span>จำนวนที่รับจริง (แผน ${esc(r.qty)} ${esc(r.uom||'')}) แก้ได้ถ้าของมาไม่ครบ</span><input id="wscqty" class="mono" inputmode="decimal" value="${esc(SC.qty)}" autocomplete="off"></label><div id="wscqw">${qtyWarn()}</div>`:''}
+    ${SC.status?`<label class="sscan"><span>หมายเหตุ${SC.status==='other'||(SC.qty!==''&&r.qty!==''&&+SC.qty!==+r.qty)?' (จำเป็น)':' (ถ้ามี)'}</span><input id="wscnote" value="${esc(SC.note)}" placeholder="${SC.status==='other'?'เช่น ของเสียหาย, รอ QC, ส่งคืน':''}"></label>`:''}
     ${sBtn('scsave','บันทึก','Save status','pri')}`;
   }
   return `<div class="swrap">${sTop('สแกนป้าย','Scan label')}
@@ -1608,9 +1617,9 @@ async function excelOut(){
     toast('กำลังสร้างไฟล์ Excel...');
     const X = await loadXLSX();
     const log = [['Time','Scanned code','Type','PO','Line','Box','Item','Description','Qty','U/M','Planned location','Actual location','On Hand (SL8)','Status','Status (TH)','Note'], ...SL.map(r=>[r.time,r.code,r.type,r.po,r.line,r.box,r.item,r.desc,r.qty,r.uom,r.planLoc,r.loc,r.onhand,stName(r.status),stTh(r.status),r.note])];
-    const plan = [['Line','PO','Item','Item Description','Ordered','U/M','Vendor','Name','Due Date','Promise Date','Remark','Location','On Hand (SL8)','Scan status','Last scan','Note'], ...M.incomingPlan.map(r=>{ const m = r.item?master(r.item):null, s = lastStatus(r.po, r.line); return [r.line,r.po,r.item,r.desc,r.ordered,r.uom,r.vendor,r.supplier,r.due,r.promise,r.remark,r.item?(m?m[5]:r.loc):'Pickup area',m?m[3]:'',s?stName(s.status):'Not scanned',s?s.time:'',s?s.note:'']; })];
+    const plan = [['Line','PO','Item','Item Description','Ordered','U/M','Vendor','Name','Due Date','Promise Date','Remark','Location','On Hand (SL8)','Scan status','Received qty','Last scan','Note'], ...M.incomingPlan.map(r=>{ const m = r.item?master(r.item):null, s = lastStatus(r.po, r.line); return [r.line,r.po,r.item,r.desc,r.ordered,r.uom,r.vendor,r.supplier,r.due,r.promise,r.remark,r.item?(m?m[5]:r.loc):'Pickup area',m?m[3]:'',s?stName(s.status):'Not scanned',s?s.qty:'',s?s.time:'',s?s.note:'']; })];
     const wb = X.utils.book_new();
-    const ws1 = X.utils.aoa_to_sheet(plan); ws1['!cols'] = [6,11,16,40,8,6,8,30,12,12,14,12,12,20,16,24].map(w=>({wch:w}));
+    const ws1 = X.utils.aoa_to_sheet(plan); ws1['!cols'] = [6,11,16,40,8,6,8,30,12,12,14,12,12,20,10,16,30].map(w=>({wch:w}));
     const ws2 = X.utils.aoa_to_sheet(log); ws2['!cols'] = [17,24,9,11,5,5,16,40,6,6,12,12,12,20,14,24].map(w=>({wch:w}));
     X.utils.book_append_sheet(wb, ws1, 'แผนรับเข้า + สถานะ'); X.utils.book_append_sheet(wb, ws2, 'Scan log');
     const buf = X.write(wb, {bookType:'xlsx', type:'array'});
@@ -1754,6 +1763,7 @@ document.addEventListener('keydown', e => {
   if (e.target.dataset && e.target.dataset.ap) { e.target.blur(); return; }
   if (id==='wsc') { if (v) scanDo(v); e.target.value = ''; return; }
   if (id==='wscnote' || id==='wscloc') return scanSave();
+  if (id==='wscqty') { const n = document.getElementById('wscnote'); if (n) n.focus(); else scanSave(); return; }
   if (id==='wpo') { if (M.incomingPlan.some(r=>r.po===v)) sAct('po:'+v); else toast('ไม่พบ PO นี้ในแผนรับเข้า'); }
   if (id==='wscan') { if (v) putFromLabel(v); e.target.value = ''; return; }
   if (id==='wploc') { const n = document.getElementById('wpnote'); W.ploc = v; render(); setTimeout(()=>{ const n2 = document.getElementById('wpnote'); if (n2) n2.focus(); }, 30); return; }
@@ -1777,6 +1787,7 @@ document.addEventListener('input', e => {
   if (e.target.dataset && e.target.dataset.ap) { const [k,i] = e.target.dataset.ap.split(':'); AP.lines[+i][k] = e.target.value; }
   if (id==='wscloc') { SC.loc = e.target.value; }
   if (id==='wscnote') { SC.note = e.target.value; }
+  if (id==='wscqty') { SC.qty = e.target.value; const w = document.getElementById('wscqw'); if (w) w.innerHTML = qtyWarn(); }
   if (id==='wploc') { W.ploc = e.target.value; }
   if (id==='wpnote') { W.pnote = e.target.value; }
   if (id==='wfind') { W.q = e.target.value; $('#wfres').innerHTML = stFindRes(); }
