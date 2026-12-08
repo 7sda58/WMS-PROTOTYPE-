@@ -992,14 +992,15 @@ function poInfo(po){
 }
 function sPOs(){
   const all = [...new Set(M.incomingPlan.map(r=>r.po))].map(poInfo);
-  const list = W.rf==='all' ? all : all.filter(x=>x.open);
+  const list = W.rf==='all' ? all : W.rf==='late' ? all.filter(x=>x.open && x.late>0) : all.filter(x=>x.open && x.late<=0);
   return list.sort((a,b)=>(b.open-a.open) || ((a.d||Infinity)-(b.d||Infinity)));
 }
 
 function staffHome(){
   const pl = M.incomingPlan, todo = pl.filter((r,i)=>!W.done[sKey(r.po,sPlanLines(r.po).indexOf(r))]).length;
   const sundry = pl.filter(r=>!r.item).length;
-  const T = [['receive','รับของเข้า','Receive',`${todo} รายการรอรับวันนี้`,'#1f56b8',IC.receiving],['putaway','จัดเก็บ','Put away',`${M.waitingPutaway.length} กล่องรอจัดเก็บ`,'#14284b',IC.putaway],
+  const nLate = [...new Set(pl.map(r=>r.po))].map(poInfo).filter(x=>x.open && x.late>0).length;
+  const T = [['receive','รับของเข้า','Receive',`${todo} รายการรอรับวันนี้`,'#1f56b8',IC.receiving],['backlog','ค้างรับ','Overdue POs',`${nLate} PO ค้างจากวันก่อน`,'#b3261e','<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'],['putaway','จัดเก็บ','Put away',`${M.waitingPutaway.length} กล่องรอจัดเก็บ`,'#14284b',IC.putaway],
     ['issue','เบิกจ่าย','Issue',`${M.materialRequests.filter(r=>r.st!=='Issued').length} ใบเบิกรอจ่าย`,'#1d8049',IC.issuing],['find','ค้นหาของ','Find item',`ค้นหาจาก ${nf(window.ITEM_META.unique)} รายการ`,'#5a6577','<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>']];
   return `<div class="swrap"><div class="shello"><h2>วันนี้ทำอะไร?</h2><p>เลือกงานที่ต้องการ ระบบจะพาทำทีละขั้นตอน</p></div>
   <button class="stile wide" data-s="go:scan" style="--c:#b4530a"><svg viewBox="0 0 24 24"><path d="M3 7V3h4M17 3h4v4M21 17v4h-4M7 21H3v-4M7 12h10"/></svg><b>สแกนป้าย</b><span class="en">Scan label: ดูตำแหน่ง, On Hand และบันทึกสถานะ</span><span class="ct">สแกนแล้ววันนี้ ${SL.length} ครั้ง</span></button>
@@ -1011,13 +1012,13 @@ function staffHome(){
 function stReceive(){
   const S4 = ['เลือก PO','เลือกสินค้า','นับจำนวน','พิมพ์ป้าย'];
   if (W.step===0) {
-    const PI = sPOs(), pos = PI.map(x=>x.po), nOpen = W.rf==='all' ? [...new Set(M.incomingPlan.map(r=>r.po))].map(poInfo).filter(x=>x.open).length : PI.length;
-    return `<div class="swrap">${sTop('รับของเข้า','Receive goods')}${sSteps(S4,0)}
+    const PI = sPOs(), pos = PI.map(x=>x.po), LT = W.rf==='late', nOpen = W.rf==='all' ? [...new Set(M.incomingPlan.map(r=>r.po))].map(poInfo).filter(x=>x.open && x.late<=0).length : PI.length;
+    return `<div class="swrap">${LT?sTop('ค้างรับ','Overdue POs from earlier days'):sTop('รับของเข้า','Receive goods')}${sSteps(S4,0)}
       <label class="sscan"><span>สแกนหรือพิมพ์เลข PO</span><input id="wpo" class="mono" inputmode="numeric" placeholder="เช่น 26902590"></label>
       ${sBtn('go:addpo','+ เพิ่ม PO ที่ไม่มีในแผน','Add a PO that is not in the plan')}
-      <div class="sseg"><button class="${W.rf!=='all'?'on':''}" data-s="rf:open">ค้างรับ (${nOpen})</button><button class="${W.rf==='all'?'on':''}" data-s="rf:all">ทั้งหมด</button></div>
-      <div class="sbar"><h3 class="sh3">${W.rf==='all'?'PO ทั้งหมดในแผน':'PO ที่ยังรับไม่ครบ (รวมที่ค้างจากวันก่อน)'}</h3>${pos.length?`<button class="sball" data-s="tickall">${pos.every(po=>W.pos.has(po))?'ยกเลิกทั้งหมด':'เลือกทั้งหมด'}</button>`:''}</div>
-      ${pos.length?'':'<p class="sfoot">ไม่มี PO ค้างรับ</p>'}
+      ${LT?'':`<div class="sseg"><button class="${W.rf!=='all'?'on':''}" data-s="rf:open">รอรับ (${nOpen})</button><button class="${W.rf==='all'?'on':''}" data-s="rf:all">ทั้งหมด</button></div>`}
+      <div class="sbar"><h3 class="sh3">${W.rf==='all'?'PO ทั้งหมดในแผน':LT?'PO ที่เลยวันนัดแล้วยังรับไม่ครบ':'PO ที่ต้องรับวันนี้ (ของค้างดูที่เมนู ค้างรับ)'}</h3>${pos.length?`<button class="sball" data-s="tickall">${pos.every(po=>W.pos.has(po))?'ยกเลิกทั้งหมด':'เลือกทั้งหมด'}</button>`:''}</div>
+      ${pos.length?'':`<p class="sfoot">${LT?'ไม่มี PO ค้างรับ':'ไม่มี PO ที่ต้องรับวันนี้'}</p>`}
       <p class="shint">ติ๊ก ☐ ด้านซ้ายเพื่อเลือกหลาย PO แล้วพิมพ์ป้ายพร้อมกัน</p>
       <div class="slist">${PI.map(({po,ls,done:d,d:dt,late,open})=>{const on=W.pos.has(po);return `<div class="srowx ${on?'on':''}"><button class="stick" data-s="tick:${esc(po)}" aria-label="เลือก PO ${esc(po)}">${on?'✓':''}</button><button class="srow" data-s="po:${esc(po)}"><div><b class="mono">PO ${esc(po)}</b><span>${esc(ls[0].supplier)}${dt?` · นัด ${esc(fmtD(dt))}`:''}${open&&late>0?` <b class="slate">ค้าง ${late} วัน</b>`:open&&late===0&&dt?' <b class="stoday">วันนี้</b>':''}</span></div><div class="sr"><b>${d}/${ls.length}</b><span>รายการ</span></div></button></div>`;}).join('')}</div>
       ${W.pos.size?`<div class="sprint">${sBtn('printpos',`พิมพ์ป้าย ${W.pos.size} PO (${M.incomingPlan.filter(r=>W.pos.has(r.po)).length} ป้าย)`,'Download labels PDF for the selected POs','pri')}</div>`:''}</div>`;
@@ -1108,7 +1109,7 @@ function staffView(){ return !W.flow ? staffHome() : {receive:stReceive, putaway
 function sAct(cmd){
   const [c, a] = [cmd.split(':')[0], cmd.slice(cmd.indexOf(':')+1)];
   if (c==='home') { sReset(); }
-  else if (c==='go') { sReset(); W.flow = a; SC.res = null; if (a==='scan') setTimeout(()=>{ const i = document.getElementById('wsc'); if (i) i.focus(); }, 60); }
+  else if (c==='go') { sReset(); W.flow = a==='backlog' ? 'receive' : a; if (a==='backlog') W.rf = 'late'; else if (a==='receive') W.rf = 'open'; SC.res = null; if (a==='scan') setTimeout(()=>{ const i = document.getElementById('wsc'); if (i) i.focus(); }, 60); }
   else if (c==='apadd') { AP.lines.push({item:'',desc:'',qty:1,uom:'EA'}); }
   else if (c==='apdel') { AP.lines.splice(+a,1); }
   else if (c==='apq') { const [i,dd] = a.split(':'); AP.lines[+i].qty = Math.max(1,(+AP.lines[+i].qty||1)+(+dd)); }
