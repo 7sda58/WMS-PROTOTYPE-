@@ -1100,7 +1100,8 @@ function stReceive(){
     const all = ls.every((r,i)=>W.done[sKey(W.po,i)]);
     return `<div class="swrap">${sTop('PO '+esc(W.po),esc(ls[0]?.supplier||''),'back')}${sSteps(S4,1)}
       ${W.addedMsg && W.po===W.justAdded ? `<div class="sok">✓ ${esc(W.addedMsg)}</div>` : ''}
-      <h3 class="sh3">แตะสินค้าที่จะนับ</h3>
+      ${sBtn('printall',`เลือกทั้งหมด แล้วพิมพ์ป้าย (${ls.length} รายการ)`,'Select all lines and show labels','pri')}
+      <h3 class="sh3">หรือแตะทีละรายการเพื่อนับจำนวน</h3>
       <div class="slist">${ls.map((r,i)=>{const ok=W.done[sKey(W.po,i)];return `<button class="srow ${ok?'ok':''}" data-s="item:${i}"><div><b>${esc(r.desc)}</b><span>${r.item?`<span class="mono">${esc(r.item)}</span>`:'<span class="stag">Sundry ไม่ต้องจัดเก็บ</span>'}</span></div><div class="sr"><b>${ok?'✓':esc(r.ordered)}</b><span>${ok?'รับแล้ว':esc(r.uom)}</span></div></button>`;}).join('')}</div>
       ${all?`<div class="sok">✓ รับครบทุกรายการใน PO นี้แล้ว</div>${sBtn('home','กลับหน้าหลัก','Back to home','pri')}`:''}
       ${W.delAsk?`<div class="sdel"><b>ลบ PO ${esc(W.po)} (${ls.length} รายการ) ออกจากแผน?</b><span>ทุกเครื่องจะไม่เห็น PO นี้อีก ข้อมูลที่ลบจะเก็บไว้ในแท็บ Deleted ของ Google Sheet กู้คืนได้</span><div class="sdelb"><button class="sbtn" data-s="delno"><b>ยกเลิก</b></button><button class="sbtn danger" data-s="delyes"><b>ยืนยันลบ</b></button></div></div>`
@@ -1248,6 +1249,7 @@ function sAct(cmd){
   else if (c==='delyes') { W.delAsk = false; deletePO(W.po); return; }
   else if (c==='tickall') { const pos = sPOs().map(x=>x.po); const all = pos.every(p=>W.pos.has(p)); pos.forEach(p=>all?W.pos.delete(p):W.pos.add(p)); render(); return; }
   else if (c==='printpos') { const rows = M.incomingPlan.filter(r=>W.pos.has(r.po)); printLabels(rows.map(r=>({l:{item:r.item,desc:r.desc,po:r.po,line:r.line,qty:r.received||r.plan,uom:r.uom,loc:r.loc,supplier:r.supplier}, boxes:1})), 'PO-x'+W.pos.size); render(); return; }
+  else if (c==='printall') { const ls = sPlanLines(W.po); printLabels(ls.map(r=>({l:{item:r.item,desc:r.desc,po:r.po,line:r.line,qty:r.received||r.ordered||r.plan,uom:r.uom,loc:r.loc,supplier:r.supplier}, boxes:1})), 'PO-'+W.po); ls.forEach((r,i)=>{ W.done[sKey(W.po,i)] = 1; }); render(); return; }
   else if (c==='item') { W.li = +a; W.qty = sPlanLines(W.po)[W.li].ordered; W.step = 2; }
   else if (c==='q') { W.qty = Math.max(0, W.qty + +a); }
   else if (c==='print') { const r = sPlanLines(W.po)[W.li]; printLabels([{l:{item:r.item,desc:r.desc,po:r.po,line:r.line,qty:W.qty,uom:r.uom,loc:r.loc,supplier:r.supplier}, boxes:1}], r.po+'-L'+r.line); W.done[sKey(W.po,W.li)] = 1; W.step = 1; }
