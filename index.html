@@ -979,7 +979,7 @@ P.kpi = () => {
 
 /* ================= STAFF MODE (simple, step-by-step, Thai first) ================= */
 const W = { pos:new Set(), flow:null, step:0, po:null, li:0, qty:0, done:{}, pk:0, scan:null, ml:0, mq:{}, mscan:{}, q:'' };
-const sReset = () => Object.assign(W, { flow:null, step:0, po:null, li:0, qty:0, pk:0, scan:null, ml:0, mq:{}, mscan:{}, delAsk:false });
+const sReset = () => Object.assign(W, { flow:null, step:0, po:null, li:0, qty:0, pk:0, scan:null, ml:0, mq:{}, mscan:{}, delAsk:false, pkItem:null, ploc:'', pnote:'' });
 const sBtn = (cmd, th, en, cls='') => `<button class="sbtn ${cls}" data-s="${esc(cmd)}"><b>${th}</b>${en?`<span>${en}</span>`:''}</button>`;
 const sSteps = (labels, cur) => `<div class="ssteps">${labels.map((l,i)=>`<div class="${i<cur?'done':i===cur?'cur':''}"><i>${i<cur?'✓':i+1}</i><span>${l}</span></div>`).join('')}</div>`;
 const sTop = (th, en, back='home') => `<div class="stop"><button class="sback" data-s="${back}">‹ กลับ</button><div><h2>${th}</h2><p>${en}</p></div></div>`;
@@ -1062,35 +1062,50 @@ function stReceive(){
   }
 }
 
+/* ---------- Put away: one screen. Scan (or type) the label -> system location -> actual location + note -> confirm ---------- */
+function putFromLabel(v){
+  const r = decode(v);
+  if (!r || r.err) return toast(r ? r.err : 'ไม่พบป้ายนี้');
+  if (r.type==='PO' && r.lines && r.lines.length>1) return toast('นี่คือเลข PO กรุณาสแกนป้ายกล่อง (PKG-...)');
+  const w = M.waitingPutaway.find(x=>String(x.label).toUpperCase()===String(r.code).toUpperCase());
+  W.pkItem = w || {label:r.code, item:r.item||'', desc:r.desc||'', po:r.po||'', line:r.line, box:r.box, qty:r.qty??'', uom:r.uom||'', plan:r.loc||'', age:''};
+  W.ploc = W.pkItem.plan || ''; W.pnote = ''; render();
+  setTimeout(()=>{ const i = document.getElementById('wploc'); if (i) { i.focus(); i.select(); } }, 60);
+}
 function putDone(){
   const p = W.pkItem; if (!p) return;
+  const loc = String(W.ploc||'').trim().toUpperCase(), note = String(W.pnote||'').trim(), moved = p.plan && loc && loc!==String(p.plan).toUpperCase();
+  if (!loc) return toast('กรุณาสแกนหรือพิมพ์ตำแหน่งที่วางจริง');
+  if ((moved || !p.plan) && !note) { toast(moved ? 'ตำแหน่งไม่ตรงกับระบบ กรุณาใส่หมายเหตุ' : 'Item นี้ยังไม่มี Location ในระบบ กรุณาใส่หมายเหตุ'); const n = document.getElementById('wpnote'); if (n) n.focus(); return; }
   const d = new Date(), t = `${TODAY} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`, m = p.item ? master(p.item) : null;
-  const row = {id:newId(), time:t, code:p.label, type:'Package', po:p.po, line:p.line, box:p.box, item:p.item, desc:p.desc, qty:p.qty, uom:p.uom, planLoc:p.plan||'', loc:String(W.scan||p.plan||'').toUpperCase(), onhand:m?m[3]:'', status:'stored', note:'Put away'};
+  const row = {id:newId(), time:t, code:p.label, type:'Package', po:p.po, line:p.line, box:p.box, item:p.item, desc:p.desc, qty:p.qty, uom:p.uom, planLoc:p.plan||'', loc, onhand:m?m[3]:'', status:'stored', note: (moved?'เปลี่ยน Location: ':'') + note};
   SL.push(row); slSave(); queue('scan', [row]);
+  toast(`จัดเก็บแล้ว: ${p.desc} ที่ ${loc}`);
+  W.pkItem = null; W.ploc = ''; W.pnote = ''; render();
+  setTimeout(()=>{ const i = document.getElementById('wscan'); if (i) i.focus(); }, 60);
 }
 function stPut(){
-  const S4 = ['สแกนกล่อง','ไปที่ตำแหน่ง','สแกนชั้นวาง','เสร็จ'];
-  const list = M.waitingPutaway;
-  if (W.step===0) return `<div class="swrap">${sTop('จัดเก็บ','Put away')}${sSteps(S4,0)}
-    <label class="sscan"><span>สแกน QR บนป้ายกล่อง</span><input id="wscan" class="mono" placeholder="PKG-..."></label>
-    <h3 class="sh3">กล่องที่รอจัดเก็บ (${list.length}) <small style="font-weight:400;color:#5b6575">จากการสแกน "รอจัดเก็บ"</small></h3>
-    ${list.length?'':'<p class="sfoot">ยังไม่มีกล่องรอจัดเก็บ (สแกนป้ายแล้วเลือก "รอจัดเก็บ" รายการจะมาขึ้นที่นี่)</p>'}
-    <div class="slist">${list.map((p,i)=>`<button class="srow" data-s="pk:${i}"><div><b>${esc(p.desc)}</b><span class="mono">${esc(p.label)} · รอ ${esc(p.age)}</span></div><div class="sr"><b class="mono" ${p.plan?'':'style="color:#b3261e"'}>${esc(p.plan||'ไม่มี Location')}</b><span>${esc(p.qty)} ${esc(p.uom)}</span></div></button>`).join('')}</div></div>`;
-  const p = W.pkItem || list[W.pk];
-  if (!p) { W.step = 0; return stPut(); }
-  if (W.step===1) return `<div class="swrap">${sTop('นำไปจัดเก็บ','Go to location','back')}${sSteps(S4,1)}
-    <div class="scard"><span>นำกล่องนี้ไปที่</span><div class="sloc" ${p.plan?'':'style="color:#b3261e;font-size:22px"'}>${esc(p.plan||'ไม่มี Location ติดต่อหัวหน้า')}</div><b class="big">${esc(p.desc)}</b><span>${esc(p.qty)} ${esc(p.uom)} · ${esc(p.item)}</span></div>
-    ${sBtn('next','ถึงแล้ว สแกน QR ที่ชั้นวาง','I am at the location','pri')}</div>`;
-  if (W.step===2) {
-    const res = W.scan===null ? '' : W.scan===p.plan ? `<div class="sres ok"><b>✓ ตำแหน่งถูกต้อง</b><span>${esc(W.scan)}</span></div>${sBtn('next','ยืนยันจัดเก็บ','Confirm put-away','ok')}` :
-      `<div class="sres bad"><b>${p.plan?'✕ ผิดตำแหน่ง':'ตำแหน่งที่สแกน'}</b><span>สแกนได้ ${esc(W.scan)}${p.plan?` แต่ควรวางที่ <b>${esc(p.plan)}</b>`:''}</span></div>${sBtn('rescan','สแกนใหม่','Scan again')}${sBtn('next',`เก็บที่ ${esc(W.scan)} แทน`,'Store at this location','')}`;
-    return `<div class="swrap">${sTop('สแกนชั้นวาง','Scan location QR','back')}${sSteps(S4,2)}
-      <div class="scard"><span>ต้องวางที่</span><div class="sloc">${esc(p.plan)}</div></div>
-      ${W.scan===null?`<label class="sscan"><span>สแกน QR ที่ชั้นวาง</span><input id="wloc" class="mono" placeholder="เช่น ${esc(p.plan)}"></label>
-      ${p.plan?`<div class="sdemo"><span>ชั้นวางไม่มี QR?</span>${sBtn('loc:'+p.plan,`ยืนยันว่าวางที่ ${esc(p.plan)} แล้ว`,'')}</div>`:''}`:res}</div>`;
+  const list = M.waitingPutaway, p = W.pkItem;
+  let card = '';
+  if (p) {
+    const m = p.item ? master(p.item) : null, loc = String(W.ploc||'').trim().toUpperCase(), moved = p.plan && loc && loc!==String(p.plan).toUpperCase();
+    card = `<div class="scard" style="text-align:left;align-items:stretch">
+      <span class="stag">ป้ายกล่อง</span>
+      <b class="big">${esc(p.desc)}</b>
+      <span class="mono">${p.item?esc(p.item):'ไม่มีรหัส Item'} · PO ${esc(p.po)} Line ${esc(p.line)}${p.box?` · กล่อง ${esc(p.box)}`:''} · ${esc(p.qty)} ${esc(p.uom)}</span>
+      <div class="sgrid"><div><span>Location ในระบบ</span><b class="mono" ${p.plan?'':'style="color:#b3261e;font-size:18px"'}>${esc(p.plan||'ไม่มี Location')}</b></div><div><span>คงเหลือ On Hand (SL8)</span><b>${m?nf(m[3]):'-'} <small>${esc(p.uom||'')}</small></b></div></div>
+    </div>
+    <label class="sscan"><span>ตำแหน่งที่วางจริง (สแกน QR ชั้นวาง หรือพิมพ์)</span><input id="wploc" class="mono" value="${esc(W.ploc||'')}" placeholder="เช่น F06-1-2" autocomplete="off"></label>
+    ${moved?`<div class="swarn">ตำแหน่งไม่ตรงกับระบบ (${esc(p.plan)}) กรุณาใส่หมายเหตุ</div>`:''}
+    <label class="sscan"><span>หมายเหตุ${moved||!p.plan?' (จำเป็น)':' (ถ้ามี)'}</span><input id="wpnote" value="${esc(W.pnote||'')}" placeholder="เช่น ที่เดิมเต็ม ย้ายไปชั้นข้างๆ"></label>
+    <div class="sdelb">${sBtn('pcancel','ยกเลิก','Cancel')}${sBtn('pok','ยืนยันจัดเก็บ','Confirm put-away','pri')}</div>`;
   }
-  return `<div class="swrap">${sTop('เสร็จแล้ว','Done')}${sSteps(S4,4)}<div class="sbigok">✓<b>จัดเก็บเรียบร้อย</b><span>${esc(p.desc)} ที่ ${esc(W.scan||p.plan)}</span><span style="font-size:14px">บันทึกสถานะ "จัดเก็บแล้ว" ลง Sheet แล้ว</span></div>
-    ${sBtn('restart','จัดเก็บกล่องถัดไป','Next box','pri')}${sBtn('home','กลับหน้าหลัก','Back to home')}</div>`;
+  return `<div class="swrap">${sTop('จัดเก็บ','Put away')}
+    <label class="sscan"><span>สแกน QR บนป้ายกล่อง (หรือพิมพ์ แล้วกด Enter)</span><input id="wscan" class="mono" placeholder="PKG-..." autocomplete="off"></label>
+    ${card}
+    <div class="sbar"><h3 class="sh3">กล่องที่รอจัดเก็บ (${list.length})</h3></div>
+    ${list.length?'':'<p class="sfoot">ยังไม่มีกล่องรอจัดเก็บ (สแกนป้ายแล้วเลือก "รอจัดเก็บ" รายการจะมาขึ้นที่นี่)</p>'}
+    <div class="slist">${list.map((x,i)=>`<button class="srow ${p&&p.label===x.label?'ok':''}" data-s="pk:${i}"><div><b>${esc(x.desc)}</b><span class="mono">${esc(x.label)} · รอ ${esc(x.age)}</span></div><div class="sr"><b class="mono" ${x.plan?'':'style="color:#b3261e"'}>${esc(x.plan||'ไม่มี Location')}</b><span>${esc(x.qty)} ${esc(x.uom)}</span></div></button>`).join('')}</div></div>`;
 }
 
 function stIssue(){
@@ -1153,7 +1168,9 @@ function sAct(cmd){
   else if (c==='item') { W.li = +a; W.qty = sPlanLines(W.po)[W.li].ordered; W.step = 2; }
   else if (c==='q') { W.qty = Math.max(0, W.qty + +a); }
   else if (c==='print') { const r = sPlanLines(W.po)[W.li]; printLabels([{l:{item:r.item,desc:r.desc,po:r.po,line:r.line,qty:W.qty,uom:r.uom,loc:r.loc,supplier:r.supplier}, boxes:1}], r.po+'-L'+r.line); W.done[sKey(W.po,W.li)] = 1; W.step = 1; }
-  else if (c==='pk') { W.pk = +a; W.pkItem = M.waitingPutaway[+a]; W.step = 1; }
+  else if (c==='pk') { const x = M.waitingPutaway[+a]; if (x) { W.pkItem = x; W.ploc = x.plan||''; W.pnote = ''; } render(); setTimeout(()=>{ const i = document.getElementById('wploc'); if (i) { i.focus(); i.select(); } }, 60); return; }
+  else if (c==='pok') { return putDone(); }
+  else if (c==='pcancel') { W.pkItem = null; render(); return; }
   else if (c==='loc') { W.scan = a; }
   else if (c==='rescan') { W.scan = null; }
   else if (c==='restart') { W.step = 0; W.scan = null; }
@@ -1162,7 +1179,7 @@ function sAct(cmd){
   else if (c==='mq') { const l = M.pickingList.lines[W.ml]; W.mq[W.ml] = Math.max(0, (W.mq[W.ml] ?? l.req) + +a); }
   else if (c==='next') {
     if (W.flow==='issue' && W.step===1 && W.ml < M.pickingList.lines.length-1) W.ml++;
-    else { if (W.flow==='putaway' && W.step===2) putDone(); W.step++; W.scan = W.flow==='putaway' && W.step===2 ? null : W.scan; }
+    else { W.step++; W.scan = W.flow==='putaway' && W.step===2 ? null : W.scan; }
   }
   render(); window.scrollTo(0,0);
 }
@@ -1571,7 +1588,9 @@ document.addEventListener('keydown', e => {
   if (id==='wsc') { if (v) scanDo(v); e.target.value = ''; return; }
   if (id==='wscnote' || id==='wscloc') return scanSave();
   if (id==='wpo') { if (M.incomingPlan.some(r=>r.po===v)) sAct('po:'+v); else toast('ไม่พบ PO นี้ในแผนรับเข้า'); }
-  if (id==='wscan') { const i = M.waitingPutaway.findIndex(p=>p.label.toLowerCase()===v.toLowerCase()); if (i>=0) sAct('pk:'+i); else toast('ไม่พบกล่องนี้ในรายการรอจัดเก็บ'); }
+  if (id==='wscan') { if (v) putFromLabel(v); e.target.value = ''; return; }
+  if (id==='wploc') { const n = document.getElementById('wpnote'); W.ploc = v; render(); setTimeout(()=>{ const n2 = document.getElementById('wpnote'); if (n2) n2.focus(); }, 30); return; }
+  if (id==='wpnote') { W.pnote = v; return putDone(); }
   if (id==='wloc' && v) sAct('loc:'+v.toUpperCase());
   if (id==='wqty' || id==='wmq') render();
 });
@@ -1591,6 +1610,8 @@ document.addEventListener('input', e => {
   if (e.target.dataset && e.target.dataset.ap) { const [k,i] = e.target.dataset.ap.split(':'); AP.lines[+i][k] = e.target.value; }
   if (id==='wscloc') { SC.loc = e.target.value; }
   if (id==='wscnote') { SC.note = e.target.value; }
+  if (id==='wploc') { W.ploc = e.target.value; }
+  if (id==='wpnote') { W.pnote = e.target.value; }
   if (id==='wfind') { W.q = e.target.value; $('#wfres').innerHTML = stFindRes(); }
   if (id==='wqty') { W.qty = Math.max(0, +e.target.value||0); }
   if (id==='wmq') { W.mq[W.ml] = Math.max(0, +e.target.value||0); }
