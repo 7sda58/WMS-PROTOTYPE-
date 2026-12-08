@@ -1189,11 +1189,28 @@ function stFind(){
     <label class="sscan"><span>พิมพ์รหัสหรือชื่อสินค้า</span><input id="wfind" value="${esc(W.q)}" placeholder="เช่น WASHER หรือ FST-0291"></label>
     <div id="wfres">${stFindRes()}</div></div>`;
 }
+/* Big item master (Master all part, ~68k items) for Find item. Loaded only when Find is opened. */
+const MA = { rows:null, at:'', p:null, err:'' };
+function loadMA(){
+  if (MA.rows || MA.p) return MA.p;
+  MA.p = fetch('master-all.json').then(r=>{ if (!r.ok) throw new Error('HTTP '+r.status); return r.json(); }).then(j=>{
+    MA.rows = j.rows.map(r=>({it:r[0], d:r[1], u:r[2], oh:r[3], loc:r[4], s:(r[0]+' '+r[1]).toLowerCase()})); MA.at = j.at||'';
+    if (W.flow==='find') { const b = document.getElementById('wfres'); if (b) b.innerHTML = stFindRes(); }
+  }).catch(e=>{ MA.err = e.message||String(e); MA.p = null; });
+  return MA.p;
+}
 function stFindRes(){
-  if (!IM.rows) return '<p class="sfoot">กำลังโหลดรายการสินค้า...</p>';
-  const q = W.q.trim().toLowerCase(); if (q.length<2) return '<p class="sfoot">พิมพ์อย่างน้อย 2 ตัวอักษร</p>';
-  const L = IM.rows.filter(r=>r[0].toLowerCase().includes(q)||r[1].toLowerCase().includes(q));
-  return `<div class="slist">${L.slice(0,20).map(r=>`<div class="srow"><div><b>${esc(r[1])}</b><span class="mono">${esc(r[0])} · คงเหลือใน SL8 ${nf(r[3])} ${esc(r[2])}</span></div><div class="sr"><b class="mono">${esc(r[5])}</b><span>ตำแหน่ง ${locTag(r[0], r[5], true)}</span></div></div>`).join('')}</div><p class="sfoot">${L.length>20?`แสดง 20 จาก ${nf(L.length)} รายการ`:`พบ ${L.length} รายการ`}</p>`;
+  loadMA();
+  if (!MA.rows && !IM.rows) return `<p class="sfoot">${MA.err?'โหลด Master ไม่ได้: '+esc(MA.err):'กำลังโหลดรายการสินค้า (ประมาณ 68,000 รายการ)...'}</p>`;
+  const q = W.q.trim().toLowerCase(); if (q.length<2) return `<p class="sfoot">พิมพ์อย่างน้อย 2 ตัวอักษร${MA.rows?` · ค้นจาก Master ${nf(MA.rows.length)} รายการ`:''}</p>`;
+  const words = q.split(/\s+/).filter(Boolean), hit = s => words.every(w=>s.includes(w));
+  const out = [], seen = new Set();
+  if (MA.rows) for (const m of MA.rows) { if (!hit(m.s)) continue; const k = m.it.toLowerCase(); seen.add(k); const sl = master(m.it);
+    out.push({it:m.it, d:m.d, u:m.u||(sl&&sl[2])||'', oh: sl ? sl[3] : m.oh, ohSrc: sl ? 'SL8' : 'Master', loc: [sl&&sl[5], ...String(m.loc||'').split(' / ')].filter((x,i,a)=>x && a.indexOf(x)===i).join(' / ')}); }
+  if (IM.rows) for (const r of IM.rows) { const k = r[0].toLowerCase(); if (seen.has(k) || !hit((r[0]+' '+r[1]).toLowerCase())) continue; out.push({it:r[0], d:r[1], u:r[2], oh:r[3], ohSrc:'SL8', loc:r[5]||''}); }
+  out.sort((a,b)=>{ const ea = a.it.toLowerCase()===q ? 0 : a.it.toLowerCase().startsWith(q) ? 1 : 2, eb = b.it.toLowerCase()===q ? 0 : b.it.toLowerCase().startsWith(q) ? 1 : 2; return ea-eb || (b.oh>0)-(a.oh>0); });
+  return `<div class="slist">${out.slice(0,30).map(r=>`<div class="srow"><div><b>${esc(r.d||'-')}</b><span class="mono">${esc(r.it)} · คงเหลือ ${nf(r.oh)} ${esc(r.u)} <small>(${r.ohSrc})</small></span></div><div class="sr"><b class="mono" ${r.loc?'':'style="color:#b3261e"'}>${esc(r.loc||'ไม่มี Location')}</b><span>ตำแหน่ง</span></div></div>`).join('')}</div>
+    <p class="sfoot">${out.length ? (out.length>30?`แสดง 30 จาก ${nf(out.length)} รายการ พิมพ์เพิ่มเพื่อให้แคบลง`:`พบ ${nf(out.length)} รายการ`) : 'ไม่พบรายการ'}${MA.rows?` · Master ${nf(MA.rows.length)} รายการ (${esc(MA.at)})`:' · กำลังโหลด Master...'}</p>`;
 }
 function staffView(){ return !W.flow ? staffHome() : {receive:stReceive, putaway:stPut, issue:stIssue, find:stFind, scan:stScan, addpo:stAddPO}[W.flow](); }
 
