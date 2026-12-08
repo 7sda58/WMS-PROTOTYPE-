@@ -325,6 +325,15 @@ div.srow{cursor:default}
 .scrim{display:none}
 .modal{position:fixed;inset:0;background:rgba(10,20,40,.4);z-index:70;display:grid;place-items:center;padding:16px}
 .modal[hidden]{display:none}
+.camrow{display:flex;gap:8px;align-items:stretch}.camrow input{flex:1;min-width:0}
+.scam{flex:0 0 auto;width:64px;border:1.5px solid #1f56b8;background:#1f56b8;color:#fff;border-radius:10px;font-size:26px;cursor:pointer}
+#camOv{position:fixed;inset:0;background:rgba(10,20,40,.75);z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px}#camOv[hidden]{display:none}
+.camBox{background:#fff;border-radius:16px;padding:14px;width:min(520px,100%);display:flex;flex-direction:column;gap:10px}
+.camHead{display:flex;justify-content:space-between;align-items:center}.camHead b{font-size:18px}.camHead button{border:0;background:#eef1f6;border-radius:8px;width:40px;height:40px;font-size:18px;cursor:pointer}
+.camView{position:relative;background:#000;border-radius:12px;overflow:hidden;aspect-ratio:3/4;max-height:60vh}.camView video{width:100%;height:100%;object-fit:cover}
+.camFrame{position:absolute;inset:18%;border:3px solid #4ade80;border-radius:12px;box-shadow:0 0 0 999px rgba(0,0,0,.25)}
+#camMsg{margin:0;color:#3d4757;font-size:14px;text-align:center}.camPhoto{cursor:pointer}
+
 .navdemo{opacity:.55}.navdemo:hover{opacity:.9}
 .ovgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:16px}
 .ovc{all:unset;cursor:pointer;background:#fff;border:1.5px solid #dfe5ee;border-radius:14px;padding:16px 18px;display:flex;flex-direction:column;gap:2px}
@@ -1065,7 +1074,7 @@ function stReceive(){
   if (W.step===0) {
     const PI = sPOs(), pos = PI.map(x=>x.po), LT = W.rf==='late', nOpen = W.rf==='all' ? [...new Set(M.incomingPlan.map(r=>r.po))].map(poInfo).filter(x=>x.open && x.late<=0).length : PI.length;
     return `<div class="swrap">${LT?sTop('ค้างรับ','Overdue POs from earlier days'):sTop('รับของเข้า','Receive goods')}${sSteps(S4,0)}
-      <label class="sscan"><span>สแกนหรือพิมพ์เลข PO</span><input id="wpo" class="mono" inputmode="numeric" placeholder="เช่น 26902590"></label>
+      <label class="sscan"><span>สแกนหรือพิมพ์เลข PO</span><span class="camrow"><input id="wpo" class="mono" inputmode="numeric" placeholder="เช่น 26902590"><button type="button" class="scam" data-cam="wpo" aria-label="สแกนด้วยกล้อง">📷</button></span></label>
       ${sBtn('go:addpo','+ เพิ่ม PO ที่ไม่มีในแผน','Add a PO that is not in the plan')}
       ${LT?'':`<div class="sseg"><button class="${W.rf!=='all'?'on':''}" data-s="rf:open">ตามวัน</button><button class="${W.rf==='all'?'on':''}" data-s="rf:all">ทั้งหมด</button></div>`}
       ${LT||W.rf==='all'?'':`<label class="sscan"><span>เลือกวันนัดส่ง</span><input type="date" id="wday" value="${sDay()}"></label>
@@ -1138,13 +1147,13 @@ function stPut(){
       <span class="mono">${p.item?esc(p.item):'ไม่มีรหัส Item'} · PO ${esc(p.po)} Line ${esc(p.line)}${p.box?` · กล่อง ${esc(p.box)}`:''} · ${esc(p.qty)} ${esc(p.uom)}</span>
       <div class="sgrid"><div><span>Location ในระบบ</span><b class="mono" ${p.plan?'':'style="color:#b3261e;font-size:18px"'}>${esc(p.plan||'ไม่มี Location')}</b></div><div><span>คงเหลือ On Hand (SL8)</span><b>${m?nf(m[3]):'-'} <small>${esc(p.uom||'')}</small></b></div></div>
     </div>
-    <label class="sscan"><span>ตำแหน่งที่วางจริง (สแกน QR ชั้นวาง หรือพิมพ์)</span><input id="wploc" class="mono" value="${esc(W.ploc||'')}" placeholder="เช่น F06-1-2" autocomplete="off"></label>
+    <label class="sscan"><span>ตำแหน่งที่วางจริง (สแกน QR ชั้นวาง หรือพิมพ์)</span><span class="camrow"><input id="wploc" class="mono" value="${esc(W.ploc||'')}" placeholder="เช่น F06-1-2" autocomplete="off"><button type="button" class="scam" data-cam="wploc" aria-label="สแกนด้วยกล้อง">📷</button></span></label>
     ${moved?`<div class="swarn">ตำแหน่งไม่ตรงกับระบบ (${esc(p.plan)}) กรุณาใส่หมายเหตุ</div>`:''}
     <label class="sscan"><span>หมายเหตุ${moved||!p.plan?' (จำเป็น)':' (ถ้ามี)'}</span><input id="wpnote" value="${esc(W.pnote||'')}" placeholder="เช่น ที่เดิมเต็ม ย้ายไปชั้นข้างๆ"></label>
     <div class="sdelb">${sBtn('pcancel','ยกเลิก','Cancel')}${sBtn('pok','ยืนยันจัดเก็บ','Confirm put-away','pri')}</div>`;
   }
   return `<div class="swrap">${sTop('จัดเก็บ','Put away')}
-    <label class="sscan"><span>สแกน QR บนป้ายกล่อง (หรือพิมพ์ แล้วกด Enter)</span><input id="wscan" class="mono" placeholder="PKG-..." autocomplete="off"></label>
+    <label class="sscan"><span>สแกน QR บนป้ายกล่อง (หรือพิมพ์ แล้วกด Enter)</span><span class="camrow"><input id="wscan" class="mono" placeholder="PKG-..." autocomplete="off"><button type="button" class="scam" data-cam="wscan" aria-label="สแกนด้วยกล้อง">📷</button></span></label>
     ${card}
     <div class="sbar"><h3 class="sh3">กล่องที่รอจัดเก็บ (${list.length})</h3></div>
     ${list.length?'':'<p class="sfoot">ยังไม่มีกล่องรอจัดเก็บ (สแกนป้ายแล้วเลือก "รอจัดเก็บ" รายการจะมาขึ้นที่นี่)</p>'}
@@ -1267,6 +1276,68 @@ function deletePO(po){
   if (SY.on) { PEND = PEND.map(p=>p.kind==='addPlan' ? {...p, rows: p.rows.filter(r=>String(r.po).trim()!==po)} : p).filter(p=>p.rows.length); queue('delPlan', [{po}]); }
   toast(`ลบ PO ${po} แล้ว (${n} รายการ)`); render();
 }
+
+/* ---------- In-page camera scanner (QR) + scan from a photo ---------- */
+const CAM = { stream:null, target:'', busy:false, det:null };
+function loadJsQR(){ return window.jsQR ? Promise.resolve(window.jsQR) : (CAM.lib || (CAM.lib = new Promise((res,rej)=>{ const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js'; sc.onload = ()=>res(window.jsQR); sc.onerror = ()=>{ CAM.lib = null; rej(new Error('โหลดตัวอ่าน QR ไม่ได้')); }; document.head.appendChild(sc); }))); }
+function camUI(){
+  let o = document.getElementById('camOv'); if (o) return o;
+  o = document.createElement('div'); o.id = 'camOv'; o.hidden = true;
+  o.innerHTML = `<div class="camBox"><div class="camHead"><b>สแกน QR ด้วยกล้อง</b><button type="button" id="camX" aria-label="ปิด">✕</button></div>
+    <div class="camView"><video id="camV" playsinline muted></video><div class="camFrame"></div></div>
+    <p id="camMsg">หันกล้องไปที่ QR บนป้าย ระบบจะอ่านให้เอง</p>
+    <label class="sbtn camPhoto"><b>แนบรูป / ถ่ายรูป QR</b><span>Use a photo instead</span><input type="file" id="camFile" accept="image/*" hidden></label></div>`;
+  document.body.appendChild(o);
+  o.querySelector('#camX').onclick = camClose;
+  o.addEventListener('click', e=>{ if (e.target===o) camClose(); });
+  o.querySelector('#camFile').onchange = e=>{ const f = e.target.files[0]; e.target.value = ''; if (f) camFromFile(f); };
+  return o;
+}
+const camMsg = t => { const m = document.getElementById('camMsg'); if (m) m.textContent = t; };
+async function camOpen(target){
+  CAM.target = target; const o = camUI(); o.hidden = false; camMsg('กำลังเปิดกล้อง...');
+  loadJsQR().catch(()=>{});
+  if ('BarcodeDetector' in window) { try { CAM.det = new BarcodeDetector({formats:['qr_code']}); } catch(e) { CAM.det = null; } }
+  try {
+    CAM.stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}, width:{ideal:1280}}, audio:false});
+    const v = document.getElementById('camV'); v.srcObject = CAM.stream; await v.play();
+    camMsg('หันกล้องไปที่ QR บนป้าย ระบบจะอ่านให้เอง'); camLoop();
+  } catch(e) { camMsg('เปิดกล้องไม่ได้ (ไม่ได้อนุญาตกล้อง หรืออุปกรณ์ไม่รองรับ) กดปุ่ม "แนบรูป / ถ่ายรูป QR" ด้านล่างแทนได้'); }
+}
+function camClose(){
+  if (CAM.stream) { CAM.stream.getTracks().forEach(t=>t.stop()); CAM.stream = null; }
+  const o = document.getElementById('camOv'); if (o) o.hidden = true;
+}
+async function camRead(src, w, h){
+  if (CAM.det) { try { const r = await CAM.det.detect(src); if (r && r[0] && r[0].rawValue) return r[0].rawValue; } catch(e) {} }
+  const jq = window.jsQR || await loadJsQR().catch(()=>null); if (!jq) return '';
+  const sc = Math.min(1, 800 / Math.max(w, h)), cw = Math.round(w*sc), ch = Math.round(h*sc);
+  const c = CAM.cv || (CAM.cv = document.createElement('canvas')); c.width = cw; c.height = ch;
+  const x = c.getContext('2d', {willReadFrequently:true}); x.drawImage(src, 0, 0, cw, ch);
+  const d = x.getImageData(0, 0, cw, ch), r = jq(d.data, cw, ch, {inversionAttempts:'attemptBoth'});
+  return r ? r.data : '';
+}
+async function camLoop(){
+  if (!CAM.stream) return;
+  const v = document.getElementById('camV');
+  if (v && v.videoWidth && !CAM.busy) { CAM.busy = true; const t = await camRead(v, v.videoWidth, v.videoHeight); CAM.busy = false; if (t) return camDone(t); }
+  setTimeout(camLoop, 180);
+}
+async function camFromFile(f){
+  camMsg('กำลังอ่านรูป...');
+  try {
+    const img = await createImageBitmap(f); let t = await camRead(img, img.width, img.height);
+    if (!t) { CAM.det = null; t = await camRead(img, img.width, img.height); }
+    if (t) camDone(t); else camMsg('ไม่พบ QR ในรูป ลองถ่ายใหม่ให้ QR ชัดและเต็มกรอบ');
+  } catch(e) { camMsg('อ่านรูปไม่ได้: ' + (e.message||e)); }
+}
+function camDone(text){
+  camClose(); if (navigator.vibrate) try { navigator.vibrate(80); } catch(e) {}
+  const i = document.getElementById(CAM.target); if (!i) return;
+  i.value = String(text).trim(); i.dispatchEvent(new Event('input', {bubbles:true}));
+  i.dispatchEvent(new KeyboardEvent('keydown', {key:'Enter', bubbles:true}));
+}
+document.addEventListener('click', e=>{ const b = e.target.closest('[data-cam]'); if (!b) return; e.preventDefault(); e.stopPropagation(); camOpen(b.dataset.cam); }, true);
 /* Last good copy of the Sheet, so a reload shows data at once instead of waiting for Google (~5 s) */
 const SNAP = (()=>{ try { const o = JSON.parse(localStorage.getItem('dss-snap')||'null'); return o && Array.isArray(o.plan) ? o : null; } catch(e) { return null; } })();
 const snapSave = (plan) => { try { localStorage.setItem('dss-snap', JSON.stringify({plan, at: Date.now()})); } catch(e) {} };
@@ -1477,7 +1548,7 @@ function stScan(){
     ${sBtn('scsave','บันทึก','Save status','pri')}`;
   }
   return `<div class="swrap">${sTop('สแกนป้าย','Scan label')}
-    <label class="sscan"><span>สแกน QR บนป้าย (หรือพิมพ์ แล้วกด Enter)</span><input id="wsc" class="mono" placeholder="PKG-... / เลข PO / รหัส Item" autocomplete="off"></label>
+    <label class="sscan"><span>สแกน QR บนป้าย (หรือพิมพ์ แล้วกด Enter)</span><span class="camrow"><input id="wsc" class="mono" placeholder="PKG-... / เลข PO / รหัส Item" autocomplete="off"><button type="button" class="scam" data-cam="wsc" aria-label="สแกนด้วยกล้อง">📷</button></span></label>
     ${!r?`<div class="sdemo"><span>ทดลองโดยไม่ใช้เครื่องสแกน:</span>${ex1?sBtn('scex:'+pkgId(ex1),'ป้ายกล่อง '+esc(ex1.item),''):''}${ex2?sBtn('scex:'+pkgId(ex2),'ป้าย Sundry '+esc(ex2.desc),''):''}</div>`:''}
     ${res}
     <div class="sbar"><h3 class="sh3">ประวัติการสแกน (${SL.length})</h3></div>
