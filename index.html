@@ -1193,6 +1193,7 @@ async function syncNow(manual){
     if (remote.length + local.length !== SL.length || (remote.length && !SY.scanIds.has(remote[remote.length-1].id))) changed = true;
     SL.splice(0, SL.length, ...remote, ...local); slSave(); SY.scanIds = new Set(remote.map(x=>x.id));
     const lk = JSON.stringify(j.locs||[]); if (lk !== SY.lk) { SY.lk = lk; SY.locs = j.locs||[]; applyLocs(); changed = true; }
+    if (W.flow==='scan' && SC.pend && IM.rows && (!SC.res || SC.res.err)) { const pc = SC.pend; SC.pend = ''; const r2 = decode(pc); if (r2 && !r2.err) { SC.res = r2; SC.status = ''; SC.note = ''; SC.loc = r2.loc||''; changed = true; } } else if (SC.res && !SC.res.err) SC.pend = '';
     const d = new Date(); SY.last = `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; SY.ok = true; if (!PEND.length) SY.err = '';
     const typing = document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && document.activeElement.id !== 'wsc';
     if ((changed || manual) && !typing && !document.querySelector('.modal:not([hidden])')) render();
@@ -1294,6 +1295,7 @@ function decode(raw){
   const m = /^PKG-(\d{6})-(\d{3,})-(\d+)-(\d+)$/i.exec(v);
   if (m) {
     const r = pl.find(x=>x.po.endsWith(m[2]) && +x.line===+m[3]);
+    if (!r && SY.on && !SY.ok) return {err:'กำลังโหลดแผนรับเข้าจาก Google Sheet รอสักครู่ ระบบจะแสดงข้อมูลให้เอง'};
     if (!r) return {err:`ไม่พบ Package ${v} ในแผนรับเข้า (PO ลงท้าย ${m[2]} Line ${+m[3]})`};
     const mm = r.item ? master(r.item) : null;
     return {type:'Package', code:v, po:r.po, line:r.line, box:+m[4], item:r.item, desc:r.desc, qty:r.received||r.plan, uom:r.uom, loc:mm?mm[5]:r.loc, onhand:mm?mm[3]:null, ordered:mm?mm[4]:null, sundry:!r.item, vendor:r.supplier};
@@ -1450,7 +1452,7 @@ function render(){
   const tr = $('#trend'); if (tr) { ro = new ResizeObserver(drawTrend); ro.observe(tr); }
 }
 function go(p, scroll=true){
-  if (/^s-[A-Za-z0-9-]+$/.test(p)) { S.mode = 'staff'; sReset(); W.flow = 'scan'; const code = p.slice(2); const run = () => scanDo(code); IM.rows ? run() : (render(), loadWait.push(run)); return; }
+  if (/^s-[A-Za-z0-9-]+$/.test(p)) { S.mode = 'staff'; sReset(); W.flow = 'scan'; const code = p.slice(2); SC.pend = code; const run = () => scanDo(code); IM.rows ? run() : (render(), loadWait.push(run)); return; }
   if (p==='staff') { S.mode = 'staff'; render(); if (location.hash!=='#staff') history.replaceState(null,'','#staff'); return; }
   if (!P[p]) p = 'dashboard';
   S.mode = 'full'; S.page = p; render(); closeMenu();
