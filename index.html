@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<script src="config.js"></script>
+<script src="config.js?v=20261208b"></script>
 <meta charset="utf-8">
 <title>Digital Stock System</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -1284,7 +1284,7 @@ function waitList(){
 }
 Object.defineProperty(M, 'waitingPutaway', {get: waitList, configurable: true});
 /* ---------- Google Sheet sync (shared data for all devices) ---------- */
-const SHEET_URL = (()=>{ try { return localStorage.getItem('dss-sheet') || ''; } catch(e) { return ''; } })() || window.DSS_SHEET || '';
+const SHEET_URL = window.DSS_SHEET || (()=>{ try { return localStorage.getItem('dss-sheet') || ''; } catch(e) { return ''; } })() || '';
 const SY = { on: !!SHEET_URL, ok: false, busy: false, last: '', err: '', locs: null, scanIds: new Set() };
 let PEND = []; try { PEND = JSON.parse(localStorage.getItem('dss-pending')||'[]'); if (!Array.isArray(PEND)) PEND = []; } catch(e) {}
 const pendSave = () => { try { localStorage.setItem('dss-pending', JSON.stringify(PEND)); } catch(e) {} };
