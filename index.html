@@ -244,6 +244,7 @@ body.staff .side,body.staff .menu,body.staff .gsearch{display:none}
 body.staff .content{background:#eef1f5}
 .swrap{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
 .shello h2{font-size:30px;margin:6px 0 2px}.shello p{margin:0;color:var(--mut);font-size:16px}
+.sdays{display:flex;gap:8px;flex-wrap:wrap;margin:-4px 0 14px}.sdays button{font:inherit;font-size:15px;padding:10px 14px;border-radius:10px;border:1.5px solid #c9d3e3;background:#fff;cursor:pointer}.sdays button.on{background:#1f56b8;color:#fff;border-color:#1f56b8}
 .stiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .stile{border:0;border-radius:14px;background:var(--c);color:#fff;padding:22px 20px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:2px;min-height:170px;box-shadow:0 2px 0 rgba(0,0,0,.15)}
 .stile:active{transform:translateY(1px)}
@@ -984,6 +985,9 @@ const sPlanLines = po => M.incomingPlan.filter(r=>r.po===po);
 const sKey = (po,i) => po+'#'+i;
 const parseD = v => { const t = String(v||'').trim(); let m = /^(\d{1,2})-([A-Za-z]{3})-(\d{4})/.exec(t); if (m) { const mi = MON.indexOf(m[2][0].toUpperCase()+m[2].slice(1,3).toLowerCase()); if (mi>=0) return new Date(+m[3], mi, +m[1]); } m = /^(\d{4})-(\d\d)-(\d\d)/.exec(t); if (m) return new Date(+m[1], +m[2]-1, +m[3]); return null; };
 const lineDone = (r, i) => (r.ordered>0 && r.received>=r.ordered) || W.done[sKey(r.po,i)] || SL.some(x=>x.po===r.po && x.line==r.line);
+const dKey = d => d ? `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}` : '';
+const sDay = () => W.day || dKey(new Date());
+function poDays(){ const c = new Map(); [...new Set(M.incomingPlan.map(r=>r.po))].map(poInfo).forEach(x=>{ const k = dKey(x.d); if (k) c.set(k, (c.get(k)||0) + 1); }); return [...c.entries()].sort((a,b)=>a[0]<b[0]?1:-1); }
 function poInfo(po){
   const ls = sPlanLines(po), done = ls.filter((r,i)=>lineDone(r,i)).length;
   const ds = ls.map(r=>parseD(r.promise)||parseD(r.due)).filter(Boolean).sort((a,b)=>a-b), d = ds[0] || null;
@@ -992,7 +996,7 @@ function poInfo(po){
 }
 function sPOs(){
   const all = [...new Set(M.incomingPlan.map(r=>r.po))].map(poInfo);
-  const list = W.rf==='all' ? all : W.rf==='late' ? all.filter(x=>x.open && x.late>0) : all.filter(x=>x.open && x.late<=0);
+  const list = W.rf==='all' ? all : W.rf==='late' ? all.filter(x=>x.open && x.late>0) : all.filter(x=>dKey(x.d)===sDay());
   return list.sort((a,b)=>(b.open-a.open) || ((a.d||Infinity)-(b.d||Infinity)));
 }
 
@@ -1016,9 +1020,11 @@ function stReceive(){
     return `<div class="swrap">${LT?sTop('ค้างรับ','Overdue POs from earlier days'):sTop('รับของเข้า','Receive goods')}${sSteps(S4,0)}
       <label class="sscan"><span>สแกนหรือพิมพ์เลข PO</span><input id="wpo" class="mono" inputmode="numeric" placeholder="เช่น 26902590"></label>
       ${sBtn('go:addpo','+ เพิ่ม PO ที่ไม่มีในแผน','Add a PO that is not in the plan')}
-      ${LT?'':`<div class="sseg"><button class="${W.rf!=='all'?'on':''}" data-s="rf:open">รอรับ (${nOpen})</button><button class="${W.rf==='all'?'on':''}" data-s="rf:all">ทั้งหมด</button></div>`}
-      <div class="sbar"><h3 class="sh3">${W.rf==='all'?'PO ทั้งหมดในแผน':LT?'PO ที่เลยวันนัดแล้วยังรับไม่ครบ':'PO ที่ต้องรับวันนี้ (ของค้างดูที่เมนู ค้างรับ)'}</h3>${pos.length?`<button class="sball" data-s="tickall">${pos.every(po=>W.pos.has(po))?'ยกเลิกทั้งหมด':'เลือกทั้งหมด'}</button>`:''}</div>
-      ${pos.length?'':`<p class="sfoot">${LT?'ไม่มี PO ค้างรับ':'ไม่มี PO ที่ต้องรับวันนี้'}</p>`}
+      ${LT?'':`<div class="sseg"><button class="${W.rf!=='all'?'on':''}" data-s="rf:open">ตามวัน</button><button class="${W.rf==='all'?'on':''}" data-s="rf:all">ทั้งหมด</button></div>`}
+      ${LT||W.rf==='all'?'':`<label class="sscan"><span>เลือกวันนัดส่ง</span><input type="date" id="wday" value="${sDay()}"></label>
+      <div class="sdays">${(()=>{ const t = dKey(new Date()), ds = poDays(); if (!ds.some(d=>d[0]===t)) ds.unshift([t,0]); return ds.slice(0,10).map(([k,n])=>`<button class="${k===sDay()?'on':''}" data-s="day:${k}">${k===t?'วันนี้':fmtD(new Date(k+'T00:00'))} (${n})</button>`).join(''); })()}</div>`}
+      <div class="sbar"><h3 class="sh3">${W.rf==='all'?'PO ทั้งหมดในแผน':LT?'PO ที่เลยวันนัดแล้วยังรับไม่ครบ':`PO นัดส่งวันที่ ${esc(fmtD(new Date(sDay()+'T00:00')))}`}</h3>${pos.length?`<button class="sball" data-s="tickall">${pos.every(po=>W.pos.has(po))?'ยกเลิกทั้งหมด':'เลือกทั้งหมด'}</button>`:''}</div>
+      ${pos.length?'':`<p class="sfoot">${LT?'ไม่มี PO ค้างรับ':'ไม่มี PO นัดส่งวันนี้ในแผน (ถ้าเพิ่งเพิ่มแผน ให้กดปุ่ม Sheet มุมบนขวาเพื่อดึงข้อมูลล่าสุด)'}</p>`}
       <p class="shint">ติ๊ก ☐ ด้านซ้ายเพื่อเลือกหลาย PO แล้วพิมพ์ป้ายพร้อมกัน</p>
       <div class="slist">${PI.map(({po,ls,done:d,d:dt,late,open})=>{const on=W.pos.has(po);return `<div class="srowx ${on?'on':''}"><button class="stick" data-s="tick:${esc(po)}" aria-label="เลือก PO ${esc(po)}">${on?'✓':''}</button><button class="srow" data-s="po:${esc(po)}"><div><b class="mono">PO ${esc(po)}</b><span>${esc(ls[0].supplier)}${dt?` · นัด ${esc(fmtD(dt))}`:''}${open&&late>0?` <b class="slate">ค้าง ${late} วัน</b>`:open&&late===0&&dt?' <b class="stoday">วันนี้</b>':''}</span></div><div class="sr"><b>${d}/${ls.length}</b><span>รายการ</span></div></button></div>`;}).join('')}</div>
       ${W.pos.size?`<div class="sprint">${sBtn('printpos',`พิมพ์ป้าย ${W.pos.size} PO (${M.incomingPlan.filter(r=>W.pos.has(r.po)).length} ป้าย)`,'Download labels PDF for the selected POs','pri')}</div>`:''}</div>`;
@@ -1124,6 +1130,7 @@ function sAct(cmd){
   else if (c==='xlout') { return excelOut(); }
   else if (c==='tick') { W.pos.has(a) ? W.pos.delete(a) : W.pos.add(a); render(); return; }
   else if (c==='rf') { W.rf = a; render(); return; }
+  else if (c==='day') { W.day = a; W.pos.clear(); render(); return; }
   else if (c==='tickall') { const pos = sPOs().map(x=>x.po); const all = pos.every(p=>W.pos.has(p)); pos.forEach(p=>all?W.pos.delete(p):W.pos.add(p)); render(); return; }
   else if (c==='printpos') { const rows = M.incomingPlan.filter(r=>W.pos.has(r.po)); printLabels(rows.map(r=>({l:{item:r.item,desc:r.desc,po:r.po,line:r.line,qty:r.received||r.plan,uom:r.uom,loc:r.loc,supplier:r.supplier}, boxes:1})), 'PO-x'+W.pos.size); render(); return; }
   else if (c==='item') { W.li = +a; W.qty = sPlanLines(W.po)[W.li].ordered; W.step = 2; }
@@ -1537,7 +1544,7 @@ document.addEventListener('change', e => {
   if (id==='loczone') { IM.lzone = e.target.value; IM.lpage = 0; if (IM.locs) $('#locTable').innerHTML = locTable(); }
 });
 $('#mForm').addEventListener('submit', saveForm);
-document.addEventListener('change', e=>{ if (e.target.dataset && e.target.dataset.ap && e.target.dataset.ap.startsWith('item:') && S.mode==='staff') setTimeout(render,0); if (e.target.id==='xlin' && e.target.files[0]) { excelIn(e.target.files[0]); e.target.value=''; } if (e.target.id==='sl8in' && e.target.files[0]) { importSL8(e.target.files[0]); e.target.value=''; } if (e.target.id==='locin' && e.target.files[0]) { importLocs(e.target.files[0]); e.target.value=''; } });
+document.addEventListener('change', e=>{ if (e.target.dataset && e.target.dataset.ap && e.target.dataset.ap.startsWith('item:') && S.mode==='staff') setTimeout(render,0); if (e.target.id==='xlin' && e.target.files[0]) { excelIn(e.target.files[0]); e.target.value=''; } if (e.target.id==='sl8in' && e.target.files[0]) { importSL8(e.target.files[0]); e.target.value=''; } if (e.target.id==='wday' && e.target.value) { W.day = e.target.value; W.pos.clear(); render(); } if (e.target.id==='locin' && e.target.files[0]) { importLocs(e.target.files[0]); e.target.value=''; } });
 $('#pvClose').addEventListener('click', ()=>{ $('#pvModal').hidden = true; });
 $('#pvDl').addEventListener('click', downloadPDF);
 $('#pvSeg').addEventListener('click', e=>{ const b = e.target.closest('[data-pvl]'); if (b) { PR.layout = b.dataset.pvl; renderPreview(); } });
