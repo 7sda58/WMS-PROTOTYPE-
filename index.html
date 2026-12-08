@@ -325,6 +325,9 @@ div.srow{cursor:default}
 .scrim{display:none}
 .modal{position:fixed;inset:0;background:rgba(10,20,40,.4);z-index:70;display:grid;place-items:center;padding:16px}
 .modal[hidden]{display:none}
+.srowx.snew{outline:3px solid #2e9d5b;border-radius:14px}.sown{display:inline-block;background:#1f56b8;color:#fff;font-size:12px;font-family:inherit;padding:1px 8px;border-radius:999px;vertical-align:middle;margin-left:6px}
+.shits{display:flex;flex-direction:column;gap:8px;background:#f2f6fd;border:1.5px solid #c9d8f2;border-radius:14px;padding:12px}.shits>b{font-size:15px}.sclear{border:0;background:none;color:#1f56b8;font-size:14px;cursor:pointer;padding:4px}
+.sdelb{display:flex;flex-direction:column;gap:8px;margin-top:10px}
 .camrow{display:flex;gap:8px;align-items:stretch}.camrow input{flex:1;min-width:0}
 .scam{flex:0 0 auto;width:64px;border:1.5px solid #1f56b8;background:#1f56b8;color:#fff;border-radius:10px;font-size:26px;cursor:pointer}
 #camOv{position:fixed;inset:0;background:rgba(10,20,40,.75);z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px}#camOv[hidden]{display:none}
@@ -1058,7 +1061,8 @@ function poInfo(po){
 function sPOs(){
   const all = [...new Set(M.incomingPlan.map(r=>r.po))].map(poInfo);
   const list = W.rf==='all' ? all : W.rf==='late' ? all.filter(x=>x.open && x.late>0) : all.filter(x=>dKey(x.d)===sDay());
-  return list.sort((a,b)=>(b.open-a.open) || ((a.d||Infinity)-(b.d||Infinity)));
+  const mine = x => (x.po===W.justAdded ? 2 : x.ls.some(r=>r.src==='Staff (manual)') ? 1 : 0);
+  return list.sort((a,b)=>(mine(b)-mine(a)) || (b.open-a.open) || ((a.d||Infinity)-(b.d||Infinity)));
 }
 
 function staffHome(){
@@ -1079,7 +1083,8 @@ function stReceive(){
   if (W.step===0) {
     const PI = sPOs(), pos = PI.map(x=>x.po), LT = W.rf==='late', nOpen = W.rf==='all' ? [...new Set(M.incomingPlan.map(r=>r.po))].map(poInfo).filter(x=>x.open && x.late<=0).length : PI.length;
     return `<div class="swrap">${LT?sTop('ค้างรับ','Overdue POs from earlier days'):sTop('รับของเข้า','Receive goods')}${sSteps(S4,0)}
-      <label class="sscan"><span>สแกนหรือพิมพ์เลข PO</span><span class="camrow"><input id="wpo" class="mono" inputmode="numeric" placeholder="เช่น 26902590"><button type="button" class="scam" data-cam="wpo" aria-label="สแกนด้วยกล้อง">📷</button></span></label>
+      <label class="sscan"><span>สแกนหรือพิมพ์เลข PO (พิมพ์บางส่วน หรือชื่อผู้ขายก็ได้)</span><span class="camrow"><input id="wpo" class="mono" inputmode="numeric" placeholder="เช่น 26902590"><button type="button" class="scam" data-cam="wpo" aria-label="สแกนด้วยกล้อง">📷</button></span></label>
+      ${W.poHits?`<div class="shits"><b>${W.poHits.list.length?`ผลค้นหา "${esc(W.poHits.q)}" (${W.poHits.list.length} PO) แตะเพื่อเปิด`:`ไม่พบ "${esc(W.poHits.q)}" ลองพิมพ์ 4 ตัวท้ายของเลข PO หรือชื่อผู้ขาย`}</b>${W.poHits.list.map(po=>{const x=poInfo(po);return `<button class="srow" data-s="po:${esc(po)}"><div><b class="mono">PO ${esc(po)}</b><span>${esc(x.ls[0].supplier||'')} · ${esc(x.ls[0].desc||'')}${x.d?' · '+esc(fmtD(x.d)):''}</span></div><div class="sr"><b>${x.done}/${x.ls.length}</b><span>รายการ</span></div></button>`;}).join('')}<button class="sclear" data-s="hitsclear">ล้างผลค้นหา</button></div>`:''}
       ${sBtn('go:addpo','+ เพิ่ม PO ที่ไม่มีในแผน','Add a PO that is not in the plan')}
       ${LT?'':`<div class="sseg"><button class="${W.rf!=='all'?'on':''}" data-s="rf:open">ตามวัน</button><button class="${W.rf==='all'?'on':''}" data-s="rf:all">ทั้งหมด</button></div>`}
       ${LT||W.rf==='all'?'':`<label class="sscan"><span>เลือกวันนัดส่ง</span><input type="date" id="wday" value="${sDay()}"></label>
@@ -1087,13 +1092,14 @@ function stReceive(){
       <div class="sbar"><h3 class="sh3">${W.rf==='all'?'PO ทั้งหมดในแผน':LT?'PO ที่เลยวันนัดแล้วยังรับไม่ครบ':`PO นัดส่งวันที่ ${esc(fmtD(new Date(sDay()+'T00:00')))}`}</h3>${pos.length?`<button class="sball" data-s="tickall">${pos.every(po=>W.pos.has(po))?'ยกเลิกทั้งหมด':'เลือกทั้งหมด'}</button>`:''}</div>
       ${pos.length?'':`<p class="sfoot">${LT?'ไม่มี PO ค้างรับ':'ไม่มี PO นัดส่งวันนี้ในแผน (ถ้าเพิ่งเพิ่มแผน ให้กดปุ่ม Sheet มุมบนขวาเพื่อดึงข้อมูลล่าสุด)'}</p>`}
       <p class="shint">ติ๊ก ☐ ด้านซ้ายเพื่อเลือกหลาย PO แล้วพิมพ์ป้ายพร้อมกัน</p>
-      <div class="slist">${PI.map(({po,ls,done:d,d:dt,late,open,noDue})=>{const on=W.pos.has(po);return `<div class="srowx ${on?'on':''}"><button class="stick" data-s="tick:${esc(po)}" aria-label="เลือก PO ${esc(po)}">${on?'✓':''}</button><button class="srow" data-s="po:${esc(po)}"><div><b class="mono">PO ${esc(po)}</b><span>${esc(ls[0].supplier)}${dt?` · ${noDue?'ลงแผน':'นัด'} ${esc(fmtD(dt))}`:''}${open&&late>0?` <b class="slate">ค้าง ${late} วัน</b>`:open&&late===0&&dt?' <b class="stoday">วันนี้</b>':''}</span></div><div class="sr"><b>${d}/${ls.length}</b><span>รายการ</span></div></button></div>`;}).join('')}</div>
+      <div class="slist">${PI.map(({po,ls,done:d,d:dt,late,open,noDue})=>{const on=W.pos.has(po);const own=ls.some(r=>r.src==='Staff (manual)');return `<div class="srowx ${on?'on':''} ${po===W.justAdded?'snew':''}"><button class="stick" data-s="tick:${esc(po)}" aria-label="เลือก PO ${esc(po)}">${on?'✓':''}</button><button class="srow" data-s="po:${esc(po)}"><div><b class="mono">PO ${esc(po)}${own?' <span class="sown">เพิ่มเอง</span>':''}</b><span>${esc(ls[0].supplier)}${dt?` · ${noDue?'ลงแผน':'นัด'} ${esc(fmtD(dt))}`:''}${open&&late>0?` <b class="slate">ค้าง ${late} วัน</b>`:open&&late===0&&dt?' <b class="stoday">วันนี้</b>':''}</span></div><div class="sr"><b>${d}/${ls.length}</b><span>รายการ</span></div></button></div>`;}).join('')}</div>
       ${W.pos.size?`<div class="sprint">${sBtn('printpos',`พิมพ์ป้าย ${W.pos.size} PO (${M.incomingPlan.filter(r=>W.pos.has(r.po)).length} ป้าย)`,'Download labels PDF for the selected POs','pri')}</div>`:''}</div>`;
   }
   const ls = sPlanLines(W.po);
   if (W.step===1) {
     const all = ls.every((r,i)=>W.done[sKey(W.po,i)]);
     return `<div class="swrap">${sTop('PO '+esc(W.po),esc(ls[0]?.supplier||''),'back')}${sSteps(S4,1)}
+      ${W.addedMsg && W.po===W.justAdded ? `<div class="sok">✓ ${esc(W.addedMsg)}</div>` : ''}
       <h3 class="sh3">แตะสินค้าที่จะนับ</h3>
       <div class="slist">${ls.map((r,i)=>{const ok=W.done[sKey(W.po,i)];return `<button class="srow ${ok?'ok':''}" data-s="item:${i}"><div><b>${esc(r.desc)}</b><span>${r.item?`<span class="mono">${esc(r.item)}</span>`:'<span class="stag">Sundry ไม่ต้องจัดเก็บ</span>'}</span></div><div class="sr"><b>${ok?'✓':esc(r.ordered)}</b><span>${ok?'รับแล้ว':esc(r.uom)}</span></div></button>`;}).join('')}</div>
       ${all?`<div class="sok">✓ รับครบทุกรายการใน PO นี้แล้ว</div>${sBtn('home','กลับหน้าหลัก','Back to home','pri')}`:''}
@@ -1226,7 +1232,10 @@ function sAct(cmd){
   else if (c==='apxl') { return openForm('planImport',''); }
   else if (c==='back' && W.flow==='addpo') { W.flow = 'receive'; W.step = 0; }
   else if (c==='back') { if (W.step>0) { W.step--; W.scan = null; } else sReset(); }
-  else if (c==='po') { W.po = a; W.step = 1; }
+  else if (c==='po') { W.po = a; W.step = 1; W.poHits = null; if (a!==W.justAdded) W.addedMsg = ''; }
+  else if (c==='hitsclear') { W.poHits = null; }
+  else if (c==='apopen') { const po = AP.po.trim(); Object.assign(AP, {po:'', vendor:'', lines:[{item:'',desc:'',qty:1,uom:'EA'}], warn:''}); W.flow = 'receive'; W.po = po; W.step = 1; }
+  else if (c==='apforce') { AP.force = true; return apSave(); }
   else if (c==='scex') { return scanDo(a); }
   else if (c==='st') { SC.status = a; render(); return; }
   else if (c==='scsave') { return scanSave(); }
@@ -1698,12 +1707,18 @@ function stAddPO(){
     <label class="sscan"><span>ชื่อผู้ขาย (ถ้ามี)</span><input id="apvendor" value="${esc(AP.vendor)}"></label>
     ${AP.lines.map(apLine).join('')}
     ${sBtn('apadd','+ เพิ่มรายการ','Add another line')}
+    ${AP.warn==='dup'?`<div class="sdel"><b>มี PO ${esc(AP.po.trim())} ในแผนอยู่แล้ว (${sPlanLines(AP.po.trim()).length} รายการ)</b><span>ถ้าจะรับของ ให้เปิด PO เดิม ถ้าของมีรายการเพิ่มจริง ให้กดเพิ่มรายการ</span><div class="sdelb">${sBtn('apopen','เปิด PO เดิม','Open existing PO','pri')}${sBtn('apforce','เพิ่มรายการใน PO นี้','Add these lines')}</div></div>`:''}
+    ${AP.warn==='digits'?`<div class="sdel"><b>เลข PO "${esc(AP.po.trim())}" มี ${AP.po.trim().length} หลัก</b><span>เลข PO ปกติมี 8 หลัก เช่น 26902470 ตรวจอีกครั้งก่อนบันทึก</span><div class="sdelb">${sBtn('apforce','ถูกต้องแล้ว บันทึกเลย','Save anyway')}</div></div>`:''}
     ${sBtn('apsave',`บันทึก PO (${AP.lines.length} รายการ)`,'Save PO to today\'s plan','pri')}
     <div class="sdemo"><span>หรือนำเข้าทั้งไฟล์:</span>${sBtn('apxl','นำเข้าไฟล์ Excel แผนรับเข้า','Import delivery plan file')}</div>
-    <p class="sfoot">PO ที่เพิ่มจะขึ้นในรายการ "รับของเข้า" และหน้า Daily Incoming Plan ทันที (เก็บในเครื่องนี้ชั่วคราว)</p></div>`;
+    <p class="sfoot">บันทึกแล้วระบบจะเปิด PO นี้ให้ทันที และ PO ที่เพิ่มเองจะอยู่บนสุดของรายการรับของ พร้อมป้าย "เพิ่มเอง" ทุกเครื่องเห็นภายใน 15 วินาที</p></div>`;
 }
 function apSave(){
   const po = AP.po.trim(); if (!po) return toast('กรุณาใส่เลข PO');
+  const force = AP.force; AP.force = false;
+  if (!force && M.incomingPlan.some(r=>r.po===po)) { AP.warn = 'dup'; render(); return; }
+  if (!force && !/^\d{8}$/.test(po)) { AP.warn = 'digits'; render(); return; }
+  AP.warn = '';
   const used = new Set(M.incomingPlan.filter(r=>r.po===po).map(r=>+r.line)); let ln = 0;
   const rows = [];
   for (const l of AP.lines) {
@@ -1715,8 +1730,9 @@ function apSave(){
   const res = addPlan(rows, 'Staff (manual)');
   try { localStorage.setItem('dss-addedplan', JSON.stringify(M.incomingPlan.filter(r=>r.src==='Staff (manual)'))); } catch(e) {}
   toast(`เพิ่ม PO ${po} แล้ว ${res.added} รายการ${res.skipped?`, ข้ามที่ซ้ำ ${res.skipped}`:''}`);
-  Object.assign(AP, {po:'', vendor:'', lines:[{item:'',desc:'',qty:1,uom:'EA'}]});
-  W.flow = 'receive'; W.step = 0; render();
+  Object.assign(AP, {po:'', vendor:'', lines:[{item:'',desc:'',qty:1,uom:'EA'}], warn:''});
+  W.justAdded = po; W.addedMsg = `บันทึก PO ${po} แล้ว ${res.added} รายการ นับของและพิมพ์ป้ายต่อได้เลย`; W.rf = 'open';
+  W.flow = 'receive'; W.po = po; W.step = 1; render(); window.scrollTo(0,0);
 }
 
 /* trend chart (SVG at real pixel size) */
@@ -1803,7 +1819,10 @@ document.addEventListener('keydown', e => {
   if (id==='wsc') { if (v) scanDo(v); e.target.value = ''; return; }
   if (id==='wscnote' || id==='wscloc') return scanSave();
   if (id==='wscqty') { const n = document.getElementById('wscnote'); if (n) n.focus(); else scanSave(); return; }
-  if (id==='wpo') { if (M.incomingPlan.some(r=>r.po===v)) sAct('po:'+v); else toast('ไม่พบ PO นี้ในแผนรับเข้า'); }
+  if (id==='wpo') { if (!v) { W.poHits = null; render(); return; } if (M.incomingPlan.some(r=>r.po===v)) { W.poHits = null; sAct('po:'+v); return; }
+    const q = v.toLowerCase(), hits = [...new Set(M.incomingPlan.filter(r=>r.po.includes(v) || String(r.supplier||'').toLowerCase().includes(q) || String(r.item||'').toLowerCase().includes(q) || String(r.desc||'').toLowerCase().includes(q)).map(r=>r.po))];
+    if (hits.length===1) { W.poHits = null; sAct('po:'+hits[0]); return; }
+    W.poHits = {q:v, list:hits.slice(0,15)}; render(); return; }
   if (id==='wscan') { if (v) putFromLabel(v); e.target.value = ''; return; }
   if (id==='wploc') { const n = document.getElementById('wpnote'); W.ploc = v; render(); setTimeout(()=>{ const n2 = document.getElementById('wpnote'); if (n2) n2.focus(); }, 30); return; }
   if (id==='wpnote') { W.pnote = v; return putDone(); }
@@ -1821,7 +1840,7 @@ document.addEventListener('input', e => {
   if (id==='imq') { IM.q = e.target.value; IM.page = 0; if (IM.rows) $('#imTable').innerHTML = imTable(); }
   if (id==='locq') { IM.lq = e.target.value; IM.lpage = 0; if (IM.locs) $('#locTable').innerHTML = locTable(); }
   if (id==='boxes') { S.boxes = Math.max(1, Math.min(50, +e.target.value||1)); }
-  if (id==='appo') AP.po = e.target.value;
+  if (id==='appo') { AP.po = e.target.value; AP.warn = ''; }
   if (id==='apvendor') AP.vendor = e.target.value;
   if (e.target.dataset && e.target.dataset.ap) { const [k,i] = e.target.dataset.ap.split(':'); AP.lines[+i][k] = e.target.value; }
   if (id==='wscloc') { SC.loc = e.target.value; }
