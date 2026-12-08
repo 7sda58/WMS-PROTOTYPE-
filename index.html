@@ -1612,20 +1612,58 @@ function stScan(){
     <div class="panel">${scanLogTable(30)}</div>
     <p class="sfoot">ข้อมูลการสแกนเก็บในเครื่องนี้ชั่วคราว ให้กด "ดาวน์โหลด Excel" เพื่อเก็บไว้ทุกครั้ง</p></div>`;
 }
+/* Styled Excel export (xlsx-js-style keeps colors, borders and frozen header). Loaded only when exporting. */
+function loadXS(){ return window.__XS ? Promise.resolve(window.__XS) : new Promise((res,rej)=>{ const keep = window.XLSX; const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js';
+  sc.onload = ()=>{ window.__XS = window.XLSX; if (keep) window.XLSX = keep; res(window.__XS); }; sc.onerror = ()=>rej(new Error('โหลดตัวสร้าง Excel ไม่ได้')); document.head.appendChild(sc); }); }
 async function excelOut(){
   try {
     toast('กำลังสร้างไฟล์ Excel...');
-    const X = await loadXLSX();
-    const log = [['Time','Scanned code','Type','PO','Line','Box','Item','Description','Qty','U/M','Planned location','Actual location','On Hand (SL8)','Status','Status (TH)','Note'], ...SL.map(r=>[r.time,r.code,r.type,r.po,r.line,r.box,r.item,r.desc,r.qty,r.uom,r.planLoc,r.loc,r.onhand,stName(r.status),stTh(r.status),r.note])];
-    const plan = [['Line','PO','Item','Item Description','Ordered','U/M','Vendor','Name','Due Date','Promise Date','Remark','Location','On Hand (SL8)','Scan status','Received qty','Last scan','Note'], ...M.incomingPlan.map(r=>{ const m = r.item?master(r.item):null, s = lastStatus(r.po, r.line); return [r.line,r.po,r.item,r.desc,r.ordered,r.uom,r.vendor,r.supplier,r.due,r.promise,r.remark,r.item?(m?m[5]:r.loc):'Pickup area',m?m[3]:'',s?stName(s.status):'Not scanned',s?s.qty:'',s?s.time:'',s?s.note:'']; })];
+    const X = await loadXS();
+    const NAVY='1F3A5F', F={g:'D9F2E3',a:'FFF1CC',r:'FBDADA',n:'EEF1F5',b:'DCE8FB'}, FC={g:'14632F',a:'8A5A00',r:'A11D1D',n:'4B5565',b:'1F4E9C'};
+    const bd = {top:{style:'thin',color:{rgb:'D5DAE1'}},bottom:{style:'thin',color:{rgb:'D5DAE1'}},left:{style:'thin',color:{rgb:'D5DAE1'}},right:{style:'thin',color:{rgb:'D5DAE1'}}};
+    const base = {font:{name:'Tahoma',sz:10},border:bd,alignment:{vertical:'center'}};
+    const H = {font:{name:'Tahoma',sz:10,bold:true,color:{rgb:'FFFFFF'}},fill:{fgColor:{rgb:NAVY}},border:bd,alignment:{vertical:'center',horizontal:'center',wrapText:true}};
+    const tone = (t,bold) => ({...base,fill:{fgColor:{rgb:F[t]}},font:{name:'Tahoma',sz:10,bold:!!bold,color:{rgb:FC[t]}}});
+    const t0 = new Date(); t0.setHours(0,0,0,0);
+    const sheet = (title, sub, head, rows, widths, styleRow) => {
+      const aoa = [[title],[sub],[],head,...rows.map(r=>r.v)], ws = X.utils.aoa_to_sheet(aoa);
+      ws['A1'].s = {font:{name:'Tahoma',sz:15,bold:true,color:{rgb:NAVY}}}; ws['A2'].s = {font:{name:'Tahoma',sz:10,color:{rgb:'6B7587'}}};
+      head.forEach((_,c)=>{ ws[X.utils.encode_cell({r:3,c})].s = H; });
+      rows.forEach((r,ri)=>head.forEach((_,c)=>{ const a = X.utils.encode_cell({r:ri+4,c}); if (!ws[a]) ws[a] = {t:'s',v:''}; ws[a].s = styleRow(r,c) || (ri%2?{...base,fill:{fgColor:{rgb:'F7F9FC'}}}:base); }));
+      ws['!cols'] = widths.map(w=>({wch:w})); ws['!rows'] = [{hpt:24},{hpt:16},{hpt:6},{hpt:30}];
+      ws['!autofilter'] = {ref: X.utils.encode_range({s:{r:3,c:0},e:{r:3+Math.max(rows.length,1),c:head.length-1}})};
+      ws['!freeze'] = {xSplit:0, ySplit:4}; ws['!views'] = [{state:'frozen', ySplit:4, topLeftCell:'A5'}];
+      return ws;
+    };
+    /* Plan + status */
+    const lines = M.incomingPlan.map(r=>{ const pi = poInfo(r.po), s = lastStatus(r.po, r.line), m = r.item?master(r.item):null;
+      const d = parseD(r.promise)||parseD(r.due)||parseD(r.addedAt), late = !s && d && d < t0;
+      const st = s ? stTh(s.status) : late ? 'ค้างรับ' : 'ยังไม่รับ', t = s ? ({g:'g',a:'a',n:'n'}[stTone(s.status)]||'n') : late ? 'r' : 'n';
+      const short = s && /^รับ(ไม่ครบ|เกิน)/.test(s.note||'');
+      return {d, t, short, v:[d?fmtD(d):'', r.po, +r.line||r.line, r.item||'Sundry', r.desc, +r.ordered||r.ordered||'', s&&s.qty!==''&&s.qty!=null ? +s.qty : '', r.uom, r.supplier, r.item?(m?m[5]:r.loc)||'ไม่มี Location':'Pickup area', m?m[3]:'', st, s?s.time:'', s?s.note:''] }; })
+      .sort((a,b)=>(a.d||0)-(b.d||0) || String(a.v[1]).localeCompare(String(b.v[1])) || a.v[2]-b.v[2]);
+    const ws1 = sheet('แผนรับเข้า + สถานะ', `Digital Stock · ข้อมูล ณ ${TODAY} ${String(new Date().getHours()).padStart(2,'0')}:${String(new Date().getMinutes()).padStart(2,'0')} · ${lines.length} รายการ`,
+      ['วันนัด','PO','Line','Item','รายละเอียด','สั่ง','รับจริง','หน่วย','ผู้ขาย','Location','On Hand','สถานะ','สแกนล่าสุด','หมายเหตุ'], lines, [12,11,6,18,40,8,8,6,30,14,9,15,16,34],
+      (r,c)=> c===11 ? tone(r.t,true) : (c===6||c===13) && r.short ? tone('r',c===6) : c===0 && r.t==='r' ? tone('r') : null);
+    /* Scan log */
+    const logs = SL.slice().reverse().map(r=>({t:{g:'g',a:'a',n:'n'}[stTone(r.status)]||'n', short:/^รับ(ไม่ครบ|เกิน)/.test(r.note||''), moved: r.status==='stored' && r.planLoc && r.loc && String(r.loc).toUpperCase()!==String(r.planLoc).toUpperCase(),
+      v:[r.time, r.code, r.po, r.line, r.item, r.desc, r.qty, r.uom, r.planLoc, r.loc, r.onhand, stTh(r.status), r.note]}));
+    const ws2 = sheet('ประวัติการสแกน', `${logs.length} รายการ · ล่าสุดอยู่บน`, ['เวลา','ป้าย','PO','Line','Item','รายละเอียด','จำนวน','หน่วย','Location ระบบ','Location จริง','On Hand','สถานะ','หมายเหตุ'], logs, [16,24,11,6,16,36,8,6,13,13,9,15,34],
+      (r,c)=> c===11 ? tone(r.t,true) : c===9 && r.moved ? tone('a',true) : (c===12||c===6) && r.short ? tone('r') : null);
+    /* Summary */
+    const all = [...new Set(M.incomingPlan.map(r=>r.po))].map(poInfo), today = dKey(new Date()), tdy = all.filter(x=>dKey(x.d)===today);
+    const sum = [['ภาพรวม', ''], ['PO นัดส่งวันนี้', tdy.length], ['รายการรับแล้ววันนี้', `${tdy.reduce((a,x)=>a+x.done,0)} / ${tdy.reduce((a,x)=>a+x.ls.length,0)}`], ['PO ค้างรับ (เลยวันนัด)', all.filter(x=>x.open&&x.late>0).length],
+      ['กล่องรอจัดเก็บ', M.waitingPutaway.length], ['รับไม่ครบ / ไม่ตรงแผน', SL.filter(r=>/^รับ(ไม่ครบ|เกิน)/.test(r.note||'')).length], ['รายการในแผนทั้งหมด', M.incomingPlan.length]];
+    const ws0 = X.utils.aoa_to_sheet([['Digital Stock · สรุป'],[`ข้อมูล ณ ${TODAY}`],[],...sum.slice(1)]);
+    ws0['A1'].s = {font:{name:'Tahoma',sz:16,bold:true,color:{rgb:NAVY}}}; ws0['A2'].s = {font:{name:'Tahoma',sz:10,color:{rgb:'6B7587'}}};
+    sum.slice(1).forEach((r,i)=>{ const t = i===2 && r[1] ? 'r' : i===3 && r[1] ? 'a' : i===4 && r[1] ? 'r' : 'b';
+      ws0[X.utils.encode_cell({r:i+3,c:0})].s = {...base,font:{name:'Tahoma',sz:11,bold:true}}; ws0[X.utils.encode_cell({r:i+3,c:1})].s = {...tone(t,true),font:{name:'Tahoma',sz:13,bold:true,color:{rgb:FC[t]}},alignment:{horizontal:'center',vertical:'center'}}; });
+    ws0['!cols'] = [{wch:28},{wch:16}]; ws0['!rows'] = [{hpt:26},{hpt:16},{hpt:6},...sum.slice(1).map(()=>({hpt:24}))];
     const wb = X.utils.book_new();
-    const ws1 = X.utils.aoa_to_sheet(plan); ws1['!cols'] = [6,11,16,40,8,6,8,30,12,12,14,12,12,20,10,16,30].map(w=>({wch:w}));
-    const ws2 = X.utils.aoa_to_sheet(log); ws2['!cols'] = [17,24,9,11,5,5,16,40,6,6,12,12,12,20,14,24].map(w=>({wch:w}));
-    X.utils.book_append_sheet(wb, ws1, 'แผนรับเข้า + สถานะ'); X.utils.book_append_sheet(wb, ws2, 'Scan log');
+    X.utils.book_append_sheet(wb, ws0, 'สรุป'); X.utils.book_append_sheet(wb, ws1, 'แผนรับเข้า + สถานะ'); X.utils.book_append_sheet(wb, ws2, 'Scan log');
     const buf = X.write(wb, {bookType:'xlsx', type:'array'});
     const dl = await getDL();
-    if (!dl) return toast('ดาวน์โหลดไม่ได้ในมุมมองนี้ ให้เปิดหน้าใน claude.ai');
-    await dl.save({filename:`DigitalStock-scan-${YMD}.xlsx`, data:new Blob([buf])});
+    await dl.save({filename:`DigitalStock-${YMD}.xlsx`, data:new Blob([buf])});
     toast('บันทึก Excel แล้ว');
   } catch(e) { toast(e && e.code==='declined' ? 'ยกเลิกการดาวน์โหลด' : `สร้าง Excel ไม่สำเร็จ: ${e.message||e.code||e}`); }
 }
@@ -1634,6 +1672,7 @@ async function excelIn(file){
     const X = await loadXLSX(), wb = X.read(await file.arrayBuffer());
     const ws = wb.Sheets['Scan log']; if (!ws) return toast('ไฟล์นี้ไม่มีชีต "Scan log"');
     const a = X.utils.sheet_to_json(ws, {header:1, defval:''}), H = a[0].map(normH), g = (r,k) => r[H.indexOf(k)] ?? '';
+    if (!H.includes('scanned code')) return toast(SY.on ? 'ข้อมูลสแกนเก็บใน Google Sheet อยู่แล้ว ไม่ต้องเปิดไฟล์' : 'ไฟล์นี้ไม่ใช่ไฟล์ประวัติการสแกนแบบเดิม');
     const rev = {'stored':'stored','waiting for put-away':'waiting','other':'other','waiting for pickup':'waitpick','picked up':'picked'};
     const keyOf = r => `${r.time}|${r.code}|${r.status}`, have = new Set(SL.map(keyOf)); let n = 0;
     a.slice(1).filter(r=>r.some(c=>c!=='')).forEach(r=>{ const o = {time:String(g(r,'time')), code:String(g(r,'scanned code')), type:String(g(r,'type')), po:String(g(r,'po')), line:g(r,'line'), box:g(r,'box'), item:String(g(r,'item')), desc:String(g(r,'description')), qty:g(r,'qty'), uom:String(g(r,'u/m')), planLoc:String(g(r,'planned location')), loc:String(g(r,'actual location')), onhand:g(r,'on hand (sl8)'), status:rev[normH(g(r,'status'))]||'other', note:String(g(r,'note'))}; if (!have.has(keyOf(o))) { SL.push(o); have.add(keyOf(o)); n++; } });
