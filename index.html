@@ -1298,18 +1298,41 @@ function camUI(){
   return o;
 }
 const camMsg = t => { const m = document.getElementById('camMsg'); if (m) m.textContent = t; };
+async function camGet(){
+  const tries = [{video:{facingMode:{ideal:'environment'}}, audio:false}, {video:true, audio:false}];
+  let err;
+  for (let round=0; round<3; round++) for (const c of tries) {
+    try { return await navigator.mediaDevices.getUserMedia(c); }
+    catch(e) { err = e; if (e && (e.name==='NotAllowedError' || e.name==='SecurityError')) throw e; }
+    await new Promise(r=>setTimeout(r, 350 + round*400)); /* camera may still be releasing from the last scan */
+  }
+  throw err;
+}
 async function camOpen(target){
-  CAM.target = target; const o = camUI(); o.hidden = false; camMsg('กำลังเปิดกล้อง...');
+  CAM.target = target; const o = camUI(); o.hidden = false;
+  if (CAM.opening) return; CAM.opening = true; CAM.gen = (CAM.gen||0) + 1; const gen = CAM.gen;
+  camStop(); camMsg('กำลังเปิดกล้อง...');
   loadJsQR().catch(()=>{});
-  if ('BarcodeDetector' in window) { try { CAM.det = new BarcodeDetector({formats:['qr_code']}); } catch(e) { CAM.det = null; } }
+  if (!CAM.det && 'BarcodeDetector' in window) { try { CAM.det = new BarcodeDetector({formats:['qr_code']}); } catch(e) { CAM.det = null; } }
   try {
-    CAM.stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}, width:{ideal:1280}}, audio:false});
-    const v = document.getElementById('camV'); v.srcObject = CAM.stream; await v.play();
-    camMsg('หันกล้องไปที่ QR บนป้าย ระบบจะอ่านให้เอง'); camLoop();
-  } catch(e) { camMsg('เปิดกล้องไม่ได้ (ไม่ได้อนุญาตกล้อง หรืออุปกรณ์ไม่รองรับ) กดปุ่ม "แนบรูป / ถ่ายรูป QR" ด้านล่างแทนได้'); }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw {name:'NotSupported'};
+    const st = await camGet();
+    if (gen!==CAM.gen || o.hidden) { st.getTracks().forEach(t=>t.stop()); return; }
+    CAM.stream = st; const v = document.getElementById('camV'); v.setAttribute('playsinline',''); v.muted = true; v.srcObject = st;
+    try { await v.play(); } catch(e) {}
+    camMsg('หันกล้องไปที่ QR บนป้าย ระบบจะอ่านให้เอง'); camLoop(gen);
+  } catch(e) {
+    const n = e && e.name || '';
+    camMsg(n==='NotAllowedError' ? 'ยังไม่ได้อนุญาตกล้อง ให้กดอนุญาตกล้องในตั้งค่าเบราว์เซอร์ หรือกด "แนบรูป / ถ่ายรูป QR" แทน'
+      : `เปิดกล้องไม่ได้${n?' ('+n+')':''} ลองปิดแล้วกด 📷 ใหม่ หรือเปิดลิงก์ใน Chrome หรือกด "แนบรูป / ถ่ายรูป QR" แทน`);
+  } finally { CAM.opening = false; }
+}
+function camStop(){
+  if (CAM.stream) { CAM.stream.getTracks().forEach(t=>{ try { t.stop(); } catch(e) {} }); CAM.stream = null; }
+  const v = document.getElementById('camV'); if (v) { try { v.pause(); } catch(e) {} v.srcObject = null; }
 }
 function camClose(){
-  if (CAM.stream) { CAM.stream.getTracks().forEach(t=>t.stop()); CAM.stream = null; }
+  CAM.gen = (CAM.gen||0) + 1; camStop();
   const o = document.getElementById('camOv'); if (o) o.hidden = true;
 }
 async function camRead(src, w, h){
@@ -1321,11 +1344,11 @@ async function camRead(src, w, h){
   const d = x.getImageData(0, 0, cw, ch), r = jq(d.data, cw, ch, {inversionAttempts:'attemptBoth'});
   return r ? r.data : '';
 }
-async function camLoop(){
-  if (!CAM.stream) return;
+async function camLoop(gen){
+  if (!CAM.stream || gen!==CAM.gen) return;
   const v = document.getElementById('camV');
-  if (v && v.videoWidth && !CAM.busy) { CAM.busy = true; const t = await camRead(v, v.videoWidth, v.videoHeight); CAM.busy = false; if (t) return camDone(t); }
-  setTimeout(camLoop, 180);
+  if (v && v.videoWidth && !CAM.busy) { CAM.busy = true; const t = await camRead(v, v.videoWidth, v.videoHeight); CAM.busy = false; if (t && gen===CAM.gen) return camDone(t); }
+  setTimeout(()=>camLoop(gen), 180);
 }
 async function camFromFile(f){
   camMsg('กำลังอ่านรูป...');
