@@ -1319,7 +1319,7 @@ async function syncNow(manual){
     SL.splice(0, SL.length, ...remote, ...local); slSave(); SY.scanIds = new Set(remote.map(x=>x.id));
     if (j.locs) { const lk = j.lh || JSON.stringify(j.locs); if (lk !== SY.lk) { SY.lk = lk; SY.lh = j.lh || ''; SY.locs = toLocObjs(j.locs); applyLocs(); changed = true; if (j.lh) locsSave(j.lh, j.locs); } }
     else if (j.lh && !SY.lk) { SY.lk = j.lh; applyLocs(); }
-    if (W.flow==='scan' && SC.pend && IM.rows && (!SC.res || SC.res.err)) { const pc = SC.pend; SC.pend = ''; const r2 = decode(pc); if (r2 && !r2.err) { SC.res = r2; SC.status = ''; SC.note = ''; SC.loc = r2.loc||''; changed = true; } } else if (SC.res && !SC.res.err) SC.pend = '';
+    if (W.flow==='scan' && SC.pend && IM.rows && (!SC.res || SC.res.err)) { const pc = SC.pend; SC.pend = ''; const r2 = decode(pc); if (r2 && !r2.err) { SC.res = r2; SC.status = nextStatus(r2); SC.note = ''; SC.loc = r2.loc||''; changed = true; } } else if (SC.res && !SC.res.err) SC.pend = '';
     const d = new Date(); SY.last = `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; SY.ok = true; if (!PEND.length) SY.err = '';
     const typing = document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && document.activeElement.id !== 'wsc';
     if ((changed || manual) && !typing && !document.querySelector('.modal:not([hidden])')) render();
@@ -1432,10 +1432,16 @@ function decode(raw){
   if (mm) return {type:'Item', code:v, po:'', line:'', box:'', item:mm[0], desc:mm[1], qty:'', uom:mm[2], loc:mm[5], onhand:mm[3], ordered:mm[4], sundry:false};
   return {err: IM.rows ? `ไม่พบ "${v}" ในแผนรับเข้า หรือ Item Master` : 'กำลังโหลด Item Master กรุณาลองใหม่อีกครั้ง'};
 }
-function scanDo(v){ const r = decode(v); SC.res = r; SC.status = ''; SC.note = ''; SC.loc = r && !r.err ? (r.loc||'') : ''; render(); }
+const lastOfCode = code => { const c = String(code||'').toUpperCase(); for (let i=SL.length-1;i>=0;i--) if (String(SL[i].code||'').toUpperCase()===c) return SL[i]; return null; };
+/* Suggest the next status: 1st scan -> รอจัดเก็บ (Sundry: รอผู้ใช้มารับ), 2nd scan of a waiting label -> จัดเก็บแล้ว (Sundry: ผู้ใช้รับแล้ว). Staff can still change it. */
+function nextStatus(r){ if (!r || r.err || r.type!=='Package') return ''; const p = lastOfCode(r.code); const s = p ? p.status : '';
+  if (r.sundry) return s==='waitpick' ? 'picked' : s ? '' : 'waitpick';
+  return s==='waiting' ? 'stored' : s ? '' : 'waiting'; }
+function scanDo(v){ const r = decode(v); SC.res = r; SC.status = nextStatus(r); SC.note = ''; SC.loc = r && !r.err ? (r.loc||'') : ''; render(); }
 function scanSave(){
   const r = SC.res; if (!r || r.err) return;
   if (!SC.status) return toast('เลือกสถานะก่อนบันทึก');
+  if (SC.status==='stored' && r.loc && SC.loc.trim() && SC.loc.trim().toUpperCase()!==String(r.loc).toUpperCase() && !SC.note.trim()) return toast('ตำแหน่งไม่ตรงกับระบบ กรุณาใส่หมายเหตุ');
   if (SC.status==='other' && !SC.note.trim()) return toast('กรุณาใส่หมายเหตุสำหรับ "อื่นๆ"');
   const d = new Date(), t = `${TODAY} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
   const row = {id:newId(), time:t, code:r.code, type:r.type, po:r.po, line:r.line, box:r.box, item:r.item, desc:r.desc, qty:r.qty, uom:r.uom, planLoc:r.loc||'', loc:SC.loc.trim().toUpperCase(), onhand:r.onhand??'', status:SC.status, note:SC.note.trim()}; SL.push(row);
@@ -1457,7 +1463,7 @@ function stScan(){
     <div class="slist">${r.lines.map(l=>`<button class="srow" style="width:100%;text-align:left;cursor:pointer" data-s="scex:${pkgId(l,1)}"><div><b>${esc(l.desc)}</b><span class="mono">Line ${esc(l.line)} · ${l.item?esc(l.item):'Sundry ไม่มีรหัส'} · ${esc(l.received||l.plan)} ${esc(l.uom||'')}</span></div>${(()=>{ const p = lastStatus(l.po, l.line); return p?`<div class="sr"><span class="chip c-${stTone(p.status)}">${esc(stTh(p.status))}</span></div>`:''; })()}</button>`).join('')}</div>`;
   }
   else if (r) {
-    const opts = r.sundry ? ST_SUN : ST_ITEM, prev = r.po ? lastStatus(r.po, r.line) : null;
+    const opts = r.sundry ? ST_SUN : ST_ITEM, prev = r.type==='Package' ? lastOfCode(r.code) : (r.po ? lastStatus(r.po, r.line) : null);
     res = `<div class="scard" style="text-align:left;align-items:stretch">
       <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><span class="stag">${r.type==='Package'?'ป้ายกล่อง':r.type==='PO'?'เลข PO':'รหัสสินค้า'}${r.sundry?' · Sundry':''}</span>${prev?`<span>สถานะล่าสุด: <b class="chip c-${stTone(prev.status)}">${esc(stTh(prev.status))}</b> (${esc(prev.time)})</span>`:''}</div>
       <b class="big">${esc(r.desc)}</b>
