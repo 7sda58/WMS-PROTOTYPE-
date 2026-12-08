@@ -56,7 +56,11 @@ function doGet(e) {
     const v = n > 0 ? sh.getRange(2, 1, n, 5).getValues() : [];
     return out_(Object.assign({ ok: true, items: v }, meta_()));
   }
-  return out_(Object.assign({ ok: true, plan: rows_('Plan'), scans: rows_('ScanLog'), locs: rows_('Locations'), at: new Date().toISOString() }, meta_()));
+  // Locations are big (13k+ rows): send them as [item, location] pairs, and only when they changed (lh = hash the page already has)
+  const locs = rows_('Locations').filter(r => r.item && r.location).map(r => [String(r.item).trim(), String(r.location).trim()]);
+  const lh = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify(locs), Utilities.Charset.UTF_8));
+  const same = e && e.parameter && e.parameter.lh === lh;
+  return out_(Object.assign({ ok: true, plan: rows_('Plan'), scans: rows_('ScanLog'), locs: same ? null : locs, lh: lh, at: new Date().toISOString() }, meta_()));
 }
 
 function doPost(e) {
@@ -105,6 +109,23 @@ function doPost(e) {
       if (rows.length) sh.getRange(2, 1, rows.length, h.length).setNumberFormat('@')
         .setValues(rows.map(r => [String(r[0]), String(r[1] || ''), String(b.file || ''), now]));
       return out_({ ok: true, count: rows.length });
+    }
+    if (b.action === 'delPlan') {
+      // Remove whole POs from Plan. Removed rows are copied to the "Deleted" tab so they can be restored by hand.
+      const pos = new Set((b.rows || []).map(r => String(r.po).trim()).filter(Boolean));
+      const ss = SpreadsheetApp.getActive(), sh = ss.getSheetByName('Plan');
+      const last = sh.getLastRow(), h = TABS.Plan;
+      if (!pos.size || last < 2) return out_({ ok: true, deleted: 0 });
+      const v = sh.getRange(2, 1, last - 1, h.length).getDisplayValues();
+      const gone = v.filter(r => pos.has(String(r[0]).trim())), keep = v.filter(r => !pos.has(String(r[0]).trim()));
+      if (gone.length) {
+        let dl = ss.getSheetByName('Deleted');
+        if (!dl) { dl = ss.insertSheet('Deleted'); dl.getRange(1, 1, 1, h.length + 1).setValues([h.concat('deletedAt')]).setFontWeight('bold').setBackground('#fdecea'); dl.setFrozenRows(1); }
+        dl.getRange(dl.getLastRow() + 1, 1, gone.length, h.length + 1).setNumberFormat('@').setValues(gone.map(r => r.concat(now)));
+        sh.getRange(2, 1, last - 1, h.length).clearContent();
+        if (keep.length) sh.getRange(2, 1, keep.length, h.length).setNumberFormat('@').setValues(keep);
+      }
+      return out_({ ok: true, deleted: gone.length });
     }
     return out_({ ok: false, error: 'unknown action' });
   } catch (err) {
