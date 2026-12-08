@@ -1309,26 +1309,27 @@ function syncPill(){
 const keyGet = () => { try { return localStorage.getItem('dss-key') || ''; } catch(e) { return ''; } };
 const keySet = v => { try { v ? localStorage.setItem('dss-key', v) : localStorage.removeItem('dss-key'); } catch(e) {} };
 const sheetQ = qs => SHEET_URL + (SHEET_URL.includes('?')?'&':'?') + qs + '&k=' + encodeURIComponent(keyGet()) + '&t=' + Date.now();
-function authFail(j){ if (j && j.error === 'auth') { keySet(''); gateShow('รหัสผ่านไม่ถูกต้อง หรือมีการเปลี่ยนรหัส'); throw new Error('ต้องใส่รหัสผ่าน'); } }
+function authFail(j){ if (j && j.error === 'auth') { keySet(''); gateShow('กรุณาเข้าสู่ระบบใหม่ (รหัสผ่านถูกเปลี่ยน)'); throw new Error('ต้องใส่รหัสผ่าน'); } }
 function gateShow(msg){
   let g = document.getElementById('gate');
   if (!g) {
     g = document.createElement('div'); g.id = 'gate';
-    g.innerHTML = `<form class="gbox" autocomplete="off"><div class="gt">Digital Stock System</div><div class="gs">ใส่รหัสผ่านเพื่อเข้าใช้งาน</div>
+    g.innerHTML = `<form class="gbox" autocomplete="off"><div class="gt">Digital Stock System</div><div class="gs">ใส่ชื่อผู้ใช้และรหัสผ่านเพื่อเข้าใช้งาน</div>
+      <input id="gus" type="text" placeholder="ชื่อผู้ใช้" autocomplete="username" autocapitalize="characters">
       <input id="gpw" type="password" placeholder="รหัสผ่าน" autocomplete="current-password"><div id="gmsg" class="gm"></div><button type="submit">เข้าใช้งาน</button></form>`;
     document.body.appendChild(g);
     g.querySelector('form').addEventListener('submit', async ev=>{
-      ev.preventDefault(); const pw = g.querySelector('#gpw').value.trim(), m = g.querySelector('#gmsg'), b = g.querySelector('button');
-      if (!pw) { m.textContent = 'กรุณาใส่รหัสผ่าน'; return; }
+      ev.preventDefault(); const us = g.querySelector('#gus').value.trim().toUpperCase(), pw0 = g.querySelector('#gpw').value.trim(), pw = us && pw0 ? us + ':' + pw0 : '', m = g.querySelector('#gmsg'), b = g.querySelector('button');
+      if (!pw) { m.textContent = 'กรุณาใส่ชื่อผู้ใช้และรหัสผ่าน'; return; }
       b.disabled = true; m.textContent = 'กำลังตรวจสอบ...';
       try { keySet(pw); const r = await fetch(sheetQ('ping=1')); const j = await r.json();
-        if (j.error === 'auth') { keySet(''); m.textContent = 'รหัสผ่านไม่ถูกต้อง'; }
+        if (j.error === 'auth') { keySet(''); m.textContent = 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง'; }
         else { g.hidden = true; document.body.classList.remove('locked'); syncNow(true); } }
       catch(e) { keySet(''); m.textContent = 'เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง'; }
       finally { b.disabled = false; }
     });
   }
-  g.hidden = false; document.body.classList.add('locked'); g.querySelector('#gmsg').textContent = msg || ''; setTimeout(()=>g.querySelector('#gpw').focus(), 50);
+  g.hidden = false; document.body.classList.add('locked'); g.querySelector('#gmsg').textContent = msg || ''; setTimeout(()=>g.querySelector('#gus').focus(), 50);
 }
 async function sheetPost(body){
   const r = await fetch(SHEET_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({...body, k: keyGet()})});

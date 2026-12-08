@@ -49,10 +49,13 @@ function meta_() {
   return { itemsAt: p.getProperty('itemsAt') || '', itemsFile: p.getProperty('itemsFile') || '', itemsCount: +(p.getProperty('itemsCount') || 0) };
 }
 
-// Password: set it in Project Settings > Script properties, name PASS. While PASS is empty the web app stays open.
+// Login: set Project Settings > Script properties USER and PASS (never in this file: the repo is public).
+// The page sends k = USER:PASS. While PASS is empty the web app stays open.
 function auth_(k) {
-  const pass = PropertiesService.getScriptProperties().getProperty('PASS') || '';
-  return !pass || String(k || '') === pass;
+  const p = PropertiesService.getScriptProperties();
+  const pass = p.getProperty('PASS') || '', user = (p.getProperty('USER') || '').trim().toUpperCase();
+  if (!pass) return true;
+  return String(k || '') === user + ':' + pass;
 }
 
 function doGet(e) {
