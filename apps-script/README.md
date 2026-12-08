@@ -23,3 +23,6 @@
 ## อัปเดตข้อมูลรายวัน
 - **Item / On Hand / Ordered:** หน้า Supervisor > Data Management > Item Master > **Import SL8 file (daily)** เลือกไฟล์ Item Detail (.xls) จาก SL8
 - **แผนรับเข้า:** Receiving > Add Delivery Plan > Import (หรือ Staff > รับของเข้า > + เพิ่ม PO > นำเข้าไฟล์ Excel) แถวที่ซ้ำจะถูกข้าม
+- **Location จริง:** Supervisor > Data Management > Location Master > **Import Excel** เลือกไฟล์ที่มีคอลัมน์ `Item` และ `Loc` (เช่น ชีต Master data ใน Data.xlsx)
+  รายการที่เป็น #N/A = ยังไม่มี Location (หน้าเว็บขึ้น "ไม่มี Location ติดต่อหัวหน้า") ทำเพิ่มแล้ว Import ไฟล์ใหม่ทับได้เรื่อยๆ
+  (ต้องอัปเดต Code.gs เป็นเวอร์ชันนี้ก่อน ตามหัวข้อ "อัปเดตโค้ด")

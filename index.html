@@ -479,7 +479,7 @@ function drawLabel(l, box, nbox){
   rows.forEach(([k,v])=>{ x.font = F(28,500); x.fillStyle = '#444'; x.fillText(k, 40, y+4); x.fillStyle = '#000'; x.font = F(k==='Package ID'?30:34,700,k==='Package ID'); x.fillText(wrapText(x, v, tw-200, 1)[0]||'', 240, y); y += 46; });
   x.font = F(24,500,true); x.textAlign = 'center'; x.fillText(qrCode(l, box), qx+qs/2, qy+qs+6); x.textAlign = 'left';
   x.fillRect(40, H-180, W-80, 4);
-  x.font = F(28,500); x.fillText(l.item ? 'Planned location (assumed)' : 'Not stored. Requester picks up.', 40, H-158);
+  x.font = F(28,500); x.fillText(l.item ? 'Location' : 'Not stored. Requester picks up.', 40, H-158);
   x.font = F(34,700); x.fillText(`Box ${box} of ${nbox}`, 40, H-110);
   x.font = F(96,700,true); x.textAlign = 'right'; x.fillText(l.item ? (l.loc || '-') : 'PICKUP', W-40, H-160); x.textAlign = 'left';
   return c;
@@ -537,7 +537,7 @@ const labelStd = l => `<div class="label"><div class="hd"><span>HEIL TRAILER ASI
   <div><div class="it">${l.item?esc(l.item):'NO ITEM CODE'}</div><div class="ds">${esc(l.desc)}</div>
   <div class="f"><span>Package ID</span><b class="mono" style="font-size:11px">${pkgId(l)}</b><span>PO No.</span><b>${esc(l.po)}</b><span>Quantity</span><b>${esc(l.qty)} ${esc(l.uom)}</b><span>Received</span><b>${TODAY}</b></div></div>
   <div class="qr">${qr(qrData(l))}</div>
-  <div class="loc"><span>Planned loc. (assumed)<br>Box 1 of 1</span><b>${esc(l.loc)}</b></div></div>`;
+  <div class="loc"><span>Location<br>Box 1 of 1</span><b>${esc(l.loc)}</b></div></div>`;
 
 /* ================= PAGES ================= */
 const P = {};
@@ -588,7 +588,7 @@ P.receiving = () => {
       {h:`<input type="checkbox" class="cb" data-pickall="1" aria-label="Select all" ${rows.length&&rows.every(r=>S.sel.has(pl.indexOf(r)))?'checked':''}>`,f:r=>`<input type="checkbox" class="cb" data-pick="${pl.indexOf(r)}" ${S.sel.has(pl.indexOf(r))?'checked':''}>`},
       {h:'Line',k:'line',c:'num'},{h:'PO',f:r=>`<span class="mono">${esc(r.po)}</span>`},{h:'Item',f:itemCell},{h:'Item Description',k:'desc'},
       {h:'Ordered',k:'ordered',c:'num'},{h:'U/M',k:'uom'},{h:'Vendor',k:'vendor',c:'num'},{h:'Name',k:'supplier'},{h:'Due Date',k:'due',c:'nw'},{h:'Promise Date',k:'promise',c:'nw'},{h:'Remark',f:r=>r.remark?esc(r.remark):'<span class="d">-</span>'},
-      {h:'Actual Received',c:'num',f:r=>r.received?`${r.received} ${esc(r.ruom||r.uom)}`:'<span class="d">-</span>'},{h:'Scan status',f:r=>{const s=lastStatus(r.po,r.line);return s?`<span class="chip c-${stTone(s.status)}">${esc(stName(s.status))}</span>`:'<span class="d">Not scanned</span>';}},{h:'Planned Loc. (assumed)',f:r=>r.loc?`<span class="mono">${esc(r.loc)}</span>`:(r.item?'<span class="d">-</span>':'Pickup area')},{h:'Status',f:r=>chip(r.st)},
+      {h:'Actual Received',c:'num',f:r=>r.received?`${r.received} ${esc(r.ruom||r.uom)}`:'<span class="d">-</span>'},{h:'Scan status',f:r=>{const s=lastStatus(r.po,r.line);return s?`<span class="chip c-${stTone(s.status)}">${esc(stName(s.status))}</span>`:'<span class="d">Not scanned</span>';}},{h:'Location',f:r=>r.loc?`<span class="mono">${esc(r.loc)}</span>`:(r.item?'<span class="d">-</span>':'Pickup area')},{h:'Status',f:r=>chip(r.st)},
       {h:'',f:r=>`${r.flag?`<span class="chip c-b">${esc(r.flag)}</span> `:''}<button class="btn sm" data-po="${esc(r.po)}">Open PO</button>`}], rows),
       {flush:true, sub:`${rows.length} lines. Source: ${[...new Set(pl.map(r=>r.src))].join(', ')}`, r:`<button class="btn pri sm" data-add="planImport">${SV.up}Add Delivery Plan (Excel)</button><button class="btn sm" data-add="plan">+ Add line</button>`,
        tb: tb(`<select class="inp" id="plandate"><option value="All">All promise dates</option>${dates.map(d=>`<option ${d===S.planDate?'selected':''}>${esc(d)}</option>`).join('')}</select>${search('Search PO or item')}${sel(['All vendors',...new Set(pl.map(r=>r.supplier))])}${sel(['All status','Pending','Received','Short'])}<span class="sp"></span><button class="btn sm" data-print="daily">${SV.print}Print Daily Plan (${rows.length})</button><button class="btn sm" data-print="bypo">Print by PO</button><button class="btn sm" data-print="selected">Print Selected Items (${S.sel.size})</button><button class="btn sm" data-print="reprint">Reprint Label</button>`)}) +
@@ -710,7 +710,7 @@ function isRes(){
   if (!IM.rows) return imLoading();
   const q = S.isq.trim().toLowerCase(); if (q.length<2) return '<div class="foot">Type at least 2 characters.</div>';
   const L = IM.rows.filter(r=>r[0].toLowerCase().includes(q)||r[1].toLowerCase().includes(q));
-  return table([{h:'Item Number',f:r=>`<span class="mono">${esc(r[0])}</span>`},{h:'Description',f:r=>esc(r[1])},{h:'Unit',f:r=>esc(r[2])},{h:'Storage Location (assumed)',f:r=>`<span class="mono">${esc(r[5])}</span>`},{h:'SL8 On Hand',c:'num',f:r=>nf(r[3])},{h:'Ordered',c:'num',f:r=>nf(r[4])}], L.slice(0,25)) + `<div class="foot">${L.length>25?`Showing 25 of ${nf(L.length)} matches`:`${L.length} match${L.length===1?'':'es'}`}</div>`;
+  return table([{h:'Item Number',f:r=>`<span class="mono">${esc(r[0])}</span>`},{h:'Description',f:r=>esc(r[1])},{h:'Unit',f:r=>esc(r[2])},{h:'Storage Location',f:r=>`<span class="mono">${esc(r[5])}</span>`},{h:'SL8 On Hand',c:'num',f:r=>nf(r[3])},{h:'Ordered',c:'num',f:r=>nf(r[4])}], L.slice(0,25)) + `<div class="foot">${L.length>25?`Showing 25 of ${nf(L.length)} matches`:`${L.length} match${L.length===1?'':'es'}`}</div>`;
 }
 
 P.inventory = () => {
@@ -759,7 +759,7 @@ const pager = (n, p, kind) => `<div class="tb" style="border-top:1px solid var(-
 function imTable(){
   const L = imList(); IM.page = Math.min(IM.page, Math.max(0, Math.ceil(L.length/PG)-1));
   const rows = L.slice(IM.page*PG, IM.page*PG+PG);
-  return table([{h:'Item Number',f:r=>`<span class="mono">${esc(r[0])}</span>`},{h:'Item Description',f:r=>esc(r[1])},{h:'Unit',f:r=>esc(r[2])},{h:'SL8 On Hand',c:'num',f:r=>nf(r[3])},{h:'Ordered',c:'num',f:r=>nf(r[4])},{h:'Location (assumed)',f:r=>`<span class="mono">${esc(r[5])}</span>`},{h:'Category',f:r=>r[6]?esc(r[6]):'<span class="d">-</span>'},{h:'',f:r=>`${r[7]?`<span class="chip c-b">${esc(r[7])}</span> `:''}<button class="btn sm" data-edit="item:${esc(r[0])}">Edit</button>`}], rows) + pager(L.length, IM.page, 'im');
+  return table([{h:'Item Number',f:r=>`<span class="mono">${esc(r[0])}</span>`},{h:'Item Description',f:r=>esc(r[1])},{h:'Unit',f:r=>esc(r[2])},{h:'SL8 On Hand',c:'num',f:r=>nf(r[3])},{h:'Ordered',c:'num',f:r=>nf(r[4])},{h:'Location',f:r=>`<span class="mono">${esc(r[5])}</span>`},{h:'Category',f:r=>r[6]?esc(r[6]):'<span class="d">-</span>'},{h:'',f:r=>`${r[7]?`<span class="chip c-b">${esc(r[7])}</span> `:''}<button class="btn sm" data-edit="item:${esc(r[0])}">Edit</button>`}], rows) + pager(L.length, IM.page, 'im');
 }
 function locTable(){
   const L = locList(); IM.lpage = Math.min(IM.lpage, Math.max(0, Math.ceil(L.length/PG)-1));
@@ -778,7 +778,7 @@ function openForm(kind, key){
     f = `<label>Item Number *<input class="inp" id="f_item" value="${esc(r[0])}" ${isNew?'':'readonly'} required></label>
       <label>Item Description *<input class="inp" id="f_desc" value="${esc(r[1])}" required maxlength="80"></label>
       <div class="frow"><label>Unit *<select class="inp" id="f_unit">${units.map(u=>`<option ${u===r[2]?'selected':''}>${u}</option>`).join('')}</select></label>
-      <label>Location (assumed)<input class="inp mono" id="f_loc" value="${esc(r[5])}" placeholder="e.g. A-01-01" list="locopts"></label></div>
+      <label>Location<input class="inp mono" id="f_loc" value="${esc(r[5])}" placeholder="e.g. A-01-01" list="locopts"></label></div>
       <label>Category (optional)<input class="inp" id="f_cat" value="${esc(r[6]||'')}" placeholder="Not in SL8 file yet"></label>
       <div class="frow"><label>SL8 On Hand<input class="inp" value="${esc(r[3])}" readonly></label><label>Ordered<input class="inp" value="${esc(r[4])}" readonly></label></div>
       <p class="foot">On Hand and Ordered come from SL8 and cannot be edited here. SL8 stays the official stock.</p>
@@ -903,7 +903,7 @@ P.data = () => {
     let right = '';
     if (S.ds==='item') {
       right = panel('Item Master', `<div class="kvrow" style="margin-bottom:12px"><div><div class="l">Source</div><div class="v">${esc(IM.meta?IM.meta.file:im.file)}</div></div><div><div class="l">Last updated</div><div class="v">${IM.meta&&IM.meta.at?esc(new Date(IM.meta.at).toLocaleString('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})):'04-Dec-2026'}</div></div><div><div class="l">Total records</div><div class="v">${nf(recs('item'))}</div></div><div><div class="l">In stock (On Hand &gt; 0)</div><div class="v">${nf(IM.rows?IM.rows.filter(r=>r[3]>0).length:im.withStock)}</div></div><div><div class="l">On order</div><div class="v">${nf(IM.rows?IM.rows.filter(r=>r[4]>0).length:im.onOrder)}</div></div></div>
-        <div class="note-bar" style="margin:0"><b>Note</b><span>Import the SL8 Item Detail export (.xls) every day to refresh On Hand / Ordered. Unit Cost is not loaded. Locations come from the Locations tab in Google Sheet; others are assumed.</span></div>`, {r:`<label class="btn pri sm" style="cursor:pointer">${SV.up}Import SL8 file (daily)<input type="file" id="sl8in" accept=".xls,.xlsx,.csv" hidden></label><button class="btn sm" data-add="item">+ Add item</button>`}) +
+        <div class="note-bar" style="margin:0"><b>Note</b><span>Import the SL8 Item Detail export (.xls) every day to refresh On Hand / Ordered. Unit Cost is not loaded. Locations are real (from Data.xlsx, 08-Dec-2026). Blank = no location yet. Updates: Location Master > Import Excel.</span></div>`, {r:`<label class="btn pri sm" style="cursor:pointer">${SV.up}Import SL8 file (daily)<input type="file" id="sl8in" accept=".xls,.xlsx,.csv" hidden></label><button class="btn sm" data-add="item">+ Add item</button>`}) +
       panel('Data validation', `<div class="vsum"><div class="c-g"><div class="l">Rows in file</div><div class="v">${nf(im.rowsInFile)}</div></div><div class="c-a"><div class="l">Duplicate rows removed</div><div class="v">${nf(im.dupExtraRows)}</div></div><div class="c-g"><div class="l">Unique items kept</div><div class="v">${nf(im.unique)}</div></div></div>
         <ul class="issues"><li>${im.dupItems} item numbers appeared twice. The first row was kept and the second ignored (no merging).</li><li>${im.exactDupRows} of them were exact copies. The other ${im.dupItems-im.exactDupRows} had a different On Hand value, which may mean SL8 lists them in more than one warehouse. Please confirm.</li></ul>
         <details style="margin-top:8px"><summary style="cursor:pointer;font-size:12.5px;color:var(--blue)">Show duplicate items (${im.dupItems})</summary>${table([{h:'Item Number',f:r=>`<span class="mono">${esc(r[0])}</span>`},{h:'Description',f:r=>esc(r[2])},{h:'Unit',f:r=>esc(r[3])},{h:'On Hand per row',c:'num',f:r=>r[1].map(nf).join(' / ')},{h:'Kept',c:'num',f:r=>nf(r[1][0])}], window.ITEM_DUPS)}</details>`, {style:'margin-top:14px'}) +
@@ -914,8 +914,8 @@ P.data = () => {
         <div id="imTable">${IM.rows?imTable():imLoading()}</div></section>`;
     } else if (S.ds==='loc') {
       const zones = IM.locs ? [...new Set(IM.locs.map(l=>l.zone))].sort() : [];
-      right = panel('Location Master', `<div class="kvrow" style="margin-bottom:12px"><div><div class="l">Source</div><div class="v">Assumed (made up)</div></div><div><div class="l">Total locations</div><div class="v">${IM.locs?nf(IM.locs.length):'-'}</div></div><div><div class="l">Zones</div><div class="v">${zones.join(', ')||'-'}</div></div><div><div class="l">Format</div><div class="v mono">Zone-Rack-Level</div></div></div>
-        <div class="note-bar" style="margin:0"><b>Note</b><span>These locations were made up so the screens can be tested. They will be replaced by the real location list.</span></div>`, {r:`<button class="btn pri sm" data-add="loc">+ Add location</button>${btn('Import Excel','sm',SV.up)}${btn('Import CSV','sm',SV.up)}`}) +
+      right = panel('Location Master', `<div class="kvrow" style="margin-bottom:12px"><div><div class="l">Source</div><div class="v">Data.xlsx (real) + Sheet</div></div><div><div class="l">Total locations</div><div class="v">${IM.locs?nf(IM.locs.length):'-'}</div></div><div><div class="l">Zones</div><div class="v">${zones.join(', ')||'-'}</div></div><div><div class="l">Format</div><div class="v mono">Zone-Rack-Level</div></div></div>
+        <div class="note-bar" style="margin:0"><b>Note</b><span>Real locations. Items marked #N/A in the file have no location yet and show "ไม่มี Location". To update, press Import Excel and pick the file with columns Item and Loc (sheet "Master data"). Everyone sees it within 15 seconds.</span></div>`, {r:`<button class="btn pri sm" data-add="loc">+ Add location</button><label class="btn sm" style="cursor:pointer">${SV.up}Import Excel<input type="file" id="locin" accept=".xls,.xlsx,.csv" hidden></label>`}) +
       `<section class="panel" style="margin-top:14px"><div class="ph"><h3>Location list</h3><span class="sub">${IM.changes?`${IM.changes} change(s) this session, not saved permanently`:'Search, filter, add or edit'}</span></div>
         <div class="tb"><input class="inp wide mono" id="locq" value="${esc(IM.lq)}" placeholder="Search location"><select class="inp" id="loczone">${['All',...zones].map(z=>`<option ${z===IM.lzone?'selected':''} value="${z}">${z==='All'?'All zones':'Zone '+z}</option>`).join('')}</select></div>
         <div id="locTable">${IM.locs?locTable():imLoading()}</div></section>`;
@@ -1202,7 +1202,38 @@ async function syncNow(manual){
 syncPill();
 if (SY.on) { setTimeout(()=>syncNow(), 300); setInterval(()=>{ if (!document.hidden) syncNow(); }, 15000); document.addEventListener('visibilitychange', ()=>{ if (!document.hidden) syncNow(); }); }
 document.addEventListener('click', e=>{ if (e.target.closest('.mockpill') && SY.on) syncNow(true); });
-const locTag = (item, loc, plain) => { const t = !loc ? 'ไม่มี Location ติดต่อหัวหน้า' : (SY.real && item && SY.real.has(String(item).toLowerCase())) ? 'Sheet' : 'สมมติ'; return plain ? `(${t})` : `<small${!loc?' style="color:#b3261e"':''}>(${t})</small>`; };
+const locTag = (item, loc, plain) => { const t = !loc ? 'ไม่มี Location ติดต่อหัวหน้า' : 'Location'; return plain ? `(${t})` : `<small${!loc?' style="color:#b3261e"':''}>(${t})</small>`; };
+/* ---------- Real locations import (Item + Loc columns, #N/A = no location yet) ---------- */
+const LOC_NA = new Set(['','#N/A','N/A','NA','#REF!','#VALUE!','0','-','NONE']);
+async function importLocs(file){
+  toast('กำลังอ่านไฟล์ Location...');
+  try {
+    if (!IM.rows) throw new Error('รอโหลดรายการ Item สักครู่แล้วลองใหม่');
+    const X = await loadXLSX(); const wb = X.read(await file.arrayBuffer());
+    const nk = c => String(c ?? '').toLowerCase().replace(/[^a-z]/g,'');
+    let map = null;
+    for (const name of wb.SheetNames) {
+      const a = X.utils.sheet_to_json(wb.Sheets[name], {header:1, raw:false, defval:''});
+      const hi = a.findIndex(r=>r && r.some(c=>nk(c)==='item') && r.some(c=>['loc','location'].includes(nk(c))));
+      if (hi<0) continue;
+      const h = a[hi].map(nk), ci = h.indexOf('item'), cl = h.findIndex(c=>c==='loc'||c==='location');
+      map = new Map();
+      a.slice(hi+1).forEach(r=>{ const it = String(r[ci]??'').trim(); if (!it) return; const k = it.toLowerCase();
+        const v = String(r[cl]??'').trim().replace(/\s+/g,' '); const na = LOC_NA.has(v.toUpperCase());
+        if (!map.has(k) || (map.get(k)===null && !na)) map.set(k, na ? null : v.toUpperCase()); });
+      break;
+    }
+    if (!map) throw new Error('ไม่พบหัวคอลัมน์ Item และ Loc ในไฟล์');
+    let has = 0, none = 0; const rows = [];
+    IM.rows.forEach(r=>{ const k = r[0].toLowerCase(); if (!map.has(k)) return; const v = map.get(k); r[5] = v || ''; if (v) { has++; rows.push([r[0], v]); } else none++; });
+    SY.locs = rows.map(([item,location])=>({item,location})); buildLocs();
+    M.incomingPlan.forEach(p=>{ const m = p.item ? master(p.item) : null; if (m) p.loc = m[5]; });
+    render();
+    const msg = `มี Location ${nf(has)} รายการ · ยังไม่มี ${nf(none)} รายการ`;
+    if (SY.on) { await sheetPost({action:'locs', rows, file: file.name}); SY.lk = ''; toast(`อัปเดตแล้ว ${msg} ทุกเครื่องจะเห็นภายใน 15 วินาที`); }
+    else toast(`อัปเดตแล้ว ${msg} (เฉพาะเครื่องนี้)`);
+  } catch(e) { toast('นำเข้า Location ไม่สำเร็จ: ' + (e.message||e)); }
+}
 /* ---------- Daily SL8 item list (Item / On Hand / Ordered) ---------- */
 async function readSL8File(file){
   const X = await loadXLSX(); const wb = X.read(await file.arrayBuffer());
@@ -1503,7 +1534,7 @@ document.addEventListener('change', e => {
   if (id==='loczone') { IM.lzone = e.target.value; IM.lpage = 0; if (IM.locs) $('#locTable').innerHTML = locTable(); }
 });
 $('#mForm').addEventListener('submit', saveForm);
-document.addEventListener('change', e=>{ if (e.target.dataset && e.target.dataset.ap && e.target.dataset.ap.startsWith('item:') && S.mode==='staff') setTimeout(render,0); if (e.target.id==='xlin' && e.target.files[0]) { excelIn(e.target.files[0]); e.target.value=''; } if (e.target.id==='sl8in' && e.target.files[0]) { importSL8(e.target.files[0]); e.target.value=''; } });
+document.addEventListener('change', e=>{ if (e.target.dataset && e.target.dataset.ap && e.target.dataset.ap.startsWith('item:') && S.mode==='staff') setTimeout(render,0); if (e.target.id==='xlin' && e.target.files[0]) { excelIn(e.target.files[0]); e.target.value=''; } if (e.target.id==='sl8in' && e.target.files[0]) { importSL8(e.target.files[0]); e.target.value=''; } if (e.target.id==='locin' && e.target.files[0]) { importLocs(e.target.files[0]); e.target.value=''; } });
 $('#pvClose').addEventListener('click', ()=>{ $('#pvModal').hidden = true; });
 $('#pvDl').addEventListener('click', downloadPDF);
 $('#pvSeg').addEventListener('click', e=>{ const b = e.target.closest('[data-pvl]'); if (b) { PR.layout = b.dataset.pvl; renderPreview(); } });

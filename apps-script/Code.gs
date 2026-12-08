@@ -95,6 +95,17 @@ function doPost(e) {
       p.setProperties({ itemsAt: now, itemsFile: String(b.file || ''), itemsCount: String(rows.length) });
       return out_({ ok: true, count: rows.length, itemsAt: now });
     }
+    if (b.action === 'locs') {
+      // Replace the whole Locations tab with real locations (items with #N/A are left out = no location yet)
+      const sh = SpreadsheetApp.getActive().getSheetByName('Locations') || SpreadsheetApp.getActive().insertSheet('Locations');
+      sh.clearContents();
+      const h = TABS.Locations, rows = b.rows || [];
+      sh.getRange(1, 1, 1, h.length).setValues([h]).setFontWeight('bold').setBackground('#e8edf5');
+      sh.setFrozenRows(1);
+      if (rows.length) sh.getRange(2, 1, rows.length, h.length).setNumberFormat('@')
+        .setValues(rows.map(r => [String(r[0]), String(r[1] || ''), String(b.file || ''), now]));
+      return out_({ ok: true, count: rows.length });
+    }
     return out_({ ok: false, error: 'unknown action' });
   } catch (err) {
     return out_({ ok: false, error: String(err) });
