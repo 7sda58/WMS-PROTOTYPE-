@@ -1200,7 +1200,7 @@ function staffView(){ return !W.flow ? staffHome() : {receive:stReceive, putaway
 function sAct(cmd){
   const [c, a] = [cmd.split(':')[0], cmd.slice(cmd.indexOf(':')+1)];
   if (c==='home') { sReset(); }
-  else if (c==='go') { sReset(); W.flow = a==='backlog' ? 'receive' : a; if (a==='backlog') W.rf = 'late'; else if (a==='receive') W.rf = 'open'; SC.res = null; if (a==='scan') setTimeout(()=>{ const i = document.getElementById('wsc'); if (i) i.focus(); }, 60); }
+  else if (c==='go') { sReset(); W.flow = a==='backlog' ? 'receive' : a; if (a==='backlog') W.rf = 'late'; else if (a==='receive') W.rf = 'open'; SC.res = null; if (a==='scan') setTimeout(()=>{ if (document.getElementById('wsc')) camOpen('wsc'); }, 60); }
   else if (c==='apadd') { AP.lines.push({item:'',desc:'',qty:1,uom:'EA'}); }
   else if (c==='apdel') { AP.lines.splice(+a,1); }
   else if (c==='apq') { const [i,dd] = a.split(':'); AP.lines[+i].qty = Math.max(1,(+AP.lines[+i].qty||1)+(+dd)); }
