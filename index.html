@@ -406,6 +406,26 @@ body.staff .tlogo{display:block}
 .ovc b{font-size:18px;color:#13284f}.ovc .ove{font-size:12px;color:#7a8597}.ovc .ovs{font-size:13px;color:#4a5566;margin-top:6px}
 .rxgrid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 .rxgrid .ovc .ovn{font-size:32px}
+/* Slotting A/B/C */
+.slc{display:inline-block;min-width:20px;padding:1px 7px;border-radius:999px;font:700 11.5px/1.5 inherit;font-family:inherit;text-align:center;vertical-align:middle;white-space:nowrap}
+.slc.slA{background:#1f6fd6;color:#fff;border:1px solid #1f6fd6}.slc.slB{background:#f2851f;color:#fff;border:1px solid #f2851f}.slc.slC{background:#e9ecf1;color:#4d5666;border:1px solid #b3bac6}
+.slhint{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-radius:10px;padding:8px 10px;font-size:13.5px;background:#f4f5f8;border-left:5px solid #b3bac6}.slhint.slA{background:#eaf2fd;border-left-color:#1f6fd6}.slhint.slB{background:#fff2e5;border-left-color:#f2851f}.slhint .slc{font-size:12.5px}
+.ovc.slA{border-top:5px solid #1f6fd6}.ovc.slB{border-top:5px solid #f2851f}.ovc.slC{border-top:5px solid #b3bac6}
+.ovc.slA .ovn{color:#1f6fd6}.ovc.slB .ovn{color:#c9650a}.ovc.slC .ovn{color:#5f6878}
+.slhero{display:flex;gap:14px;align-items:center;margin-bottom:6px}.slhero>b{font-size:44px;line-height:1;color:#1f56b8;font-weight:800;flex:none}.slhero span{font-size:15px;color:var(--ink);min-width:0;flex:1}.slhero small{color:var(--mut);font-size:12.5px}
+.sldonuts{display:grid;grid-template-columns:1fr 1fr;gap:10px}.sldonuts figure{margin:0;text-align:center}.sldonuts figcaption{font-size:13px;color:var(--mut);margin-top:-4px}
+.sldonut{width:100%;max-width:190px}.sldc{font-size:26px;font-weight:800;fill:#14284b}.slds{font-size:11px;fill:#5b6577}
+.slhov{cursor:default}.sldonut .slhov:hover{stroke-width:28}
+.sllegend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--mut);margin-top:8px}.sllegend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.slpar svg{width:100%;height:auto;display:block}.slgrid{stroke:#e6eaf0;stroke-width:1}.slax{font-size:10.5px;fill:#7a8496}.slref{stroke:#14284b;stroke-width:1.2;stroke-dasharray:4 3}.slann{font-size:12.5px;font-weight:700;fill:#14284b}.slx{stroke:#14284b;stroke-width:1;opacity:.5}
+.slbars{display:flex;flex-direction:column;gap:6px}.slbr{display:grid;grid-template-columns:22px minmax(120px,38%) 1fr 44px;gap:8px;align-items:center;font-size:12.5px}
+.slbars .slbr:not(:has(.sln)){grid-template-columns:minmax(110px,30%) 1fr 36px}
+.sln{color:var(--mut);text-align:right}.sll{display:flex;flex-direction:column;min-width:0}.sll small{color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slt{height:14px;background:#f1f4f9;border-radius:4px;overflow:hidden;display:flex}.slt>span{height:100%;border-radius:0 4px 4px 0}.slstk>span{border-radius:0;border-right:2px solid #fff}.slstk>span:last-child{border-radius:0 4px 4px 0;border-right:0}
+.slv{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+#ctip{position:fixed;z-index:10000;background:#14284b;color:#fff;font-size:12.5px;line-height:1.45;padding:7px 10px;border-radius:8px;max-width:280px;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.2)}#ctip span{opacity:.8}
+@media (max-width:600px){.slbr{grid-template-columns:18px minmax(90px,42%) 1fr 36px;gap:6px}.slhero>b{font-size:36px}}
+.slbar{display:inline-block;width:90px;height:8px;background:#eef1f6;border-radius:4px;overflow:hidden;vertical-align:middle}.slbar span{display:block;height:100%;background:#1f56b8}
 .rxbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 12px}
 .rxbar .inp.wide{flex:1;min-width:220px;max-width:420px}
 tr[data-q][hidden],.rxitem[hidden]{display:none}
@@ -541,6 +561,7 @@ const IC = {
   dashboard:'<rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/>',
   receiving:'<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M12 11v10M3 7l9 4 9-4"/>',
   putaway:'<path d="M4 21V4h16v17M4 10h16M4 16h16M9 4v17"/>',
+  slotting:'<path d="M4 20V14M10 20V8M16 20V4M22 20H2"/><circle cx="16" cy="4" r="0"/>',
   issuing:'<path d="M4 12h12M12 6l6 6-6 6"/><path d="M20 4v16"/>',
   inventory:'<path d="M9 11l2 2 4-4"/><rect x="4" y="3" width="16" height="18" rx="2"/>',
   data:'<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
@@ -548,14 +569,14 @@ const IC = {
   kpi:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'
 };
 const NAV = [
-  {g:'ใช้งานจริง', items:[['overview','ภาพรวมวันนี้'],['receiving','รับเข้า'],['putaway','จัดเก็บ'],['data','ข้อมูล / นำเข้าไฟล์']]},
+  {g:'ใช้งานจริง', items:[['overview','ภาพรวมวันนี้'],['receiving','รับเข้า'],['putaway','จัดเก็บ'],['slotting','Slotting / จัดที่เก็บ'],['data','ข้อมูล / นำเข้าไฟล์']]},
   {g:'ตัวอย่าง (ยังไม่ใช้งานจริง)', demo:true, items:[['dashboard','Dashboard'],['issuing','Issuing'],['inventory','Inventory Control'],['sl8','SL8 Monitoring'],['kpi','KPI & Reports']]}
 ];
 const GROUP = {}; const TITLE = {};
 NAV.forEach(n => n.items.forEach(i => { GROUP[i[0]] = n.g; TITLE[i[0]] = i[1]; }));
 
 /* ---------- UI state (presentation only) ---------- */
-const S = { rv:{f:'open', st:'', view:'box', open:''}, pw:{f:'7'}, rxq:'', mode:'full', page:'overview', tab:{receiving:'plan', putaway:'waiting', issuing:'requests', inventory:'compare', data:'datasets'},
+const S = { rv:{f:'open', st:'', view:'box', open:''}, pw:{f:'7'}, rxq:'', mode:'full', page:'overview', slf:'', tab:{receiving:'plan', putaway:'waiting', slotting:'overview', issuing:'requests', inventory:'compare', data:'datasets'},
   po:'26902590', poItem:0, boxes:1, sel:new Set(), planDate:'All', isq:'WASHER', labelOpt:'po', scanCase:'match', ds:'item', sl8Type:'All', sl8St:'All', invF:'All' };
 
 /* ---------- helpers ---------- */
@@ -825,7 +846,7 @@ const rangeSeg = (key, cur) => `<div class="seg">${RANGES.map(([k,l])=>`<button 
 const stChip = p => `<span class="chip c-${p.status==='other'?'r':stTone(p.status)}">${esc(p.status==='other'?'ผิดปกติ':stTh(p.status))}</span>`;
 const qtyCell = p => { const q = p.qty===''||p.qty==null ? '-' : p.qty, many = p.nbox>1, tq = many ? p.lineQty : +q, d = p.ordered>0 && q!=='-' ? tq - p.ordered : 0;
   return `${esc(q)} ${esc(p.uom)}${many?` <span class="d">(รวม ${p.nbox} กล่อง ${nf(tq)}${p.ordered!=null?'/'+esc(p.ordered):''})</span>`:p.ordered!=null?`<span class="d"> /${esc(p.ordered)}</span>`:''}${d?` <span class="chip c-r">${d<0?'ขาด '+(-d):'เกิน '+d}</span>`:''}`; };
-const itemTd = p => p.item ? `<span class="mono">${esc(p.item)}</span>` : `<span class="chip c-b">${NOCODE}</span>`;
+const itemTd = p => p.item ? `<span class="mono">${esc(p.item)}</span> ${slotChip(p.item)}` : `<span class="chip c-b">${NOCODE}</span>`;
 const locTd = p => p.nocode && p.status!=='stored' && p.status!=='waiting' ? '<span class="d">จุดรอรับ</span>' : p.loc ? `<span class="mono"><b>${esc(p.loc)}</b></span>${p.planLoc && p.loc.toUpperCase()!==String(p.planLoc).toUpperCase()?` <span class="chip c-a" title="Location ระบบ ${esc(p.planLoc)}">⚠ ไม่ตรงระบบ</span>`:''}` : p.planLoc ? `<span class="mono d">${esc(p.planLoc)}</span>` : '<span class="chip c-r">ไม่มี Location</span>';
 const qKey = p => [p.po, p.item, p.desc, p.code, p.loc, p.planLoc, p.by, p.supplier, p.pickBy, p.nocode?NOCODE:''].join(' ').toLowerCase();
 const rxSearch = ph => `<input class="inp wide" id="rxq" placeholder="${esc(ph)}" value="${esc(S.rxq)}" autocomplete="off">`;
@@ -911,6 +932,183 @@ P.putaway = () => {
   if (t==='other') body = bar() + panel('ผิดปกติ', other.length ? table([{h:'เวลา',f:p=>tShow(p.t1),c:'nw'},{h:'Item',f:itemTd},{h:'สินค้า',f:p=>esc(p.desc)},{h:'PO / Line',f:p=>`<span class="mono">${esc(p.po)}</span> <span class="d">/ ${esc(p.line)}</span>`,c:'nw'},{h:'หมายเหตุ',f:p=>`<b style="color:#b3261e">${esc(p.note||'-')}</b>`},{h:'โดย',f:p=>esc((p.ev[p.ev.length-1].user)||'-')}], other, {rowAttr:rowOpen}) : rxEmpty('ไม่มีรายการผิดปกติ'), {flush:true});
   return '<div class="rxv">' + head('จัดเก็บ', 'สถานะกล่องที่รับเข้าแล้ว จาก Google Sheet ทุกเครื่องเห็นเหมือนกัน อัปเดตทุก 15 วินาที') + tb_ + body + '</div>' + rxDrawer();
 };
+
+/* ---------- Slotting: A/B/C by how often an item is picked (I Job Issue), computed here from a SyteLine transaction export ----------
+   row = [item, desc, uom, cls, lines, days, perwk, mainLoc, otherLocs, nRealLocs] · pair = [itemA, itemB, jobsTogether]
+   Only these counts go to the Sheet (tabs Slotting + SlotPairs), never cost columns. */
+const SLOT = (()=>{ try { const o = JSON.parse(localStorage.getItem('dss-slot')||'null'); if (o && Array.isArray(o.rows)) return o; } catch(e) {} return {rows:[], pairs:[], src:'', at:''}; })();
+let SLOTMAP = new Map();
+function slotIndex(){ SLOT.rows.forEach(r=>{ r[4] = +r[4]||0; r[5] = +r[5]||0; r[6] = +r[6]||0; r[9] = +r[9]||0; }); SLOTMAP = new Map(SLOT.rows.map(r=>[String(r[0]).toLowerCase(), r])); }
+slotIndex();
+const slotSave = () => { try { localStorage.setItem('dss-slot', JSON.stringify(SLOT)); } catch(e) {} };
+const slotOf = item => item ? SLOTMAP.get(String(item).trim().toLowerCase()) : null;
+const SLOT_TXT = {A:'เบิกบ่อย', B:'เบิกปานกลาง', C:'นานๆ เบิก'};
+const SLOT_HINT = {A:'ควรเก็บโซนหยิบง่าย ใกล้จุดจ่าย ระดับเอว', B:'เก็บระยะกลางได้', C:'เก็บด้านใน / ชั้นบน ได้'};
+const slotChip = (item, long) => { const s = slotOf(item); if (!s) return ''; return `<span class="slc sl${s[3]}" title="${SLOT_TXT[s[3]]} ${s[6]} ครั้ง/สัปดาห์">${s[3]}${long?` · ${SLOT_TXT[s[3]]} ${s[6]} ครั้ง/สัปดาห์`:''}</span>`; };
+const slotHint = item => { const s = slotOf(item); return s ? `<div class="slhint sl${s[3]}">${slotChip(item,true)}<span>${SLOT_HINT[s[3]]}</span></div>` : ''; };
+const slotZone = l => { l = String(l||'').trim().toUpperCase(); return !l || l==='(ว่าง)' ? '(ไม่มี)' : l==='STOCK' ? 'STOCK' : l.split(/[-\s.]/)[0]; };
+const slotSysLoc = r => { const m = master(r[0]); return (m && m[5]) || ''; };
+const slotAct = r => { const a = [], sys = slotSysLoc(r);
+  if (!sys && !r[9]) a.push('ยังไม่มี Location: กำหนดที่เก็บ');
+  if (r[9]>1) a.push(`เบิกจาก ${r[9]} ที่: รวมเหลือที่เดียว`);
+  if (r[3]==='A') a.push('ย้ายมาโซนหยิบง่าย');
+  if (r[3]==='C' && r[5]<=2) a.push('ย้ายเข้าด้านในได้');
+  return a.join(' · '); };
+
+async function importSlot(file){
+  toast('กำลังคำนวณ Slotting... ไฟล์ใหญ่อาจใช้ 10–30 วินาที');
+  await new Promise(r=>setTimeout(r,50));
+  try {
+    const X = await loadXLSX(); const wb = X.read(await file.arrayBuffer(), {cellDates:true});
+    const nk = c => String(c ?? '').toLowerCase().replace(/[^a-z]/g,'');
+    const SKIP = /SERVICE|CLEANING|ASSET|REWORK|BOM|^ค่า|บริการ|HOTEL|ANALYSIS/i;
+    const toT = v => { if (v instanceof Date) return new Date(v.getFullYear(), v.getMonth(), v.getDate()).getTime(); const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(String(v||'')); return m ? new Date(+m[3], +m[1]-1, +m[2]).getTime() : NaN; };
+    const seen = new Set(), it = new Map(), wk = new Set(); let t0 = Infinity, t1 = 0, n = 0;
+    for (const name of wb.SheetNames) {
+      const a = X.utils.sheet_to_json(wb.Sheets[name], {header:1, raw:true, defval:''});
+      const hi = a.findIndex(r=>r && r.some(c=>nk(c)==='transactiondescription') && r.some(c=>nk(c)==='item'));
+      if (hi<0) continue;
+      const h = a[hi].map(nk), c = k => h.indexOf(k);
+      const cN = c('transactionnumber'), cD = c('transactiondate'), cT = c('transactiondescription'), cI = c('item'), cDs = c('itemdescription'), cU = c('itemum'), cL = c('location'), cR = c('refnumber');
+      for (let i = hi+1; i < a.length; i++) { const r = a[i]; if (!r || String(r[cT]).trim()!=='I Job Issue') continue;
+        const id = cN>=0 ? String(r[cN]) : name+i; if (seen.has(id)) continue; seen.add(id);   /* monthly sheets overlap: count each transaction once */
+        const item = String(r[cI]??'').trim(), desc = String(r[cDs]??'').trim();
+        if (!item || /^A[A-Z]\d{4}-\d{2}$/.test(item) || SKIP.test(desc)) continue;              /* services, assets, finished trailers */
+        const t = toT(r[cD]); if (!isNaN(t)) { if (t<t0) t0 = t; if (t>t1) t1 = t; wk.add(Math.floor((t+3*864e5)/6048e5)); }
+        let x = it.get(item); if (!x) it.set(item, x = {item, desc, uom:String(r[cU]??''), lines:0, days:new Set(), locs:new Map(), jobs:new Set()});
+        x.lines++; x.days.add(t); const l = String(r[cL]??'').trim().toUpperCase() || '(ว่าง)'; x.locs.set(l, (x.locs.get(l)||0)+1); if (cR>=0) x.jobs.add(String(r[cR])); n++;
+      }
+    }
+    if (!n) throw new Error('ไม่พบรายการ "I Job Issue" ต้องเป็นไฟล์ Material Transaction จาก SyteLine');
+    const weeks = Math.max(1, wk.size);   /* weeks that have data (an export can skip weeks) */
+    const list = [...it.values()].sort((a,b)=>b.lines-a.lines); let cum = 0;
+    const rows = list.map((x,i)=>{ cum += x.lines; const p = cum/n, cls = i===0 || p<=0.8 ? 'A' : p<=0.95 ? 'B' : 'C';
+      const L = [...x.locs.entries()].sort((a,b)=>b[1]-a[1]), real = L.filter(([k])=>k!=='(ว่าง)' && k!=='STOCK');
+      return [x.item, x.desc, x.uom, cls, x.lines, x.days.size, Math.round(x.lines/weeks*10)/10, L[0][0], L.slice(1).map(([k,v])=>`${k} (${v})`).join(', '), real.length]; });
+    /* A items that go out on the same job a lot: keep them close together */
+    const A = new Set(rows.filter(r=>r[3]==='A').map(r=>r[0])), jobs = new Map();
+    list.forEach(x=>{ if (A.has(x.item)) x.jobs.forEach(j=>{ if (!jobs.has(j)) jobs.set(j, []); jobs.get(j).push(x.item); }); });
+    const pc = new Map(); jobs.forEach(v=>{ if (v.length<2 || v.length>80) return; v.sort(); for (let i=0;i<v.length-1;i++) for (let k=i+1;k<v.length;k++) { const key = v[i]+'|'+v[k]; pc.set(key, (pc.get(key)||0)+1); } });
+    const pairs = [...pc.entries()].filter(([,v])=>v>=10).sort((a,b)=>b[1]-a[1]).slice(0,300).map(([k,v])=>[...k.split('|'), v]);
+    const fmt = t => { const d = new Date(t); return `${d.getDate()} ${MON3[d.getMonth()]} ${d.getFullYear()}`; };
+    const src = `${file.name} · ${fmt(t0)} – ${fmt(t1)} (มีข้อมูล ${weeks} สัปดาห์, เบิก ${nf(n)} ครั้ง)`;
+    Object.assign(SLOT, {rows, pairs, src, at:new Date().toISOString()}); slotIndex(); slotSave(); render();
+    if (SY.on) { await sheetPost({action:'slot', rows, pairs, src}); toast(`คำนวณแล้ว ${nf(rows.length)} ไอเทม ทุกเครื่องจะเห็นภายใน 15 วินาที`); }
+    else toast(`คำนวณแล้ว ${nf(rows.length)} ไอเทม (เฉพาะเครื่องนี้)`);
+  } catch(e) { toast('คำนวณ Slotting ไม่สำเร็จ: ' + (e.message||e)); }
+}
+
+/* ---------- Slotting charts: one blue ramp (A dark = picked most → C light), hover tooltips ---------- */
+const SLCOL = {A:'#1f6fd6', B:'#f2851f', C:'#b3bac6'};   /* blue / orange / grey: different hues, safe for colour-blind eyes */
+const tipA = s => `data-tip="${esc(s)}"`;
+function slDonut(segs, center, sub){
+  const r = 62, C = 2*Math.PI*r, tot = segs.reduce((a,s)=>a+s.v,0) || 1; let off = 0;
+  const arcs = segs.map(s=>{ const len = s.v/tot*C, gap = segs.length>1 ? 2 : 0, el = `<circle r="${r}" cx="80" cy="80" fill="none" stroke="${s.c}" stroke-width="24" stroke-dasharray="${Math.max(0,len-gap)} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 80 80)" ${tipA(s.tip)} class="slhov"/>`; off += len; return el; }).join('');
+  return `<svg viewBox="0 0 160 160" class="sldonut" role="img" aria-label="${esc(center+' '+sub)}">${arcs}<text x="80" y="78" text-anchor="middle" class="sldc">${esc(center)}</text><text x="80" y="98" text-anchor="middle" class="slds">${esc(sub)}</text></svg>`;
+}
+function slPareto(R, tot){
+  const W = 560, H = 230, L = 40, B = 28, T = 12, Rr = 12, n = R.length, X = i => L + i/(n||1)*(W-L-Rr), Y = p => T + (1-p)*(H-T-B);
+  let cum = 0; const pts = R.map((r,i)=>{ cum += r[4]; return [X(i+1), Y(cum/tot)]; });
+  const nA = R.filter(r=>r[3]==='A').length, nAB = nA + R.filter(r=>r[3]==='B').length;
+  const seg = (a, b, c) => { const p = pts.slice(a, b); if (!p.length) return ''; const s = a ? pts[a-1] : [L, Y(0)]; return `<path d="M${s[0]},${Y(0)} L${s[0]},${s[1]} ${p.map(q=>`L${q[0].toFixed(1)},${q[1].toFixed(1)}`).join(' ')} L${p[p.length-1][0].toFixed(1)},${Y(0)} Z" fill="${c}" opacity=".35"/>`; };
+  const line = `<path d="M${L},${Y(0)} ${pts.filter((_,i)=>i%2===0||i===n-1).map(q=>`L${q[0].toFixed(1)},${q[1].toFixed(1)}`).join(' ')}" fill="none" stroke="#14284b" stroke-width="2"/>`;
+  const grid = [0,.2,.4,.6,.8,1].map(p=>`<line x1="${L}" x2="${W-Rr}" y1="${Y(p)}" y2="${Y(p)}" class="slgrid"/><text x="${L-6}" y="${Y(p)+4}" text-anchor="end" class="slax">${p*100}%</text>`).join('');
+  const xt = [0,.25,.5,.75,1].map(p=>`<text x="${X(p*n)}" y="${H-8}" text-anchor="middle" class="slax">${p*100}%</text>`).join('');
+  const ax = X(nA), ay = Y(.8);
+  return `<div class="slpar" data-n="${n}"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="กราฟสะสม: ไอเทม ${Math.round(nA/n*100)}% ทำงานหยิบ 80%">${grid}${xt}${seg(0,nA,SLCOL.A)}${seg(nA,nAB,SLCOL.B)}${seg(nAB,n,SLCOL.C)}${line}
+    <line x1="${L}" x2="${ax}" y1="${ay}" y2="${ay}" class="slref"/><line x1="${ax}" x2="${ax}" y1="${ay}" y2="${Y(0)}" class="slref"/><circle cx="${ax}" cy="${ay}" r="5" fill="#14284b" stroke="#fff" stroke-width="2"/>
+    <text x="${ax+10}" y="${ay+16}" class="slann">ไอเทม ${Math.round(nA/n*100)}% (${nf(nA)} ตัว) = งานหยิบ 80%</text>
+    <line class="slx" x1="0" x2="0" y1="${T}" y2="${Y(0)}" style="display:none"/></svg></div>`;
+}
+function slotOverview(R, tot){
+  const by = c => R.filter(r=>r[3]===c), sum = a => a.reduce((s,r)=>s+r[4],0), pc = (a,b) => Math.round(a/b*100);
+  const segP = ['A','B','C'].map(c=>({c:SLCOL[c], v:sum(by(c)), tip:`กลุ่ม ${c}: งานหยิบ ${pc(sum(by(c)),tot)}% (${nf(sum(by(c)))} ครั้ง)`}));
+  const segI = ['A','B','C'].map(c=>({c:SLCOL[c], v:by(c).length, tip:`กลุ่ม ${c}: ${nf(by(c).length)} ไอเทม (${pc(by(c).length,R.length)}% ของไอเทม)`}));
+  const leg = `<div class="sllegend">${['A','B','C'].map(c=>`<span><i style="background:${SLCOL[c]}"></i>${c} · ${SLOT_TXT[c]}</span>`).join('')}</div>`;
+  const nA = by('A').length;
+  const hero = `<div class="slhero"><b>${pc(nA,R.length)}%</b><span>ของไอเทม (${nf(nA)} ตัว) ทำงานหยิบ <b>80%</b> ของทั้งหมด<br><small>ย้ายกลุ่มนี้มาไว้ใกล้จุดจ่าย = เดินน้อยลงมากที่สุด</small></span></div>`;
+  const donuts = panel('สัดส่วนงานหยิบ เทียบ จำนวนไอเทม', `${hero}<div class="sldonuts"><figure>${slDonut(segP, pc(sum(by('A')),tot)+'%', 'งานหยิบ = A')}<figcaption>งานหยิบ (ครั้งที่เบิก)</figcaption></figure><figure>${slDonut(segI, pc(nA,R.length)+'%', 'ไอเทม = A')}<figcaption>จำนวนไอเทม</figcaption></figure></div>${leg}`);
+  const pareto = panel('กราฟสะสม (Pareto): ไอเทมกี่ % ทำงานกี่ %', slPareto(R, tot) + `<div class="foot">แกนนอน = ไอเทมเรียงจากเบิกบ่อยสุด · แกนตั้ง = งานหยิบสะสม · ชี้เมาส์/แตะกราฟเพื่อดูค่า</div>`);
+  const top = R.slice(0,15), mx = top[0] ? top[0][6] : 1;
+  const bars = panel('15 อันดับเบิกบ่อยสุด (ครั้ง/สัปดาห์)', `<div class="slbars">${top.map((r,i)=>`<div class="slbr slhov" ${tipA(`${r[0]} · ${r[1]} — ${r[6]} ครั้ง/สัปดาห์ · Location ${slotSysLoc(r)||r[7]}`)}><span class="sln">${i+1}</span><span class="sll"><b class="mono">${esc(r[0])}</b><small>${esc(r[1])}</small></span><span class="slt"><span style="width:${r[6]/mx*100}%;background:${SLCOL[r[3]]}"></span></span><span class="slv">${r[6]}</span></div>`).join('')}</div>`);
+  const zm = new Map(); R.forEach(r=>{ const z = slotZone(slotSysLoc(r) || r[7]); if (!zm.has(z)) zm.set(z, {z, A:0, B:0, C:0, l:0}); const o = zm.get(z); o[r[3]]++; o.l += r[4]; });
+  const zs = [...zm.values()].sort((a,b)=>b.l-a.l).slice(0,10), zmx = Math.max(1, ...zs.map(z=>z.A+z.B+z.C));
+  const zones = panel('10 โซนที่หยิบบ่อยสุด: มีของกลุ่มไหนอยู่บ้าง', `<div class="slbars">${zs.map(z=>`<div class="slbr"><span class="sll"><b class="mono">${esc(z.z)}</b><small>งานหยิบ ${Math.round(z.l/tot*1000)/10}%</small></span><span class="slt slstk">${['A','B','C'].map(c=>z[c]?`<span class="slhov" style="width:${z[c]/zmx*100}%;background:${SLCOL[c]}" ${tipA(`โซน ${z.z} · กลุ่ม ${c}: ${z[c]} ไอเทม`)}></span>`:'').join('')}</span><span class="slv">${z.A+z.B+z.C}</span></div>`).join('')}</div>${leg}<div class="foot">แท่งยาว = ไอเทมเยอะ · ส่วนสีอ่อน (C) เยอะในโซนที่หยิบบ่อย = ควรย้าย C ออกให้ที่ว่างกับ A</div>`);
+  return `<div class="g g2">${donuts}${pareto}</div><div class="g g2" style="margin-top:14px">${bars}${zones}</div>`;
+}
+/* one floating tooltip for every [data-tip], plus the crosshair on the Pareto curve */
+(function(){
+  const tip = document.createElement('div'); tip.id = 'ctip'; tip.hidden = true; document.body.appendChild(tip);
+  const show = (x, y, html) => { tip.innerHTML = html; tip.hidden = false; const w = tip.offsetWidth; tip.style.left = Math.min(innerWidth - w - 8, Math.max(8, x + 12)) + 'px'; tip.style.top = (y + 14) + 'px'; };
+  document.addEventListener('pointermove', e => {
+    const t = e.target.closest && e.target.closest('[data-tip]');
+    const par = e.target.closest && e.target.closest('.slpar');
+    if (par && SLOT.rows.length) {
+      const svg = par.querySelector('svg'), b = svg.getBoundingClientRect(), vx = (e.clientX - b.left) / b.width * 560, n = SLOT.rows.length;
+      const i = Math.max(1, Math.min(n, Math.round((vx - 40) / (560 - 52) * n))); let c = 0; const tot = SLOT.rows.reduce((a,r)=>a+r[4],0); for (let k=0;k<i;k++) c += SLOT.rows[k][4];
+      const ln = svg.querySelector('.slx'), x = 40 + i/n*(560-52); ln.setAttribute('x1', x); ln.setAttribute('x2', x); ln.style.display = '';
+      const r = SLOT.rows[i-1]; return show(e.clientX, e.clientY, `<b>${nf(i)} ไอเทมแรก (${Math.round(i/n*100)}%)</b><br>ทำงานหยิบ ${Math.round(c/tot*100)}%<br><span>ลำดับ ${i}: ${esc(r[0])} · กลุ่ม ${r[3]}</span>`);
+    }
+    document.querySelectorAll('.slpar .slx').forEach(l=>l.style.display = 'none');
+    if (t) show(e.clientX, e.clientY, esc(t.dataset.tip)); else tip.hidden = true;
+  });
+  document.addEventListener('scroll', () => { tip.hidden = true; }, true);
+})();
+
+P.slotting = () => {
+  const t = ['overview','items','pairs','zones'].includes(S.tab.slotting) ? S.tab.slotting : 'overview';
+  const R = SLOT.rows, tot = R.reduce((a,r)=>a+r[4],0) || 1, sum = a => a.reduce((s,r)=>s+r[4],0), pct = a => Math.round(sum(a)/tot*100);
+  const up = canSup() ? `<label class="btn pri sm" style="cursor:pointer">${SV.up}อัปโหลดไฟล์ Transaction (SyteLine)<input type="file" id="slotin" accept=".xls,.xlsx" hidden></label>` : '';
+  const h = head('Slotting / จัดที่เก็บ', 'จัดกลุ่มสินค้าตามความถี่การเบิกเข้า Job: A = งานหยิบ 80% (ควรอยู่ใกล้จุดจ่าย), B = 15% ถัดไป, C = 5% สุดท้าย (เก็บด้านในได้)', up);
+  if (!R.length) return '<div class="rxv">' + h + panel('ยังไม่มีข้อมูล Slotting', `<p style="margin:0 0 8px">หัวหน้ากด <b>อัปโหลดไฟล์ Transaction</b> แล้วเลือกไฟล์ Material Transaction จาก SyteLine (Excel หลายชีตได้ เช่น ชีตละเดือน) ระบบจะคำนวณให้ และทุกเครื่องเห็นผลเหมือนกัน</p><p class="d" style="margin:0">ใช้คอลัมน์ Transaction Number, Transaction Date, Transaction Description, Item, Item Description, Location, Ref Number · ไม่ส่งข้อมูลต้นทุนขึ้น Sheet</p>`) + '</div>';
+  const by = c => R.filter(r=>r[3]===c), multi = R.filter(r=>r[3]!=='C' && r[9]>1), rare = R.filter(r=>r[3]==='C' && r[5]<=2);
+  const f = S.slf || '';
+  const card = (n, th, sub, tone, k) => `<button class="ovc ${tone} ${f===k?'on':''}" data-sl="f:${k}"><span class="ovn">${n}</span><b>${th}</b><span class="ovs">${sub}</span></button>`;
+  const cards = `<div class="ovgrid rxgrid">
+    ${card(nf(by('A').length),'กลุ่ม A',`งานหยิบ ${pct(by('A'))}% · ใกล้จุดจ่าย`,'slA','A')}
+    ${card(nf(by('B').length),'กลุ่ม B',`งานหยิบ ${pct(by('B'))}% · ระยะกลาง`,'slB','B')}
+    ${card(nf(by('C').length),'กลุ่ม C',`งานหยิบ ${pct(by('C'))}% · ด้านใน / ชั้นบน`,'slC','C')}
+    ${card(pct(R.slice(0,50))+'%','50 ตัวแรก','ของงานหยิบทั้งหมด เริ่มย้ายกลุ่มนี้ก่อน','','top')}
+    ${card(nf(multi.length),'เบิกจากหลายที่','A/B ที่ควรรวมเหลือที่เดียว',multi.length?'amber':'','multi')}
+    ${card(nf(rare.length),'นานๆ เบิก','C ที่เบิกแค่ 1–2 วัน','','rare')}</div>`;
+  const tb_ = tabs('slotting', [['overview','ภาพรวม (กราฟ)'],['items','รายการสินค้า'],['pairs','เบิกคู่กัน',SLOT.pairs.length],['zones','สรุปตามโซน']]);
+  const src = `<p class="d" style="margin:0 0 12px">ข้อมูล: ${esc(SLOT.src||'-')}</p>`;
+  let body = '';
+  if (t==='overview') body = slotOverview(R, tot);
+  if (t==='items') {
+    const list = f==='top' ? R.slice(0,50) : f==='multi' ? multi : f==='rare' ? rare : f ? by(f) : R;
+    const idx = new Map(R.map((r,i)=>[r,i+1]));
+    body = `<div class="rxbar">${rxSearch('ค้นหา Item, ชื่อสินค้า, Location')}<span class="rxn d"></span>${f?`<button class="btn sm" data-sl="f:${f}">ล้างตัวกรอง ✕</button>`:''}</div>` +
+      panel(f ? ({A:'กลุ่ม A',B:'กลุ่ม B',C:'กลุ่ม C',top:'50 ตัวแรก',multi:'เบิกจากหลายที่',rare:'นานๆ เบิก'}[f]) : 'ทุกรายการ (เรียงจากเบิกบ่อยสุด)', table([
+        {h:'#',f:r=>idx.get(r),c:'num'},{h:'กลุ่ม',f:r=>`<span class="slc sl${r[3]}">${r[3]}</span>`},{h:'Item',f:r=>`<span class="mono">${esc(r[0])}</span>`},{h:'สินค้า',f:r=>esc(r[1])},
+        {h:'เบิก (ครั้ง)',f:r=>nf(r[4]),c:'num'},{h:'ต่อสัปดาห์',f:r=>r[6],c:'num'},{h:'วันที่มีเบิก',f:r=>nf(r[5]),c:'num'},
+        {h:'Location ระบบ',f:r=>{ const s = slotSysLoc(r); return s?`<b class="mono">${esc(s)}</b>`:'<span class="d">-</span>'; }},
+        {h:'เบิกจาก (บ่อยสุด)',f:r=>`<span class="mono">${esc(r[7])}</span>${r[8]?`<br><span class="d mono" style="font-size:11.5px">${esc(r[8])}</span>`:''}`},
+        {h:'คำแนะนำ',f:r=>esc(slotAct(r))}], list, {rowAttr:r=>`data-q="${esc([r[0],r[1],r[7],r[8],slotSysLoc(r)].join(' ').toLowerCase())}"`}),
+        {flush:true, sub:`${nf(list.length)} รายการ`});
+  }
+  if (t==='pairs') {
+    const loc = it => { const s = slotOf(it); if (!s) return ''; return slotSysLoc(s) || s[7]; };
+    body = `<div class="rxbar">${rxSearch('ค้นหา Item หรือ Location')}<span class="rxn d"></span></div>` + panel('ของที่ถูกเบิกเข้า Job เดียวกันบ่อย', SLOT.pairs.length ? table([
+      {h:'เบิกพร้อมกัน',f:p=>`<b>${nf(p[2])}</b> Job`,c:'nw'},
+      {h:'สินค้า 1',f:p=>`<span class="mono">${esc(p[0])}</span> ${esc((slotOf(p[0])||[])[1]||'')}`},{h:'Location 1',f:p=>`<span class="mono">${esc(loc(p[0]))}</span>`},
+      {h:'สินค้า 2',f:p=>`<span class="mono">${esc(p[1])}</span> ${esc((slotOf(p[1])||[])[1]||'')}`},{h:'Location 2',f:p=>`<span class="mono">${esc(loc(p[1]))}</span>`},
+      {h:'',f:p=>slotZone(loc(p[0]))===slotZone(loc(p[1])) ? '<span class="chip c-g">โซนเดียวกัน</span>' : '<span class="chip c-a">คนละโซน ควรเก็บใกล้กัน</span>'}],
+      SLOT.pairs, {rowAttr:p=>`data-q="${esc([p[0],p[1],loc(p[0]),loc(p[1])].join(' ').toLowerCase())}"`}) : rxEmpty('ไม่มีคู่ที่เบิกพร้อมกันบ่อย'),
+      {flush:true, sub:'เฉพาะกลุ่ม A ที่เบิกเข้า Job เดียวกันอย่างน้อย 10 ครั้ง'});
+  }
+  if (t==='zones') {
+    const zm = new Map(); R.forEach(r=>{ const z = slotZone(slotSysLoc(r) || r[7]); if (!zm.has(z)) zm.set(z, {z, A:0, B:0, C:0, n:0, l:0}); const o = zm.get(z); o[r[3]]++; o.n++; o.l += r[4]; });
+    const zs = [...zm.values()].sort((a,b)=>b.l-a.l);
+    body = panel('สรุปตามโซน', table([{h:'โซน',f:z=>`<b class="mono">${esc(z.z)}</b>`},{h:'งานหยิบ',f:z=>`<div class="slbar"><span style="width:${Math.min(100, z.l/tot*100*4)}%"></span></div> ${Math.round(z.l/tot*1000)/10}%`},
+      {h:'ไอเทม',f:z=>nf(z.n),c:'num'},{h:'A',f:z=>z.A?`<b>${z.A}</b>`:'0',c:'num'},{h:'B',f:z=>z.B,c:'num'},{h:'C',f:z=>z.C,c:'num'},
+      {h:'',f:z=>z.l/tot>0.03 && z.C>z.A ? '<span class="chip c-a">โซนหยิบบ่อย แต่มี C ปนเยอะ</span>' : ''}], zs),
+      {flush:true, sub:'ใช้ Location ระบบ ถ้าไม่มีใช้ Location ที่เบิกบ่อยสุด · โซน = ส่วนแรกของ Location'});
+  }
+  return '<div class="rxv">' + h + src + (t==='overview' ? tb_ + body + '<div style="height:14px"></div>' + cards : cards + tb_ + body) + '</div>';
+};
+document.addEventListener('click', e => { const el = e.target.closest('[data-sl]'); if (!el) return; const v = el.dataset.sl;
+  if (v.startsWith('f:')) { const k = v.slice(2); S.slf = S.slf===k ? '' : k; S.tab.slotting = 'items'; render(); } });
 
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-rx]'); if (!el) return;
@@ -1383,6 +1581,7 @@ function stPut(){
       <b class="big">${esc(p.desc)}</b>
       <span class="mono">${p.item?esc(p.item):'ไม่มีรหัส Item'} · PO ${esc(p.po)} Line ${esc(p.line)}${p.box?` · กล่อง ${esc(p.box)}`:''} · ${esc(p.qty)} ${esc(p.uom)}</span>
       <div class="sgrid"><div><span>Location ในระบบ</span><b class="mono" ${p.plan?'':'style="color:#b3261e;font-size:18px"'}>${esc(p.plan||'ไม่มี Location')}</b></div><div><span>คงเหลือ On Hand (SL8)</span><b>${m?nf(m[3]):'-'} <small>${esc(p.uom||'')}</small></b></div></div>
+      ${slotHint(p.item)}
     </div>
     <label class="sscan"><span>ตำแหน่งที่วางจริง (สแกน QR ชั้นวาง หรือพิมพ์)</span><span class="camrow"><input id="wploc" class="mono" value="${esc(W.ploc||'')}" placeholder="เช่น F06-1-2" autocomplete="off"><button type="button" class="scam" data-cam="wploc" aria-label="สแกนด้วยกล้อง">📷</button></span></label>
     ${moved?`<div class="swarn">ตำแหน่งไม่ตรงกับระบบ (${esc(p.plan)}) กรุณาใส่หมายเหตุ</div>`:''}
@@ -1395,7 +1594,7 @@ function stPut(){
     ${card}
     <div class="sbar"><h3 class="sh3">กล่องที่รอจัดเก็บ (${list.length})</h3></div>
     ${list.length?'':'<p class="sfoot">ยังไม่มีกล่องรอจัดเก็บ (สแกนป้ายแล้วเลือก "รอจัดเก็บ" รายการจะมาขึ้นที่นี่)</p>'}
-    <div class="slist">${list.map((x,i)=>`<button class="srow ${p&&p.label===x.label?'ok':''}" data-s="pk:${i}"><div><b>${esc(x.desc)}</b><span class="mono">${esc(x.label)} · รอ ${esc(x.age)}</span></div><div class="sr"><b class="mono" ${x.plan?'':'style="color:#b3261e"'}>${esc(x.plan||'ไม่มี Location')}</b><span>${esc(x.qty)} ${esc(x.uom)}</span></div></button>`).join('')}</div></div>`;
+    <div class="slist">${list.map((x,i)=>`<button class="srow ${p&&p.label===x.label?'ok':''}" data-s="pk:${i}"><div><b>${slotChip(x.item)} ${esc(x.desc)}</b><span class="mono">${esc(x.label)} · รอ ${esc(x.age)}</span></div><div class="sr"><b class="mono" ${x.plan?'':'style="color:#b3261e"'}>${esc(x.plan||'ไม่มี Location')}</b><span>${esc(x.qty)} ${esc(x.uom)}</span></div></button>`).join('')}</div></div>`;
 }
 
 function stIssue(){
@@ -1641,7 +1840,7 @@ function beep(kind){
     else if (kind==='dup') { tone(520, 0, .12, 'triangle'); tone(520, .17, .12, 'triangle'); }
     else tone(200, 0, .4, 'square', .1);
   } catch(e) {}
-  try { navigator.vibrate && navigator.vibrate(kind==='ok' ? 80 : [60,60,60]); } catch(e) {}
+  try { if (!navigator.userActivation || navigator.userActivation.hasBeenActive) navigator.vibrate && navigator.vibrate(kind==='ok' ? 80 : [60,60,60]); } catch(e) {}
 }
 function contUI(msg, tone){
   const s = document.getElementById('camStat'); if (!s) return;
@@ -1799,9 +1998,10 @@ async function syncNow(manual){
   if (!SY.on || SY.busy || document.body.classList.contains('locked')) return; SY.busy = true;
   try {
     await flush(); if (document.body.classList.contains('locked')) return;
-    const j = await sheetGet(SY.lh ? 'lh=' + encodeURIComponent(SY.lh) : 'p=1');
+    const j = await sheetGet((SY.lh ? 'lh=' + encodeURIComponent(SY.lh) : 'p=1') + (SLOT.at ? '&sh=' + encodeURIComponent(SLOT.at) : ''));
     if (j.user && AUTH.token && (j.user !== AUTH.user || j.role !== AUTH.role)) { AUTH.user = j.user; AUTH.role = j.role; authSave(); userPill(); }
     let changed = false;
+    if (j.slot && Array.isArray(j.slot.rows)) { Object.assign(SLOT, {rows:j.slot.rows, pairs:j.slot.pairs||[], src:j.slot.src||'', at:j.slot.at||j.sh||''}); slotIndex(); slotSave(); changed = true; }
     if (j.itemsAt && j.itemsAt !== SY.itemsAt && IM.rows) { await pullItems(j.itemsAt); changed = true; }
     if (applySheetPlan(j.plan)) changed = true; snapSave(j.plan||[]);
     const pendIds = new Set(PEND.filter(p=>p.kind==='scan').flatMap(p=>p.rows.map(x=>x.id)));
@@ -1986,6 +2186,7 @@ function stScan(){
       <b class="big">${esc(r.desc)}</b>
       <span class="mono">${r.item?esc(r.item):'ไม่มีรหัส Item'}${r.po?` · PO ${esc(r.po)}${r.line!=='all'?` Line ${esc(r.line)}`:''}${r.box?` · กล่อง ${esc(r.box)}`:''}`:''}</span>
       <div class="sgrid"><div><span>ตำแหน่ง Location</span><b class="mono">${esc(r.loc||'-')}</b>${r.sundry?'':locTag(r.item, r.loc)}</div><div><span>คงเหลือ On Hand (SL8)</span><b>${r.onhand==null?'-':nf(r.onhand)} <small>${esc(r.uom||'')}</small></b></div><div><span>จำนวนรับ Qty</span><b>${r.qty===''?'-':esc(r.qty)} <small>${esc(r.uom||'')}</small></b></div></div>
+      ${r.sundry ? '' : slotHint(r.item)}
     </div>
     <h3 class="sh3">เลือกสถานะ</h3>
     <div class="sopts">${opts.map(([k,th,en,t])=>`<button class="sopt ${SC.status===k?'on '+t:''}" data-s="st:${k}"><b>${th}</b><span>${en}</span></button>`).join('')}</div>
@@ -2252,7 +2453,7 @@ document.addEventListener('change', e => {
   if (id==='loczone') { IM.lzone = e.target.value; IM.lpage = 0; if (IM.locs) $('#locTable').innerHTML = locTable(); }
 });
 $('#mForm').addEventListener('submit', saveForm);
-document.addEventListener('change', e=>{ if (e.target.dataset && e.target.dataset.ap && e.target.dataset.ap.startsWith('item:') && S.mode==='staff') setTimeout(render,0); if (e.target.id==='xlin' && e.target.files[0]) { excelIn(e.target.files[0]); e.target.value=''; } if (e.target.id==='sl8in' && e.target.files[0]) { importSL8(e.target.files[0]); e.target.value=''; } if (e.target.id==='wday' && e.target.value) { W.day = e.target.value; W.pos.clear(); render(); } if (e.target.id==='locin' && e.target.files[0]) { importLocs(e.target.files[0]); e.target.value=''; } });
+document.addEventListener('change', e=>{ if (e.target.dataset && e.target.dataset.ap && e.target.dataset.ap.startsWith('item:') && S.mode==='staff') setTimeout(render,0); if (e.target.id==='xlin' && e.target.files[0]) { excelIn(e.target.files[0]); e.target.value=''; } if (e.target.id==='sl8in' && e.target.files[0]) { importSL8(e.target.files[0]); e.target.value=''; } if (e.target.id==='wday' && e.target.value) { W.day = e.target.value; W.pos.clear(); render(); } if (e.target.id==='locin' && e.target.files[0]) { importLocs(e.target.files[0]); e.target.value=''; } if (e.target.id==='slotin' && e.target.files[0]) { importSlot(e.target.files[0]); e.target.value=''; } });
 $('#pvClose').addEventListener('click', ()=>{ $('#pvModal').hidden = true; });
 $('#pvDl').addEventListener('click', downloadPDF);
 $('#pvSeg').addEventListener('click', e=>{ const b = e.target.closest('[data-pvl]'); if (b) { PR.layout = b.dataset.pvl; prSave(); renderPreview(); } });
