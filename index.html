@@ -1528,7 +1528,19 @@ async function syncNow(manual){
   finally { SY.busy = false; syncPill(); }
 }
 syncPill(); userPill();
-if (SY.on && loginReq() && !AUTH.token) gateShow();
+/* No token on this device: lock the screen right away and ask the server whether login is on (cached data must not show first) */
+async function bootGate(){
+  gateShow(loginReq() ? '' : 'กำลังตรวจสอบ...');
+  let j = null;
+  try { const r = await fetch(sheetQ('ping=1')); j = await r.json(); } catch(e) {}
+  if (AUTH.token) return;                                   // logged in while we were waiting
+  const m = document.getElementById('gmsg');
+  if (j && j.ok && !j.login) { loginReq(false); userPill(); document.getElementById('gate').hidden = true; document.body.classList.remove('locked'); syncNow(); return; }
+  if (j && j.login) { loginReq(true); userPill(); if (m && m.textContent === 'กำลังตรวจสอบ...') m.textContent = ''; return; }
+  if (!loginReq()) { document.getElementById('gate').hidden = true; document.body.classList.remove('locked'); return; } // offline, login was never on: work as before
+  if (m) m.textContent = NET_HINT;
+}
+if (SY.on && !AUTH.token) bootGate();
 if (SY.on) { setTimeout(()=>syncNow(), 300); setInterval(()=>{ if (!document.hidden) syncNow(); }, 15000); document.addEventListener('visibilitychange', ()=>{ if (!document.hidden) syncNow(); }); }
 document.addEventListener('click', e=>{ if (e.target.closest('.mockpill') && SY.on) syncNow(true); });
 const locTag = (item, loc, plain) => { const t = !loc ? 'ไม่มี Location ติดต่อหัวหน้า' : 'Location'; return plain ? `(${t})` : `<small${!loc?' style="color:#b3261e"':''}>(${t})</small>`; };
