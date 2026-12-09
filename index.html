@@ -423,6 +423,9 @@ body.staff .tlogo{display:block}
 .sln{color:var(--mut);text-align:right}.sll{display:flex;flex-direction:column;min-width:0}.sll small{color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .slt{height:14px;background:#f1f4f9;border-radius:4px;overflow:hidden;display:flex}.slt>span{height:100%;border-radius:0 4px 4px 0}.slstk>span{border-radius:0;border-right:2px solid #fff}.slstk>span:last-child{border-radius:0 4px 4px 0;border-right:0}
 .slv{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.tabs>.tab{flex-shrink:0}
+.fcmon{width:100%;height:auto;display:block}.fcsp{width:120px;height:30px;display:block}
+.fcm{font-size:12px;font-weight:600}.fcup{color:#b3261e;font-weight:800}.fcdn{color:#1f6fd6;font-weight:800}
 #ctip{position:fixed;z-index:10000;background:#14284b;color:#fff;font-size:12.5px;line-height:1.45;padding:7px 10px;border-radius:8px;max-width:280px;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.2)}#ctip span{opacity:.8}
 @media (max-width:600px){.slbr{grid-template-columns:18px minmax(90px,42%) 1fr 36px;gap:6px}.slhero>b{font-size:36px}}
 .slbar{display:inline-block;width:90px;height:8px;background:#eef1f6;border-radius:4px;overflow:hidden;vertical-align:middle}.slbar span{display:block;height:100%;background:#1f56b8}
@@ -936,9 +939,10 @@ P.putaway = () => {
 /* ---------- Slotting: A/B/C by how often an item is picked (I Job Issue), computed here from a SyteLine transaction export ----------
    row = [item, desc, uom, cls, lines, days, perwk, mainLoc, otherLocs, nRealLocs] · pair = [itemA, itemB, jobsTogether]
    Only these counts go to the Sheet (tabs Slotting + SlotPairs), never cost columns. */
+const FC = {cache:null};
 const SLOT = (()=>{ try { const o = JSON.parse(localStorage.getItem('dss-slot')||'null'); if (o && Array.isArray(o.rows)) return o; } catch(e) {} return {rows:[], pairs:[], src:'', at:''}; })();
 let SLOTMAP = new Map();
-function slotIndex(){ SLOT.rows.forEach(r=>{ r[4] = +r[4]||0; r[5] = +r[5]||0; r[6] = +r[6]||0; r[9] = +r[9]||0; }); SLOTMAP = new Map(SLOT.rows.map(r=>[String(r[0]).toLowerCase(), r])); }
+function slotIndex(){ FC.cache = null; SLOT.months = SLOT.months || []; SLOT.mt = SLOT.mt || []; SLOT.rows.forEach(r=>{ r[4] = +r[4]||0; r[5] = +r[5]||0; r[6] = +r[6]||0; r[9] = +r[9]||0; }); SLOTMAP = new Map(SLOT.rows.map(r=>[String(r[0]).toLowerCase(), r])); }
 slotIndex();
 const slotSave = () => { try { localStorage.setItem('dss-slot', JSON.stringify(SLOT)); } catch(e) {} };
 const slotOf = item => item ? SLOTMAP.get(String(item).trim().toLowerCase()) : null;
@@ -963,28 +967,33 @@ async function importSlot(file){
     const nk = c => String(c ?? '').toLowerCase().replace(/[^a-z]/g,'');
     const SKIP = /SERVICE|CLEANING|ASSET|REWORK|BOM|^ค่า|บริการ|HOTEL|ANALYSIS/i;
     const toT = v => { if (v instanceof Date) return new Date(v.getFullYear(), v.getMonth(), v.getDate()).getTime(); const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(String(v||'')); return m ? new Date(+m[3], +m[1]-1, +m[2]).getTime() : NaN; };
-    const seen = new Set(), it = new Map(), wk = new Set(); let t0 = Infinity, t1 = 0, n = 0;
+    const seen = new Set(), it = new Map(), wk = new Set(), mDays = new Map(), mLines = new Map(); let t0 = Infinity, t1 = 0, n = 0;
+    const ymOf = t => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0'); };
     for (const name of wb.SheetNames) {
       const a = X.utils.sheet_to_json(wb.Sheets[name], {header:1, raw:true, defval:''});
       const hi = a.findIndex(r=>r && r.some(c=>nk(c)==='transactiondescription') && r.some(c=>nk(c)==='item'));
       if (hi<0) continue;
       const h = a[hi].map(nk), c = k => h.indexOf(k);
-      const cN = c('transactionnumber'), cD = c('transactiondate'), cT = c('transactiondescription'), cI = c('item'), cDs = c('itemdescription'), cU = c('itemum'), cL = c('location'), cR = c('refnumber');
+      const cN = c('transactionnumber'), cD = c('transactiondate'), cT = c('transactiondescription'), cI = c('item'), cDs = c('itemdescription'), cU = c('itemum'), cL = c('location'), cR = c('refnumber'), cQ = c('quantity');
       for (let i = hi+1; i < a.length; i++) { const r = a[i]; if (!r || String(r[cT]).trim()!=='I Job Issue') continue;
         const id = cN>=0 ? String(r[cN]) : name+i; if (seen.has(id)) continue; seen.add(id);   /* monthly sheets overlap: count each transaction once */
         const item = String(r[cI]??'').trim(), desc = String(r[cDs]??'').trim();
         if (!item || /^A[A-Z]\d{4}-\d{2}$/.test(item) || SKIP.test(desc)) continue;              /* services, assets, finished trailers */
         const t = toT(r[cD]); if (!isNaN(t)) { if (t<t0) t0 = t; if (t>t1) t1 = t; wk.add(Math.floor((t+3*864e5)/6048e5)); }
-        let x = it.get(item); if (!x) it.set(item, x = {item, desc, uom:String(r[cU]??''), lines:0, days:new Set(), locs:new Map(), jobs:new Set()});
-        x.lines++; x.days.add(t); const l = String(r[cL]??'').trim().toUpperCase() || '(ว่าง)'; x.locs.set(l, (x.locs.get(l)||0)+1); if (cR>=0) x.jobs.add(String(r[cR])); n++;
+        let x = it.get(item); if (!x) it.set(item, x = {item, desc, uom:String(r[cU]??''), lines:0, days:new Set(), locs:new Map(), jobs:new Set(), mq:new Map()});
+        x.lines++; x.days.add(t);
+        if (!isNaN(t)) { const ym = ymOf(t), q = Math.abs(+String(cQ>=0 ? r[cQ] : 0).replace(/,/g,'')) || 0;   /* monthly usage for the forecast */
+          x.mq.set(ym, (x.mq.get(ym)||0) + q); if (!mDays.has(ym)) mDays.set(ym, new Set()); mDays.get(ym).add(t); mLines.set(ym, (mLines.get(ym)||0) + 1); } const l = String(r[cL]??'').trim().toUpperCase() || '(ว่าง)'; x.locs.set(l, (x.locs.get(l)||0)+1); if (cR>=0) x.jobs.add(String(r[cR])); n++;
       }
     }
     if (!n) throw new Error('ไม่พบรายการ "I Job Issue" ต้องเป็นไฟล์ Material Transaction จาก SyteLine');
     const weeks = Math.max(1, wk.size);   /* weeks that have data (an export can skip weeks) */
+    /* only whole months go into the forecast: a month with under 15 days of data is a partial export */
+    const months = [...mDays.entries()].filter(([,s])=>s.size>=15).map(([k])=>k).sort(), mt = months.map(m=>mLines.get(m)||0);
     const list = [...it.values()].sort((a,b)=>b.lines-a.lines); let cum = 0;
     const rows = list.map((x,i)=>{ cum += x.lines; const p = cum/n, cls = i===0 || p<=0.8 ? 'A' : p<=0.95 ? 'B' : 'C';
       const L = [...x.locs.entries()].sort((a,b)=>b[1]-a[1]), real = L.filter(([k])=>k!=='(ว่าง)' && k!=='STOCK');
-      return [x.item, x.desc, x.uom, cls, x.lines, x.days.size, Math.round(x.lines/weeks*10)/10, L[0][0], L.slice(1).map(([k,v])=>`${k} (${v})`).join(', '), real.length]; });
+      return [x.item, x.desc, x.uom, cls, x.lines, x.days.size, Math.round(x.lines/weeks*10)/10, L[0][0], L.slice(1).map(([k,v])=>`${k} (${v})`).join(', '), real.length, months.map(m=>Math.round((x.mq.get(m)||0)*100)/100).join('|')]; });
     /* A items that go out on the same job a lot: keep them close together */
     const A = new Set(rows.filter(r=>r[3]==='A').map(r=>r[0])), jobs = new Map();
     list.forEach(x=>{ if (A.has(x.item)) x.jobs.forEach(j=>{ if (!jobs.has(j)) jobs.set(j, []); jobs.get(j).push(x.item); }); });
@@ -992,8 +1001,8 @@ async function importSlot(file){
     const pairs = [...pc.entries()].filter(([,v])=>v>=10).sort((a,b)=>b[1]-a[1]).slice(0,300).map(([k,v])=>[...k.split('|'), v]);
     const fmt = t => { const d = new Date(t); return `${d.getDate()} ${MON3[d.getMonth()]} ${d.getFullYear()}`; };
     const src = `${file.name} · ${fmt(t0)} – ${fmt(t1)} (มีข้อมูล ${weeks} สัปดาห์, เบิก ${nf(n)} ครั้ง)`;
-    Object.assign(SLOT, {rows, pairs, src, at:new Date().toISOString()}); slotIndex(); slotSave(); render();
-    if (SY.on) { await sheetPost({action:'slot', rows, pairs, src}); toast(`คำนวณแล้ว ${nf(rows.length)} ไอเทม ทุกเครื่องจะเห็นภายใน 15 วินาที`); }
+    Object.assign(SLOT, {rows, pairs, src, months, mt, at:new Date().toISOString()}); slotIndex(); slotSave(); render();
+    if (SY.on) { await sheetPost({action:'slot', rows, pairs, src, months, mt}); toast(`คำนวณแล้ว ${nf(rows.length)} ไอเทม ทุกเครื่องจะเห็นภายใน 15 วินาที`); }
     else toast(`คำนวณแล้ว ${nf(rows.length)} ไอเทม (เฉพาะเครื่องนี้)`);
   } catch(e) { toast('คำนวณ Slotting ไม่สำเร็จ: ' + (e.message||e)); }
 }
@@ -1055,8 +1064,94 @@ function slotOverview(R, tot){
   document.addEventListener('scroll', () => { tip.hidden = true; }, true);
 })();
 
+/* ---------- Forecast: Moving Average / Holt (exponential smoothing with trend) / Linear Regression ----------
+   Each item: hold out the last 3 whole months, forecast them from the months before, keep the method with the smallest error,
+   then refit on all months and forecast the next 3. Items used in fewer than 3 of the last 6 months = intermittent: average only. */
+const FCM = {
+  ma: (y, h) => { const k = y.slice(-3), m = k.reduce((a,b)=>a+b,0)/(k.length||1); return Array(h).fill(m); },
+  holt: (y, h) => { let best = null;
+    for (const a of [.2,.4,.6,.8]) for (const b of [0,.1,.3]) {
+      let L = y[0], T = b && y.length>1 ? y[1]-y[0] : 0, sse = 0;   /* b = 0: plain exponential smoothing, no trend */
+      for (let i=1;i<y.length;i++) { const f = L+T; sse += (y[i]-f)**2; const L2 = a*y[i] + (1-a)*(L+T); T = b*(L2-L) + (1-b)*T; L = L2; }
+      if (!best || sse < best.sse) best = {sse, L, T}; }
+    return Array.from({length:h}, (_,k)=>best.L + (k+1)*best.T); },
+  lin: (y, h) => { const n = y.length, xm = (n-1)/2, ym = y.reduce((a,b)=>a+b,0)/n; let num = 0, den = 0; y.forEach((v,i)=>{ num += (i-xm)*(v-ym); den += (i-xm)**2; });
+    const s = den ? num/den : 0; return Array.from({length:h}, (_,k)=>ym + s*(n-1+k+1-xm)); }
+};
+const FCN = {ma:'Moving Avg', holt:'Exponential', lin:'Linear', avg:'ค่าเฉลี่ย'};
+function fcSeries(y){
+  const n = y.length; if (!n) return null;
+  const mx = Math.max(...y), clamp = a => a.map(v=>Math.max(0, Math.min(v, mx*3 || 0)));
+  const last6 = y.slice(-6), mean6 = last6.reduce((a,b)=>a+b,0)/last6.length, active = last6.filter(v=>v>0).length;
+  if (n < 6 || active < 3) return {m:'avg', f:Array(3).fill(mean6), err:null, mean6, intermittent: active<3, y};
+  let best = null; const tr = y.slice(0, n-3), te = y.slice(n-3), st = te.reduce((a,b)=>a+b,0);
+  for (const m of ['ma','holt','lin']) { const p = clamp(FCM[m](tr, 3)), ae = p.reduce((s,v,i)=>s+Math.abs(v-te[i]),0); if (!best || ae < best.ae) best = {m, ae}; }
+  return {m:best.m, f:clamp(FCM[best.m](y, 3)), err: st>0 ? best.ae/st : null, mean6, intermittent:false, y};
+}
+function fcAll(){
+  const key = SLOT.at + '|' + (IM.rows ? IM.rows.length + ':' + (SY.itemsAt||'') : '-');   /* redo when the data or SL8 On Hand changes */
+  if (FC.cache && FC.key === key) return FC.cache; FC.key = key;
+  const out = SLOT.rows.map(r=>{ const y = String(r[10]||'').split('|').filter(s=>s!=='').map(Number); const s = fcSeries(y); if (!s) return null;
+    const m = master(r[0]), oh = m ? +m[3]||0 : null, ord = m ? +m[4]||0 : 0, n1 = s.f[0];
+    const cover = oh==null || n1<=0 ? null : oh/n1, prev3 = y.slice(-3).reduce((a,b)=>a+b,0), before = y.slice(0,-3).reduce((a,b)=>a+b,0);
+    return {r, ...s, oh, ord, cover, up: s.mean6>0 && n1 > s.mean6*1.15, down: s.mean6>0 && n1 < s.mean6*0.85, stop: prev3===0 && before>0}; }).filter(Boolean);
+  return FC.cache = {items: out, total: fcSeries(SLOT.mt||[])};
+}
+const TH_MON = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+const ymLabel = ym => { const [y, m] = String(ym).split('-').map(Number); return `${TH_MON[m-1]} ${String((y+543)%100).padStart(2,'0')}`; };
+const ymAdd = (ym, k) => { const [y, m] = String(ym).split('-').map(Number), d = new Date(y, m-1+k, 1); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0'); };
+const fnum = v => v>=100 ? nf(Math.round(v)) : String(Math.round(v*10)/10);
+function fcSpark(s){
+  const all = [...s.y, ...s.f], mx = Math.max(1, ...all), W = 120, H = 30, n = all.length, X = i => 2 + i/(n-1||1)*(W-4), Y = v => H-3 - v/mx*(H-6);
+  const hist = s.y.map((v,i)=>`${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' '), k = s.y.length-1;
+  const fut = [[k, s.y[k]], ...s.f.map((v,i)=>[k+1+i, v])].map(([i,v])=>`${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
+  return `<svg viewBox="0 0 ${W} ${H}" class="fcsp"><polyline points="${hist}" fill="none" stroke="#14284b" stroke-width="1.5"/><polyline points="${fut}" fill="none" stroke="#1f6fd6" stroke-width="2" stroke-dasharray="3 2"/><circle cx="${X(n-1)}" cy="${Y(all[n-1])}" r="2.5" fill="#1f6fd6"/></svg>`;
+}
+const coverChip = x => x.cover==null ? (x.oh==null ? '<span class="d">ไม่มีใน SL8</span>' : '<span class="d">-</span>') :
+  x.oh<=0 ? '<span class="chip c-r">ไม่มีของ</span>' : x.cover<1 ? `<span class="chip c-r">${fnum(x.cover)} เดือน</span>` : x.cover<2 ? `<span class="chip c-a">${fnum(x.cover)} เดือน</span>` : `<span class="chip c-n">${x.cover>24?'> 24':fnum(x.cover)} เดือน</span>`;
+function fcMonthChart(){
+  const tot = fcAll().total, M0 = SLOT.months||[]; if (!tot || !M0.length) return rxEmpty('ยังไม่มีเดือนที่ข้อมูลครบ');
+  const bars = [...M0.map((m,i)=>({l:ymLabel(m), v:tot.y[i], f:false})), ...tot.f.map((v,i)=>({l:ymLabel(ymAdd(M0[M0.length-1], i+1)), v, f:true}))];
+  const mx = Math.max(1, ...bars.map(b=>b.v)) * 1.12, W = 600, H = 220, L = 40, B = 26, T = 10, bw = (W-L-8)/bars.length;
+  const Y = v => T + (1 - v/mx)*(H-T-B), grid = [0,.25,.5,.75,1].map(p=>{ const v = mx/1.12*p; return `<line x1="${L}" x2="${W-4}" y1="${Y(v)}" y2="${Y(v)}" class="slgrid"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" class="slax">${nf(Math.round(v))}</text>`; }).join('');
+  const rects = bars.map((b,i)=>{ const x = L + i*bw + bw*.18, w = bw*.64, y = Y(b.v), h = Y(0)-y;
+    return `<g ${tipA(`${b.l}: ${b.f?'คาดการณ์ ':''}${nf(Math.round(b.v))} ครั้งที่เบิก`)} class="slhov"><rect x="${x}" y="${y}" width="${w}" height="${Math.max(0,h)}" rx="4" fill="${b.f?'#dbe8fb':'#1f6fd6'}" ${b.f?'stroke="#1f6fd6" stroke-width="1.5" stroke-dasharray="4 3"':''}/>
+      <text x="${x+w/2}" y="${H-8}" text-anchor="middle" class="slax" ${b.f?'font-weight="700" fill="#1f6fd6"':''}>${b.l}</text>${b.f?`<text x="${x+w/2}" y="${y-5}" text-anchor="middle" class="slax" font-weight="700">${nf(Math.round(b.v))}</text>`:''}</g>`; }).join('');
+  const sep = L + M0.length*bw;
+  return `<svg viewBox="0 0 ${W} ${H}" class="fcmon" role="img" aria-label="ยอดเบิกรายเดือนและคาดการณ์ 3 เดือน">${grid}<line x1="${sep}" x2="${sep}" y1="${T}" y2="${Y(0)}" class="slref"/><text x="${sep+4}" y="${T+10}" class="slax" font-weight="700">คาดการณ์ →</text>${rects}</svg>
+    <div class="sllegend"><span><i style="background:#1f6fd6"></i>ยอดจริง</span><span><i style="background:#dbe8fb;outline:1.5px dashed #1f6fd6"></i>คาดการณ์ (${FCN[tot.m]})</span>${tot.err!=null?`<span>ทดสอบย้อนหลัง คลาดเคลื่อน ±${Math.round(tot.err*100)}%</span>`:''}</div>`;
+}
+function slotForecast(){
+  const F = fcAll(), I = F.items, f = S.fcf || '', M0 = SLOT.months||[];
+  if (!M0.length) return panel('ยังพยากรณ์ไม่ได้', '<p style="margin:0">ไฟล์นี้ไม่มีเดือนที่ข้อมูลครบ (ต้องมีข้อมูลอย่างน้อย 15 วันต่อเดือน) อัปโหลดไฟล์ Transaction ใหม่อีกครั้ง</p>');
+  const nx = [1,2,3].map(k=>ymLabel(ymAdd(M0[M0.length-1], k)));
+  const out1 = I.filter(x=>x.cover!=null && x.cover<1), out2 = I.filter(x=>x.cover!=null && x.cover>=1 && x.cover<2), up = I.filter(x=>x.up && !x.intermittent), stop = I.filter(x=>x.stop);
+  const card = (n, th, sub, tone, k) => `<button class="ovc ${tone} ${f===k?'on':''}" data-fc="${k}"><span class="ovn">${nf(n)}</span><b>${th}</b><span class="ovs">${sub}</span></button>`;
+  const cards = `<div class="ovgrid rxgrid">${card(out1.length,'จะหมดใน 1 เดือน',`On Hand ไม่พอใช้เดือนหน้า (ในนี้ ${nf(out1.filter(x=>x.oh<=0).length)} ตัวเป็น 0 แล้ว)`,'red','out1')}${card(out2.length,'จะหมดใน 1–2 เดือน','ควรเช็กใบสั่งซื้อ','amber','out2')}${card(up.length,'แนวโน้มเพิ่ม','คาดใช้มากกว่าเฉลี่ย 15%+','','up')}${card(stop.length,'หยุดเบิกแล้ว','3 เดือนล่าสุดไม่มีเบิก','','stop')}</div>`;
+  const mc = {}; I.forEach(x=>{ mc[x.m] = (mc[x.m]||0)+1; });
+  const pick = panel('ระบบเลือกวิธีไหนบ้าง', `<div class="slbars">${['ma','holt','lin','avg'].map(m=>`<div class="slbr"><span class="sll"><b>${FCN[m]}</b><small>${m==='avg'?'ข้อมูลน้อย / เบิกไม่สม่ำเสมอ':'แม่นที่สุดตอนทดสอบย้อนหลัง'}</small></span><span class="slt"><span style="width:${(mc[m]||0)/I.length*100}%;background:${m==='avg'?'#b3bac6':'#1f6fd6'}"></span></span><span class="slv">${nf(mc[m]||0)}</span></div>`).join('')}</div>
+    <div class="foot">ทดสอบ: ใช้ ${M0.length-3} เดือนแรกทำนาย 3 เดือนสุดท้าย (${ymLabel(M0[M0.length-3])}–${ymLabel(M0[M0.length-1])}) เทียบยอดจริง แล้วเลือกวิธีที่คลาดน้อยสุดของแต่ละไอเทม</div>`);
+  const list = (f==='out1' ? out1 : f==='out2' ? out2 : f==='up' ? up : f==='stop' ? stop : f==='A' ? I.filter(x=>x.r[3]==='A') : I)
+    .slice().sort((a,b)=> f==='up' ? (b.f[0]/(b.mean6||1))-(a.f[0]/(a.mean6||1)) : ((a.cover??1e9)-(b.cover??1e9)) || (b.r[4]-a.r[4]));
+  const LIM = 300, shown = list.slice(0, LIM);
+  const seg = `<div class="seg">${[['','ทั้งหมด'],['A','กลุ่ม A'],['out1','< 1 เดือน'],['out2','1–2 เดือน'],['up','แนวโน้มเพิ่ม'],['stop','หยุดเบิก']].map(([k,l])=>`<button class="${f===k?'on':''}" data-fc="${k||'all'}">${l}</button>`).join('')}</div>`;
+  const tbl = panel('คาดการณ์รายไอเทม', table([
+    {h:'กลุ่ม',f:x=>`<span class="slc sl${x.r[3]}">${x.r[3]}</span>`},{h:'Item',f:x=>`<span class="mono">${esc(x.r[0])}</span>`},{h:'สินค้า',f:x=>esc(x.r[1])},
+    {h:`ยอดใช้ ${ymLabel(M0[0])}–${nx[2]}`,f:x=>fcSpark(x)},
+    {h:'เฉลี่ย/เดือน',f:x=>`${fnum(x.mean6)} <span class="d">${esc(x.r[2])}</span>`,c:'num'},
+    {h:`คาด ${nx[0]} / ${nx[1]} / ${nx[2]}`,f:x=>`<b>${fnum(x.f[0])}</b> / ${fnum(x.f[1])} / ${fnum(x.f[2])} ${x.up?'<span class="fcup">↑</span>':x.down?'<span class="fcdn">↓</span>':''}`,c:'nw'},
+    {h:'วิธี',f:x=>`<span class="fcm">${FCN[x.m]}</span>${x.err!=null?`<br><span class="d">±${Math.round(x.err*100)}%</span>`:x.intermittent?'<br><span class="d">เบิกไม่สม่ำเสมอ</span>':''}`},
+    {h:'On Hand',f:x=>x.oh==null?'-':nf(x.oh),c:'num'},{h:'สั่งแล้ว',f:x=>x.ord?nf(x.ord):'-',c:'num'},{h:'พอใช้อีก',f:coverChip}],
+    shown, {rowAttr:x=>`data-q="${esc([x.r[0],x.r[1]].join(' ').toLowerCase())}"`}),
+    {flush:true, sub:`${nf(list.length)} รายการ${list.length>LIM?` · แสดง ${LIM} อันดับแรก (ค้นหาเพื่อหาตัวอื่น)`:''} · พอใช้อีก = On Hand ÷ คาดการณ์เดือนหน้า`});
+  return `<div class="g g2">${panel('ยอดเบิกรายเดือน + คาดการณ์ 3 เดือน', fcMonthChart())}${pick}</div><div style="height:14px"></div>${cards}
+    <div class="rxbar">${seg}${rxSearch('ค้นหา Item หรือชื่อสินค้า')}<span class="rxn d"></span></div>${tbl}
+    <p class="d" style="margin:10px 2px 0;font-size:12px">ใช้เฉพาะเดือนที่ข้อมูลครบ (${M0.map(ymLabel).join(', ')}) · คาดการณ์จากยอดเบิกเข้า Job เท่านั้น ยังไม่รวม lead time ของผู้ขาย · On Hand / สั่งแล้ว จากไฟล์ SL8 ล่าสุด</p>`;
+}
+document.addEventListener('click', e => { const el = e.target.closest('[data-fc]'); if (!el) return; const k = el.dataset.fc; S.fcf = k==='all' ? '' : (S.fcf===k ? '' : k); render(); });
+
 P.slotting = () => {
-  const t = ['overview','items','pairs','zones'].includes(S.tab.slotting) ? S.tab.slotting : 'overview';
+  const t = ['overview','forecast','items','pairs','zones'].includes(S.tab.slotting) ? S.tab.slotting : 'overview';
   const R = SLOT.rows, tot = R.reduce((a,r)=>a+r[4],0) || 1, sum = a => a.reduce((s,r)=>s+r[4],0), pct = a => Math.round(sum(a)/tot*100);
   const up = canSup() ? `<label class="btn pri sm" style="cursor:pointer">${SV.up}อัปโหลดไฟล์ Transaction (SyteLine)<input type="file" id="slotin" accept=".xls,.xlsx" hidden></label>` : '';
   const h = head('Slotting / จัดที่เก็บ', 'จัดกลุ่มสินค้าตามความถี่การเบิกเข้า Job: A = งานหยิบ 80% (ควรอยู่ใกล้จุดจ่าย), B = 15% ถัดไป, C = 5% สุดท้าย (เก็บด้านในได้)', up);
@@ -1071,10 +1166,11 @@ P.slotting = () => {
     ${card(pct(R.slice(0,50))+'%','50 ตัวแรก','ของงานหยิบทั้งหมด เริ่มย้ายกลุ่มนี้ก่อน','','top')}
     ${card(nf(multi.length),'เบิกจากหลายที่','A/B ที่ควรรวมเหลือที่เดียว',multi.length?'amber':'','multi')}
     ${card(nf(rare.length),'นานๆ เบิก','C ที่เบิกแค่ 1–2 วัน','','rare')}</div>`;
-  const tb_ = tabs('slotting', [['overview','ภาพรวม (กราฟ)'],['items','รายการสินค้า'],['pairs','เบิกคู่กัน',SLOT.pairs.length],['zones','สรุปตามโซน']]);
+  const tb_ = tabs('slotting', [['overview','ภาพรวม (กราฟ)'],['forecast','พยากรณ์ (Forecast)'],['items','รายการสินค้า'],['pairs','เบิกคู่กัน',SLOT.pairs.length],['zones','สรุปตามโซน']]);
   const src = `<p class="d" style="margin:0 0 12px">ข้อมูล: ${esc(SLOT.src||'-')}</p>`;
   let body = '';
   if (t==='overview') body = slotOverview(R, tot);
+  if (t==='forecast') body = slotForecast();
   if (t==='items') {
     const list = f==='top' ? R.slice(0,50) : f==='multi' ? multi : f==='rare' ? rare : f ? by(f) : R;
     const idx = new Map(R.map((r,i)=>[r,i+1]));
@@ -1105,7 +1201,7 @@ P.slotting = () => {
       {h:'',f:z=>z.l/tot>0.03 && z.C>z.A ? '<span class="chip c-a">โซนหยิบบ่อย แต่มี C ปนเยอะ</span>' : ''}], zs),
       {flush:true, sub:'ใช้ Location ระบบ ถ้าไม่มีใช้ Location ที่เบิกบ่อยสุด · โซน = ส่วนแรกของ Location'});
   }
-  return '<div class="rxv">' + h + src + (t==='overview' ? tb_ + body + '<div style="height:14px"></div>' + cards : cards + tb_ + body) + '</div>';
+  return '<div class="rxv">' + h + src + (t==='overview' ? tb_ + body + '<div style="height:14px"></div>' + cards : t==='forecast' ? tb_ + body : cards + tb_ + body) + '</div>';
 };
 document.addEventListener('click', e => { const el = e.target.closest('[data-sl]'); if (!el) return; const v = el.dataset.sl;
   if (v.startsWith('f:')) { const k = v.slice(2); S.slf = S.slf===k ? '' : k; S.tab.slotting = 'items'; render(); } });
@@ -2001,7 +2097,7 @@ async function syncNow(manual){
     const j = await sheetGet((SY.lh ? 'lh=' + encodeURIComponent(SY.lh) : 'p=1') + (SLOT.at ? '&sh=' + encodeURIComponent(SLOT.at) : ''));
     if (j.user && AUTH.token && (j.user !== AUTH.user || j.role !== AUTH.role)) { AUTH.user = j.user; AUTH.role = j.role; authSave(); userPill(); }
     let changed = false;
-    if (j.slot && Array.isArray(j.slot.rows)) { Object.assign(SLOT, {rows:j.slot.rows, pairs:j.slot.pairs||[], src:j.slot.src||'', at:j.slot.at||j.sh||''}); slotIndex(); slotSave(); changed = true; }
+    if (j.slot && Array.isArray(j.slot.rows)) { Object.assign(SLOT, {rows:j.slot.rows, pairs:j.slot.pairs||[], src:j.slot.src||'', months:j.slot.months||[], mt:(j.slot.mt||[]).map(Number), at:j.slot.at||j.sh||''}); slotIndex(); slotSave(); changed = true; }
     if (j.itemsAt && j.itemsAt !== SY.itemsAt && IM.rows) { await pullItems(j.itemsAt); changed = true; }
     if (applySheetPlan(j.plan)) changed = true; snapSave(j.plan||[]);
     const pendIds = new Set(PEND.filter(p=>p.kind==='scan').flatMap(p=>p.rows.map(x=>x.id)));
