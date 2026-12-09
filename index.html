@@ -364,7 +364,11 @@ div.srow{cursor:default}
 .pvpages{display:flex;flex-direction:column;gap:14px;padding:14px;background:#e9ecf1;max-height:65vh;overflow:auto}
 .pvpage{display:flex;flex-direction:column;align-items:center;gap:4px}
 .pvpage canvas{background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.2);width:100%;height:auto}
-.pvpage canvas.lb{max-width:420px}
+.pvpage canvas.lb{max-width:420px;max-height:52vh;width:auto;max-inline-size:100%}
+.pvsize{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12.5px;color:var(--mut)}
+.pvsize[hidden]{display:none}
+.pvsize select,.pvsize input{font:inherit;font-size:13px;padding:4px 6px;border:1px solid var(--line);border-radius:4px;color:var(--ink,#1b2333)}
+.pvsize input{width:58px}
 .pvpage span{font-size:12px;color:var(--mut)}
 .mbox{background:#fff;border-radius:10px;width:min(620px,100%);max-height:calc(100vh - 32px);overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.25)}
 .mform{display:flex;flex-direction:column;gap:10px}
@@ -405,7 +409,7 @@ div.srow{cursor:default}
 </div>
 <div class="toast" id="toast"></div>
 <div class="modal" id="pvModal" hidden><div class="mbox pvbox"><div class="ph"><h3>ตัวอย่างก่อนพิมพ์ / Print preview</h3><span class="sub" id="pvInfo"></span><div class="r"><button type="button" class="btn sm" id="pvClose">ปิด</button></div></div>
-<div class="tb"><div class="seg" id="pvSeg"></div><span class="sp"></span><button type="button" class="btn pri" id="pvDl">ดาวน์โหลด PDF</button></div>
+<div class="tb"><div class="seg" id="pvSeg"></div><span class="pvsize" id="pvSize" hidden></span><span class="sp"></span><button type="button" class="btn pri" id="pvDl">ดาวน์โหลด PDF</button></div>
 <div class="pvpages" id="pvPages"></div><div class="foot" style="padding:0 14px 12px">ตอนสั่งพิมพ์ ให้เลือกขนาดจริง (Actual size / 100%) ไม่ย่อให้พอดีหน้า เพื่อให้ป้ายขนาดถูกต้อง</div></div></div>
 <div class="modal" id="modal" hidden><form class="mbox" id="mForm" novalidate><div class="ph"><h3 id="mTitle">Edit</h3><span class="sub">Saved for this session only</span></div><div class="pb mform" id="mBody"></div><div class="mErr" id="mErr"></div><div class="mact"><button type="button" class="btn" id="mCancel">Cancel</button><button type="submit" class="btn pri">Save</button></div></form></div>
 
@@ -516,22 +520,40 @@ function drawLabel(l, box, nbox){
   x.font = F(96,700,true); x.textAlign = 'right'; x.fillText(l.item ? (l.loc || '-') : 'PICKUP', W-40, H-160); x.textAlign = 'left';
   return c;
 }
-const PR = { labels:[], name:'', layout:'a4x4' };
-const LAYOUTS = { a4x4:{th:'A4 แผ่นละ 4 ป้าย', en:'A4, 4 per sheet', per:4}, label:{th:'ป้ายสติกเกอร์ 100 x 75 มม.', en:'1 label per page', per:1} };
+/* Label size for label printers (e.g. Xprinter XP-420B): any roll size, saved per device */
+const LSIZES = [[100,75],[100,50],[100,100],[100,150],[80,50],[60,40],[50,30]];
+const PR = { labels:[], name:'', layout: (()=>{ try { return localStorage.getItem('dss-layout') || 'a4x4'; } catch(e) { return 'a4x4'; } })(),
+  size: (()=>{ try { const o = JSON.parse(localStorage.getItem('dss-labelsize')||'null'); if (o && o.w>=20 && o.h>=15) return o; } catch(e) {} return {w:100, h:75}; })() };
+const prSave = () => { try { localStorage.setItem('dss-layout', PR.layout); localStorage.setItem('dss-labelsize', JSON.stringify(PR.size)); } catch(e) {} };
+const LAYOUTS = { a4x4:{th:'A4 แผ่นละ 4 ป้าย', en:'A4, 4 per sheet', per:4}, label:{get th(){ return `ม้วนสติกเกอร์ ${PR.size.w} x ${PR.size.h} มม.`; }, get en(){ return `1 label per page, ${PR.size.w} x ${PR.size.h} mm`; }, per:1} };
+/* Where the 4:3 label sits on a label page of W x H mm: as big as fits with a 2 mm margin, turned 90° when that gives a bigger label */
+function labelFit(W, H){
+  const m = Math.min(2, W*0.04, H*0.04), aw = W-2*m, ah = H-2*m;
+  const flat = Math.min(aw/4, ah/3), turn = Math.min(aw/3, ah/4), rot = turn > flat*1.05, k = rot ? turn : flat;
+  const lw = 4*k, lh = 3*k; return { rot, lw, lh, x: (W-(rot?lh:lw))/2, y: (H-(rot?lw:lh))/2 };
+}
 function cellsA4(){ const W=297,H=210,m=8,cw=(W-2*m)/2,ch=(H-2*m)/2,lw=Math.min(cw-6,(ch-6)*4/3),lh=lw*3/4; return [0,1,2,3].map(i=>{const cx=m+(i%2)*cw, cy=m+Math.floor(i/2)*ch; return {x:cx+(cw-lw)/2, y:cy+(ch-lh)/2, w:lw, h:lh};}); }
 function sheetCanvas(start){
-  const lay = PR.layout, W = lay==='a4x4'?297:100, H = lay==='a4x4'?210:75, s = 1000/W, c = document.createElement('canvas'); c.width = 1000; c.height = Math.round(H*s);
+  const lay = PR.layout, W = lay==='a4x4'?297:PR.size.w, H = lay==='a4x4'?210:PR.size.h, s = 1000/Math.max(W,H), c = document.createElement('canvas'); c.width = Math.round(W*s); c.height = Math.round(H*s);
   const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0,0,c.width,c.height);
   if (lay==='a4x4') {
     cellsA4().forEach((r,i)=>{ const lb = PR.labels[start+i]; if (lb) x.drawImage(lb, r.x*s, r.y*s, r.w*s, r.h*s); });
     x.setLineDash([6,6]); x.strokeStyle = '#999'; x.lineWidth = 1; x.beginPath(); x.moveTo(c.width/2,0); x.lineTo(c.width/2,c.height); x.moveTo(0,c.height/2); x.lineTo(c.width,c.height/2); x.stroke();
-  } else x.drawImage(PR.labels[start], 0, 0, c.width, c.height);
+  } else {
+    const f = labelFit(W, H), lb = PR.labels[start];
+    if (f.rot) { x.save(); x.translate((f.x + f.lh)*s, f.y*s); x.rotate(Math.PI/2); x.drawImage(lb, 0, 0, f.lw*s, f.lh*s); x.restore(); }
+    else x.drawImage(lb, f.x*s, f.y*s, f.lw*s, f.lh*s);
+  }
   return c;
 }
 function renderPreview(){
   const per = LAYOUTS[PR.layout].per, n = PR.labels.length, pages = Math.ceil(n/per);
   $('#pvInfo').textContent = `${n} ป้าย · ${pages} หน้า (${LAYOUTS[PR.layout].en})`;
-  $('#pvSeg').innerHTML = Object.entries(LAYOUTS).map(([k,v])=>`<button type="button" class="${k===PR.layout?'on':''}" data-pvl="${k}">${v.th}</button>`).join('');
+  $('#pvSeg').innerHTML = Object.entries(LAYOUTS).map(([k,v])=>`<button type="button" class="${k===PR.layout?'on':''}" data-pvl="${k}">${k==='label'?'ม้วนสติกเกอร์ (เครื่องพิมพ์ฉลาก)':v.th}</button>`).join('');
+  const sz = $('#pvSize'), cur = `${PR.size.w}x${PR.size.h}`;
+  sz.hidden = PR.layout !== 'label';
+  sz.innerHTML = `<span>ขนาดดวง (มม.)</span><select id="pvPre">${LSIZES.map(([w,h])=>`<option value="${w}x${h}" ${`${w}x${h}`===cur?'selected':''}>${w} x ${h}</option>`).join('')}<option value="" ${LSIZES.some(([w,h])=>`${w}x${h}`===cur)?'':'selected'}>กำหนดเอง</option></select>
+    <label>กว้าง <input id="pvW" type="number" min="20" max="120" value="${PR.size.w}"></label><label>สูง <input id="pvH" type="number" min="15" max="300" value="${PR.size.h}"></label>`;
   const box = $('#pvPages'); box.innerHTML = '';
   for (let p=0;p<pages;p++) { const wrap = document.createElement('div'); wrap.className = 'pvpage'; const cv = sheetCanvas(p*per); cv.className = PR.layout==='a4x4'?'a4':'lb'; wrap.appendChild(cv); const cap = document.createElement('span'); cap.textContent = `หน้า ${p+1} / ${pages}`; wrap.appendChild(cap); box.appendChild(wrap); }
 }
@@ -545,14 +567,14 @@ async function printLabels(list, name){
 async function downloadPDF(){
   const btnEl = $('#pvDl'); btnEl.disabled = true;
   try {
-    const jsPDF = await loadPDF(), a4 = PR.layout==='a4x4';
-    const doc = a4 ? new jsPDF({orientation:'landscape', unit:'mm', format:'a4'}) : new jsPDF({orientation:'landscape', unit:'mm', format:[100,75]});
-    const imgs = PR.labels.map(c=>c.toDataURL('image/jpeg',0.92));
+    const jsPDF = await loadPDF(), a4 = PR.layout==='a4x4', {w:LW, h:LH} = PR.size, lo = LW >= LH ? 'landscape' : 'portrait';
+    const doc = a4 ? new jsPDF({orientation:'landscape', unit:'mm', format:'a4'}) : new jsPDF({orientation:lo, unit:'mm', format:[LW,LH]});
+    const imgs = a4 ? PR.labels.map(c=>c.toDataURL('image/jpeg',0.92)) : PR.labels.map((c,i)=>sheetCanvas(i).toDataURL('image/jpeg',0.92));
     if (a4) { const cells = cellsA4(); for (let p=0;p<imgs.length;p+=4) { if (p) doc.addPage('a4','landscape'); doc.setLineDashPattern([2,2],0); doc.setDrawColor(150); doc.setLineWidth(0.2); doc.line(148.5,0,148.5,210); doc.line(0,105,297,105); for (let i=0;i<4&&p+i<imgs.length;i++) { const r = cells[i]; doc.addImage(imgs[p+i],'JPEG',r.x,r.y,r.w,r.h); } } }
-    else imgs.forEach((im,i)=>{ if (i) doc.addPage([100,75],'landscape'); doc.addImage(im,'JPEG',0,0,100,75); });
+    else imgs.forEach((im,i)=>{ if (i) doc.addPage([LW,LH],lo); doc.addImage(im,'JPEG',0,0,LW,LH); });
     const dl = await getDL();
     if (!dl) { toast('ดาวน์โหลดไม่ได้ในมุมมองนี้ ให้เปิดหน้าใน claude.ai'); return; }
-    await dl.save({filename:`labels-${PR.name}-${a4?'A4':'100x75'}-${YMD}.pdf`, data:doc.output('blob')});
+    await dl.save({filename:`labels-${PR.name}-${a4?'A4':LW+'x'+LH}-${YMD}.pdf`, data:doc.output('blob')});
     $('#pvModal').hidden = true; toast('บันทึกไฟล์ PDF แล้ว เปิดไฟล์แล้วสั่งพิมพ์ได้เลย');
   } catch(e) { toast(e && e.code==='declined' ? 'ยกเลิกการดาวน์โหลด' : `สร้าง PDF ไม่สำเร็จ: ${e.message||e.code||e}`); }
   finally { btnEl.disabled = false; }
@@ -1954,7 +1976,14 @@ $('#mForm').addEventListener('submit', saveForm);
 document.addEventListener('change', e=>{ if (e.target.dataset && e.target.dataset.ap && e.target.dataset.ap.startsWith('item:') && S.mode==='staff') setTimeout(render,0); if (e.target.id==='xlin' && e.target.files[0]) { excelIn(e.target.files[0]); e.target.value=''; } if (e.target.id==='sl8in' && e.target.files[0]) { importSL8(e.target.files[0]); e.target.value=''; } if (e.target.id==='wday' && e.target.value) { W.day = e.target.value; W.pos.clear(); render(); } if (e.target.id==='locin' && e.target.files[0]) { importLocs(e.target.files[0]); e.target.value=''; } });
 $('#pvClose').addEventListener('click', ()=>{ $('#pvModal').hidden = true; });
 $('#pvDl').addEventListener('click', downloadPDF);
-$('#pvSeg').addEventListener('click', e=>{ const b = e.target.closest('[data-pvl]'); if (b) { PR.layout = b.dataset.pvl; renderPreview(); } });
+$('#pvSeg').addEventListener('click', e=>{ const b = e.target.closest('[data-pvl]'); if (b) { PR.layout = b.dataset.pvl; prSave(); renderPreview(); } });
+$('#pvSize').addEventListener('change', e=>{
+  if (e.target.id === 'pvPre') { if (!e.target.value) return; const [w,h] = e.target.value.split('x').map(Number); PR.size = {w,h}; }
+  else { const w = Math.round(+$('#pvW').value), h = Math.round(+$('#pvH').value);
+    if (!(w>=20 && w<=120 && h>=15 && h<=300)) { toast('ขนาดต้องกว้าง 20-120 มม. สูง 15-300 มม.'); renderPreview(); return; }
+    PR.size = {w,h}; }
+  prSave(); renderPreview();
+});
 $('#pvModal').addEventListener('click', e=>{ if (e.target.id==='pvModal') $('#pvModal').hidden = true; });
 $('#mCancel').addEventListener('click', ()=>{ $('#modal').hidden = true; });
 $('#modal').addEventListener('click', e=>{ if (e.target.id==='modal') $('#modal').hidden = true; });
