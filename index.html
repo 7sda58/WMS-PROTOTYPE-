@@ -1335,7 +1335,7 @@ function doneCard(){
     ${r.status==='stored'&&r.loc?`<span class="sdone-loc">ที่ <b class="mono">${esc(r.loc)}</b></span>`:''}
     ${who?`<span class="sdone-sub">ผู้มารับ: <b>${esc(who)}</b></span>`:''}
     ${next?`<span class="sdone-next">${esc(next)}${r.status==='waiting'?` <b class="mono">${esc(plan||'-')}</b>`:''}</span>`:''}
-    <button class="sbtn pri" data-s="donenext"><b>สแกนกล่องต่อไป</b><span>Scan next label</span></button>
+    <button class="sbtn pri" data-s="donenext"><b>📷 สแกนกล่องต่อไป</b><span>เปิดกล้องทันที · Scan next label</span></button>
   </div>`;
 }
 function stPut(){
@@ -1445,7 +1445,7 @@ function sAct(cmd){
   else if (c==='q') { W.qty = Math.max(0, W.qty + +a); }
   else if (c==='bx') { W.box = Math.min(99, Math.max(1, (W.box||1) + +a)); }
   else if (c==='print') { const r = sPlanLines(W.po)[W.li], n = W.box||1; printLabels([{l:sLbl(r, W.qty, n), boxes:n}], r.po+'-L'+r.line); markPrinted([r]); W.step = 1; }
-  else if (c==='donenext') { DONE.row = null; render(); setTimeout(()=>{ const i = document.getElementById('wsc') || document.getElementById('wscan'); if (i) i.focus(); }, 60); return; }
+  else if (c==='donenext') { DONE.row = null; render(); const i = document.getElementById('wsc') || document.getElementById('wscan'); if (i) camOpen(i.id); return; } /* next box: open the camera at once (inside the tap, so the phone allows it) */
   else if (c==='pk') { DONE.row = null; const x = M.waitingPutaway[+a]; if (x) { W.pkItem = x; W.ploc = x.plan||''; W.pnote = ''; } render(); setTimeout(()=>{ const i = document.getElementById('wploc'); if (i) { i.focus(); i.select(); } }, 60); return; }
   else if (c==='pok') { return putDone(); }
   else if (c==='pcancel') { W.pkItem = null; render(); return; }
