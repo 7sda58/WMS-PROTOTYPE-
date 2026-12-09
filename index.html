@@ -309,6 +309,20 @@ div.srow{cursor:default}
 .sres.bad{background:var(--rb);color:var(--r);border:2px solid #eba59f}
 .sbigok{background:#fff;border-radius:14px;padding:28px;text-align:center;display:flex;flex-direction:column;gap:6px;font-size:64px;color:var(--g);line-height:1}
 .sbigok b{font-size:28px;color:var(--ink)}.sbigok span{font-size:16px;color:var(--mut)}
+/* "Done" card after saving a scan */
+.sdone{background:#fff;border:2px solid #9fd1b3;border-radius:16px;padding:22px 18px 18px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}.sdone.fresh{animation:sdonein .28s ease-out}
+.sdone-ic{width:84px;height:84px;border-radius:50%;background:var(--g);color:#fff;display:grid;place-items:center;font-size:50px;font-weight:700;line-height:1}.sdone.fresh .sdone-ic{animation:sdonepop .35s cubic-bezier(.2,1.6,.4,1)}
+.sdone-h{font-size:28px;color:var(--ink);margin-top:4px}
+.sdone-st{font-size:19px;font-weight:700;border-radius:999px;padding:6px 16px}
+.sdone-st.c-a{background:#fff1d6;color:#8a4b00}.sdone-st.c-g{background:var(--gb);color:var(--g)}.sdone-st.c-r{background:var(--rb);color:var(--r)}.sdone-st.c-n{background:#e8ebf0;color:var(--ink)}
+.sdone-it{font-size:17px;font-weight:600;margin-top:4px}
+.sdone-sub{font-size:14px;color:var(--mut)}
+.sdone-loc{font-size:18px}.sdone-loc b{font-size:30px;color:var(--navy)}
+.sdone-next{background:#f4f6f9;border-radius:10px;padding:10px 14px;font-size:16px;width:100%}.sdone-next b{font-size:20px;color:var(--navy)}
+.sdone .sbtn{margin-top:8px}
+@keyframes sdonein{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@keyframes sdonepop{from{transform:scale(.4)}to{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.sdone,.sdone-ic{animation:none}}
 .slabel{display:flex;justify-content:center}
 .lbimg{display:block;width:100%;max-width:380px;height:auto;border-radius:4px;box-shadow:0 1px 4px rgba(0,0,0,.18);background:#fff}
 .labels .lbimg{max-width:none}
@@ -407,6 +421,48 @@ tr[data-q][hidden],.rxitem[hidden]{display:none}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 @media(max-width:1180px){.g21,.g12{grid-template-columns:minmax(0,1fr)}.g3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 @media(max-width:980px){.app{grid-template-columns:minmax(0,1fr)}.side{position:fixed;left:0;top:0;bottom:0;width:250px;transform:translateX(-100%);transition:transform .2s}.side.open{transform:none}.scrim.open{display:block;position:fixed;inset:0;background:rgba(10,20,40,.35);z-index:25}.menu{display:grid;place-items:center}.gsearch{display:none}.g2,.g3{grid-template-columns:minmax(0,1fr)}.flow{grid-template-columns:repeat(2,minmax(0,1fr))}.st:nth-child(2)::after{display:none}.st:nth-child(-n+2){border-bottom:1px solid var(--line2)}.steps{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}}
+/* ---------- Phones ---------- */
+.modeseg:has(#mFull[hidden]){display:none}
+@media(max-width:600px){
+  .top{height:auto;min-height:52px;padding:6px 10px;gap:6px 8px;flex-wrap:wrap}
+  .top .modeseg{order:9;flex:1 0 100%;margin:0}.top .modeseg button{flex:1}
+  .top>div:not(.tmeta):not(.modeseg){min-width:0}
+  .crumb{display:none}.ptitle{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  body.staff .top>div:has(#ptitle){display:none}
+  .tlogo{height:26px}
+  .gsearch{display:none}
+  .modeseg button{padding:0 9px;height:32px;font-size:13px}
+  .tmeta{gap:6px;margin-left:auto}
+  .mockpill{font-size:11px;padding:3px 6px}
+  .av.user{max-width:92px;overflow:hidden;text-overflow:ellipsis;padding:0 8px}
+  .content,body.staff .content{padding:12px 12px 24px}
+  .swrap{gap:12px}
+  .shello h2{font-size:24px}.shello p{font-size:14px}
+  .stiles{gap:10px}.stile{min-height:112px;padding:14px;gap:0}.stile svg{width:30px;height:30px}.stile b{font-size:20px}.stile .en{display:none}.stile .ct{font-size:13px;padding:2px 7px}
+  .stile.wide{min-height:96px}
+  .stop{gap:10px}.stop h2{font-size:21px}.stop p{font-size:12.5px}.sback{height:42px;padding:0 12px;font-size:15px}
+  .sscan{padding:12px}.sscan span{font-size:15px}.sscan input{height:50px;font-size:19px}
+  .srow{padding:12px;min-height:62px;gap:10px}.srow b{font-size:16px}.srow span{font-size:13px}.srow .sr b{font-size:18px}
+  .scard{padding:14px}.scard .big{font-size:19px}
+  .sgrid{gap:8px}.sgrid div{padding:8px 10px}.sgrid b{font-size:19px}.sgrid b.mono{font-size:20px}
+  .sopts{grid-template-columns:1fr 1fr;gap:8px}.sopt{min-height:62px}.sopt b{font-size:17px}
+  .sqty button{width:58px;height:58px;font-size:30px}.sqty input{width:118px;height:58px;font-size:30px}
+  .sbtn{min-height:56px}.sbtn b{font-size:18px}
+  .sdone{padding:18px 14px 14px}.sdone-ic{width:72px;height:72px;font-size:42px}.sdone-h{font-size:24px}.sdone-st{font-size:17px}
+  /* Receiving / Put-away tables become cards */
+  .rxv .phead p{font-size:12px}
+  .rxv .ovgrid{grid-template-columns:1fr 1fr;gap:8px}.rxv .ovc{padding:10px 12px}.rxv .ovc .ovn{font-size:26px}.rxv .ovc b{font-size:15px}.rxv .ovc .ovs{display:none}
+  .rxbar{gap:8px}.rxbar .seg{overflow-x:auto;max-width:100%}.rxbar .inp.wide{min-width:0;max-width:none;width:100%;flex-basis:100%}
+  .rxv .scroll{overflow:visible}
+  .rxv table.t,.rxv .t tbody{display:block}.rxv .t thead{display:none}
+  .rxv .t tr{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;padding:12px 14px;border-bottom:1px solid var(--line2)}
+  .rxv .t td{display:block;padding:0;border:0;text-align:left!important;white-space:normal!important;font-size:14px}
+  .rxv .t td:before{content:attr(data-h);display:block;font-size:11px;color:var(--mut);font-weight:500}
+  .rxv .t td[data-h="สินค้า"]{grid-column:1/-1;order:-1;font-weight:600;font-size:15px}.rxv .t td[data-h="สินค้า"]:before{display:none}
+  .rxv .t tr[hidden]{display:none}
+  .rxin{padding:14px 14px 28px}
+  .rxitem{padding:10px 12px}
+}
 @media(max-width:600px){.tmeta .dt,.tmeta .sh{display:none}.content{padding-top:12px}.phead h1{font-size:20px}.locs{grid-template-columns:1fr}.hb{grid-template-columns:minmax(90px,max-content) minmax(0,1fr) 54px}.db{grid-template-columns:minmax(100px,max-content) minmax(0,1fr) max-content}.vsum{grid-template-columns:1fr 1fr 1fr}}
 </style>
 
@@ -483,7 +539,7 @@ const SV = { print:'<svg viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4v-7h16v7
   ok:'<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>',
   qr:'<svg viewBox="0 0 24 24"><path d="M3 7V3h4M17 3h4v4M21 17v4h-4M7 21H3v-4M7 12h10"/></svg>' };
 const panel = (title, body, opt={}) => `<section class="panel" ${opt.style?`style="${opt.style}"`:''}><div class="ph"><h3>${esc(title)}</h3>${opt.sub?`<span class="sub">${esc(opt.sub)}</span>`:''}${opt.r?`<div class="r">${opt.r}</div>`:''}</div>${opt.tb||''}<div class="pb ${opt.flush?'flush':''}">${body}</div></section>`;
-const table = (cols, rows, opt={}) => `<div class="scroll"><table class="t"><thead><tr>${cols.map(c=>`<th class="${c.c||''}">${c.h}</th>`).join('')}</tr></thead><tbody>${rows.map((r,i)=>`<tr ${opt.rowAttr?opt.rowAttr(r,i):''}>${cols.map(c=>`<td class="${c.c||''}">${c.f?c.f(r,i):esc(r[c.k])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+const table = (cols, rows, opt={}) => `<div class="scroll"><table class="t"><thead><tr>${cols.map(c=>`<th class="${c.c||''}">${c.h}</th>`).join('')}</tr></thead><tbody>${rows.map((r,i)=>`<tr ${opt.rowAttr?opt.rowAttr(r,i):''}>${cols.map(c=>`<td class="${c.c||''}" data-h="${esc(String(c.h).replace(/<[^>]*>/g,''))}">${c.f?c.f(r,i):esc(r[c.k])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 const tabs = (page, list) => `<div class="tabs">${list.map(([id,l,n])=>`<button class="tab ${S.tab[page]===id?'on':''}" data-tab="${page}:${id}">${esc(l)}${n?`<span class="n">${n}</span>`:''}</button>`).join('')}</div>`;
 const head = (h, p, acts='') => `<div class="phead"><div><h1>${esc(h)}</h1><p>${esc(p)}</p></div>${acts?`<div class="acts">${acts}</div>`:''}</div>`;
 const tb = inner => `<div class="tb">${inner}</div>`;
@@ -791,8 +847,8 @@ P.receiving = () => {
       {h:'รับ / สั่ง',f:qtyCell,c:'nw'},{h:'กล่อง',f:p=>esc(p.box||'-'),c:'num'},{h:'คนรับ',f:p=>esc(p.by||'-')},{h:'สถานะ',f:stChip},{h:'Location',f:locTd}], rows, {rowAttr:rowOpen})
       : rxEmpty('ยังไม่มีการรับของในช่วงนี้ (นับเมื่อพนักงานสแกนป้ายครั้งแรก)'), {flush:true, sub:`${rows.length} กล่อง · แตะแถวเพื่อดูสถานะและประวัติ`});
   }
-  return head('รับเข้า', 'ของที่รับแล้ว (สแกนป้ายครั้งแรก) จาก Google Sheet ทุกเครื่องเห็นเหมือนกัน อัปเดตทุก 15 วินาที') + cards +
-    `<div class="rxbar">${rangeSeg('f', R.f)}<div class="seg"><button class="${R.view==='box'?'on':''}" data-rx="view:box">ทีละกล่อง</button><button class="${R.view==='po'?'on':''}" data-rx="view:po">ตาม PO</button></div>${rxSearch('ค้นหา PO, Item, ชื่อสินค้า, Location, คนรับ')}<span class="rxn d"></span>${R.st?`<button class="btn sm" data-rx="st:${R.st}">ล้างตัวกรองสถานะ ✕</button>`:''}</div>` + body + rxDrawer();
+  return '<div class="rxv">' + head('รับเข้า', 'ของที่รับแล้ว (สแกนป้ายครั้งแรก) จาก Google Sheet ทุกเครื่องเห็นเหมือนกัน อัปเดตทุก 15 วินาที') + cards +
+    `<div class="rxbar">${rangeSeg('f', R.f)}<div class="seg"><button class="${R.view==='box'?'on':''}" data-rx="view:box">ทีละกล่อง</button><button class="${R.view==='po'?'on':''}" data-rx="view:po">ตาม PO</button></div>${rxSearch('ค้นหา PO, Item, ชื่อสินค้า, Location, คนรับ')}<span class="rxn d"></span>${R.st?`<button class="btn sm" data-rx="st:${R.st}">ล้างตัวกรองสถานะ ✕</button>`:''}</div>` + body + '</div>' + rxDrawer();
 };
 
 P.putaway = () => {
@@ -819,7 +875,7 @@ P.putaway = () => {
       <div class="rxlocs">${g.L.map(l=>`<span class="rxloc ${g.plan&&l.loc!==String(g.plan).toUpperCase()?'off':''}"><b class="mono">${esc(l.loc)}</b><span>${l.n} กล่อง · ${nf(l.qty)} ${esc(g.uom)}</span></span>`).join('')}</div></div>`).join('')}</div>` : rxEmpty('ยังไม่มีของที่จัดเก็บผ่านระบบ'),
     {flush:true, sub:'ทุกที่ที่สินค้าแต่ละตัวถูกจัดเก็บ (จากการสแกนจัดเก็บ) สินค้าที่แยกเก็บหลายที่แสดงก่อน · กรอบส้ม = ไม่ใช่ Location ระบบ'});
   if (t==='other') body = bar() + panel('ผิดปกติ', other.length ? table([{h:'เวลา',f:p=>tShow(p.t1),c:'nw'},{h:'Item',f:itemTd},{h:'สินค้า',f:p=>esc(p.desc)},{h:'PO / Line',f:p=>`<span class="mono">${esc(p.po)}</span> <span class="d">/ ${esc(p.line)}</span>`,c:'nw'},{h:'หมายเหตุ',f:p=>`<b style="color:#b3261e">${esc(p.note||'-')}</b>`},{h:'โดย',f:p=>esc((p.ev[p.ev.length-1].user)||'-')}], other, {rowAttr:rowOpen}) : rxEmpty('ไม่มีรายการผิดปกติ'), {flush:true});
-  return head('จัดเก็บ', 'สถานะกล่องที่รับเข้าแล้ว จาก Google Sheet ทุกเครื่องเห็นเหมือนกัน อัปเดตทุก 15 วินาที') + tb_ + body + rxDrawer();
+  return '<div class="rxv">' + head('จัดเก็บ', 'สถานะกล่องที่รับเข้าแล้ว จาก Google Sheet ทุกเครื่องเห็นเหมือนกัน อัปเดตทุก 15 วินาที') + tb_ + body + '</div>' + rxDrawer();
 };
 
 document.addEventListener('click', e => {
@@ -1133,7 +1189,7 @@ P.kpi = () => {
 
 /* ================= STAFF MODE (simple, step-by-step, Thai first) ================= */
 const W = { pos:new Set(), flow:null, step:0, po:null, li:0, qty:0, done:{}, pk:0, scan:null, ml:0, mq:{}, mscan:{}, q:'' };
-const sReset = () => Object.assign(W, { flow:null, step:0, po:null, li:0, qty:0, pk:0, scan:null, ml:0, mq:{}, mscan:{}, delAsk:false, pkItem:null, ploc:'', pnote:'' });
+const sReset = () => (DONE.row = null, Object.assign(W, { flow:null, step:0, po:null, li:0, qty:0, pk:0, scan:null, ml:0, mq:{}, mscan:{}, delAsk:false, pkItem:null, ploc:'', pnote:'' }));
 const sBtn = (cmd, th, en, cls='') => `<button class="sbtn ${cls}" data-s="${esc(cmd)}"><b>${th}</b>${en?`<span>${en}</span>`:''}</button>`;
 const sSteps = (labels, cur) => `<div class="ssteps">${labels.map((l,i)=>`<div class="${i<cur?'done':i===cur?'cur':''}"><i>${i<cur?'✓':i+1}</i><span>${l}</span></div>`).join('')}</div>`;
 const sTop = (th, en, back='home') => `<div class="stop"><button class="sback" data-s="${back}">‹ กลับ</button><div><h2>${th}</h2><p>${en}</p></div></div>`;
@@ -1251,9 +1307,36 @@ function putDone(){
   const d = new Date(), t = `${TODAY} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`, m = p.item ? master(p.item) : null;
   const row = {id:newId(), time:t, code:p.label, type:'Package', po:p.po, line:p.line, box:p.box, item:p.item, desc:p.desc, qty:p.qty, uom:p.uom, planLoc:p.plan||'', loc, onhand:m?m[3]:'', status:'stored', note: (moved?'เปลี่ยน Location: ':'') + note};
   SL.push(row); slSave(); queue('scan', [row]);
-  toast(`จัดเก็บแล้ว: ${p.desc} ที่ ${loc}`);
+  DONE.row = row; doneFeedback();
   W.pkItem = null; W.ploc = ''; W.pnote = ''; render();
   setTimeout(()=>{ const i = document.getElementById('wscan'); if (i) i.focus(); }, 60);
+}
+/* "Done" card after a save: big ✓, what happened, and the box's status now (same words as the web app) */
+const DONE = { row:null };
+const DONE_TXT = { waiting:['รับของแล้ว','รอจัดเก็บ','a','ขั้นต่อไป: นำไปเก็บที่'], stored:['จัดเก็บแล้ว','จัดเก็บแล้ว','g',''], waitpick:['รับของแล้ว','รอผู้ใช้มารับ','a','ขั้นต่อไป: วางที่จุดรอรับ (Pickup area)'], picked:['ส่งมอบแล้ว','ผู้ใช้รับแล้ว','g',''], other:['บันทึกแล้ว','ผิดปกติ','r','หัวหน้าจะเห็นในหน้า "ผิดปกติ"'] };
+function doneFeedback(){
+  DONE.fresh = true;
+  if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return; /* phones allow sound / vibration only after a tap */
+  try { navigator.vibrate && navigator.vibrate(90); } catch(e) {}
+  try { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; const a = doneFeedback.ac || (doneFeedback.ac = new A()), o = a.createOscillator(), g = a.createGain(); o.frequency.value = 1320; g.gain.setValueAtTime(.12, a.currentTime); g.gain.exponentialRampToValueAtTime(.001, a.currentTime+.18); o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime+.2); } catch(e) {}
+}
+function doneCard(){
+  const r = DONE.row; if (!r) return '';
+  const [h, st, tone, next] = DONE_TXT[r.status] || ['บันทึกแล้ว', stTh(r.status), 'n', ''];
+  const plan = r.item ? ((master(r.item)||[])[5] || r.planLoc) : '';
+  const who = r.status==='picked' ? pickedBy(r) : '';
+  const fresh = DONE.fresh; DONE.fresh = false; /* animate only when it first appears, not on the 15 s refresh */
+  return `<div class="sdone${fresh?' fresh':''}" role="status" aria-live="polite">
+    <div class="sdone-ic">✓</div>
+    <b class="sdone-h">เสร็จแล้ว</b>
+    <span class="sdone-st c-${tone}" title="${esc(h)}">${esc(st)}</span>
+    <span class="sdone-it">${esc(r.desc||'')}</span>
+    <span class="sdone-sub mono">${r.item?esc(r.item):'ไม่มีรหัสไอเทม'} · PO ${esc(r.po)} / ${esc(r.line)}${r.box?' · กล่อง '+esc(r.box):''}${r.qty!==''&&r.qty!=null?' · '+esc(r.qty)+' '+esc(r.uom||''):''}</span>
+    ${r.status==='stored'&&r.loc?`<span class="sdone-loc">ที่ <b class="mono">${esc(r.loc)}</b></span>`:''}
+    ${who?`<span class="sdone-sub">ผู้มารับ: <b>${esc(who)}</b></span>`:''}
+    ${next?`<span class="sdone-next">${esc(next)}${r.status==='waiting'?` <b class="mono">${esc(plan||'-')}</b>`:''}</span>`:''}
+    <button class="sbtn pri" data-s="donenext"><b>สแกนกล่องต่อไป</b><span>Scan next label</span></button>
+  </div>`;
 }
 function stPut(){
   const list = M.waitingPutaway, p = W.pkItem;
@@ -1272,6 +1355,7 @@ function stPut(){
     <div class="sdelb">${sBtn('pcancel','ยกเลิก','Cancel')}${sBtn('pok','ยืนยันจัดเก็บ','Confirm put-away','pri')}</div>`;
   }
   return `<div class="swrap">${sTop('จัดเก็บ','Put away')}
+    ${p ? '' : doneCard()}
     <label class="sscan"><span>สแกน QR บนป้ายกล่อง (หรือพิมพ์ แล้วกด Enter)</span><span class="camrow"><input id="wscan" class="mono" placeholder="PKG-..." autocomplete="off"><button type="button" class="scam" data-cam="wscan" aria-label="สแกนด้วยกล้อง">📷</button></span></label>
     ${card}
     <div class="sbar"><h3 class="sh3">กล่องที่รอจัดเก็บ (${list.length})</h3></div>
@@ -1361,7 +1445,8 @@ function sAct(cmd){
   else if (c==='q') { W.qty = Math.max(0, W.qty + +a); }
   else if (c==='bx') { W.box = Math.min(99, Math.max(1, (W.box||1) + +a)); }
   else if (c==='print') { const r = sPlanLines(W.po)[W.li], n = W.box||1; printLabels([{l:sLbl(r, W.qty, n), boxes:n}], r.po+'-L'+r.line); markPrinted([r]); W.step = 1; }
-  else if (c==='pk') { const x = M.waitingPutaway[+a]; if (x) { W.pkItem = x; W.ploc = x.plan||''; W.pnote = ''; } render(); setTimeout(()=>{ const i = document.getElementById('wploc'); if (i) { i.focus(); i.select(); } }, 60); return; }
+  else if (c==='donenext') { DONE.row = null; render(); setTimeout(()=>{ const i = document.getElementById('wsc') || document.getElementById('wscan'); if (i) i.focus(); }, 60); return; }
+  else if (c==='pk') { DONE.row = null; const x = M.waitingPutaway[+a]; if (x) { W.pkItem = x; W.ploc = x.plan||''; W.pnote = ''; } render(); setTimeout(()=>{ const i = document.getElementById('wploc'); if (i) { i.focus(); i.select(); } }, 60); return; }
   else if (c==='pok') { return putDone(); }
   else if (c==='pcancel') { W.pkItem = null; render(); return; }
   else if (c==='loc') { W.scan = a; }
@@ -1753,7 +1838,7 @@ const lastOfCode = code => { const c = String(code||'').toUpperCase(); for (let 
 function nextStatus(r){ if (!r || r.err || r.type!=='Package') return ''; const p = lastOfCode(r.code); const s = p ? p.status : '';
   if (r.sundry) return s==='waitpick' ? 'picked' : s==='waiting' ? 'stored' : s ? '' : 'waitpick';
   return s==='waiting' ? 'stored' : s ? '' : 'waiting'; }
-function scanDo(v){ const r = decode(v); SC.res = r; SC.status = nextStatus(r); SC.note = ''; SC.loc = r && !r.err ? (r.loc||'') : ''; SC.qty = r && !r.err && r.qty!=null ? String(r.qty) : ''; render(); }
+function scanDo(v){ DONE.row = null; const r = decode(v); SC.res = r; SC.status = nextStatus(r); SC.note = ''; SC.loc = r && !r.err ? (r.loc||'') : ''; SC.qty = r && !r.err && r.qty!=null ? String(r.qty) : ''; render(); }
 function qtyWarn(){ const r = SC.res; if (!r || r.qty===''||r.qty==null || String(SC.qty).trim()==='' || +SC.qty===+r.qty) return '';
   return `<div class="swarn">${+SC.qty<+r.qty?'รับไม่ครบ':'รับเกินแผน'} ${esc(SC.qty)}/${esc(r.qty)} ${esc(r.uom||'')} กรุณาใส่หมายเหตุ</div>`; }
 function scanSave(){
@@ -1770,7 +1855,7 @@ function scanSave(){
   const qnote = short ? `${got<exp?'รับไม่ครบ':'รับเกิน'} ${got}/${exp}` : '';
   const d = new Date(), t = `${TODAY} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
   const row = {id:newId(), time:t, code:r.code, type:r.type, po:r.po, line:r.line, box:r.box, item:r.item, desc:r.desc, qty:got??'', uom:r.uom, planLoc:r.loc||'', loc:SC.loc.trim().toUpperCase(), onhand:r.onhand??'', status:SC.status, note:[SC.status==='picked' ? 'ผู้มารับ: '+String(SC.by).trim() : '', qnote, SC.note.trim()].filter(Boolean).join(' · ')}; SL.push(row);
-  slSave(); queue('scan', [row]); toast(`บันทึกแล้ว: ${stTh(SC.status)}`); SC.res = null; SC.by = ''; render();
+  slSave(); queue('scan', [row]); DONE.row = row; doneFeedback(); SC.res = null; SC.by = ''; render(); window.scrollTo(0,0);
   setTimeout(()=>{ const i = document.getElementById('wsc'); if (i) i.focus(); }, 50);
 }
 function scanLogTable(limit){
@@ -1804,8 +1889,9 @@ function stScan(){
     ${sBtn('scsave','บันทึก','Save status','pri')}`;
   }
   return `<div class="swrap">${sTop('สแกนป้าย','Scan label')}
+    ${r ? '' : doneCard()}
     <label class="sscan"><span>สแกน QR บนป้าย (หรือพิมพ์ แล้วกด Enter)</span><span class="camrow"><input id="wsc" class="mono" placeholder="PKG-... / เลข PO / รหัส Item" autocomplete="off"><button type="button" class="scam" data-cam="wsc" aria-label="สแกนด้วยกล้อง">📷</button></span></label>
-    ${!r?`<div class="sdemo"><span>ทดลองโดยไม่ใช้เครื่องสแกน:</span>${ex1?sBtn('scex:'+pkgId(ex1),'ป้ายกล่อง '+esc(ex1.item),''):''}${ex2?sBtn('scex:'+pkgId(ex2),'ป้ายไม่มีรหัสไอเทม '+esc(ex2.desc),''):''}</div>`:''}
+    ${!r&&!DONE.row?`<div class="sdemo"><span>ทดลองโดยไม่ใช้เครื่องสแกน:</span>${ex1?sBtn('scex:'+pkgId(ex1),'ป้ายกล่อง '+esc(ex1.item),''):''}${ex2?sBtn('scex:'+pkgId(ex2),'ป้ายไม่มีรหัสไอเทม '+esc(ex2.desc),''):''}</div>`:''}
     ${res}
     <div class="sbar"><h3 class="sh3">ประวัติการสแกน (${SL.length})</h3></div>
     <div class="sstat"><span class="chip c-g">จัดเก็บแล้ว ${cnt('stored')}</span><span class="chip c-a">รอจัดเก็บ ${cnt('waiting')}</span><span class="chip c-a">รอรับ ${cnt('waitpick')}</span><span class="chip c-g">รับแล้ว ${cnt('picked')}</span><span class="chip c-n">อื่นๆ ${cnt('other')}</span></div>
