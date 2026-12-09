@@ -366,14 +366,38 @@ body.staff .tlogo{display:block}
 .camView{position:relative;background:#000;border-radius:12px;overflow:hidden;aspect-ratio:3/4;max-height:60vh}.camView video{width:100%;height:100%;object-fit:cover}
 .camFrame{position:absolute;inset:18%;border:3px solid #4ade80;border-radius:12px;box-shadow:0 0 0 999px rgba(0,0,0,.25)}
 #camMsg{margin:0;color:#3d4757;font-size:14px;text-align:center}.camPhoto{cursor:pointer}
-.camCont{display:none;flex-direction:column;gap:8px}#camOv.cont .camCont{display:flex}#camOv.cont .camPhoto{display:none}
-#camOv.cont .camView{max-height:38vh}#camOv.cont .camBox{max-height:100%;overflow:auto}
-.camStat{border-radius:12px;padding:12px;font-size:17px;font-weight:600;text-align:center;background:#eef1f6;color:var(--ink);line-height:1.35}.camStat small{font-weight:500;font-size:13px}
-.camStat.ok{background:var(--gb);color:#14532d;border:2px solid #9fd1b3}.camStat.warn{background:#fff1d6;color:#8a4b00;border:2px solid #f0c674}.camStat.bad{background:var(--rb);color:var(--r);border:2px solid #eba59f}
-.camRow{display:flex;justify-content:space-between;align-items:center;gap:8px}.camRow b{font-size:18px}
-.camBtn{border:1px solid var(--line);background:#fff;border-radius:10px;height:40px;padding:0 12px;font:600 14px inherit;font-family:inherit;cursor:pointer}.camBtn:disabled{opacity:.4}
-.camNc{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)}.camNc .seg{display:flex}.camNc .seg button{flex:1}
-.camList{margin:0;padding:0 0 0 18px;font-size:13px;display:flex;flex-direction:column;gap:3px}.camList:empty{display:none}
+/* continuous mode = full-screen camera, little text, big colour flash */
+.camCont{display:none}
+#camOv.cont{padding:0;background:#000}
+#camOv.cont .camBox{position:fixed;inset:0;width:auto;padding:0;border-radius:0;background:#000;gap:0}
+#camOv.cont .camHead,#camOv.cont #camMsg,#camOv.cont .camPhoto{display:none}
+#camOv.cont .camView{position:absolute;inset:0;max-height:none;aspect-ratio:auto;border-radius:0}
+#camOv.cont .camFrame{inset:auto;left:50%;top:46%;width:min(68vw,320px);aspect-ratio:1;transform:translate(-50%,-50%);border:4px solid rgba(255,255,255,.9);border-radius:22px;box-shadow:0 0 0 999px rgba(0,0,0,.45);transition:border-color .15s}
+#camOv.cont .camFrame:after{content:"";position:absolute;left:8%;right:8%;height:3px;top:10%;background:#4ade80;border-radius:3px;box-shadow:0 0 12px #4ade80;animation:cscan 1.6s ease-in-out infinite alternate}
+@keyframes cscan{to{top:88%}}
+#camOv.hit-ok .camFrame{border-color:#22c55e}#camOv.hit-dup .camFrame{border-color:#f59e0b}#camOv.hit-bad .camFrame{border-color:#ef4444}
+#camOv[class*="hit-"] .camFrame:after{display:none}
+#camOv.cont .camCont{display:block;position:absolute;inset:0;pointer-events:none}
+.camCont>*>*{pointer-events:auto}
+.ctop{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:max(12px,env(safe-area-inset-top)) 14px 12px}
+.ccnt{background:rgba(0,0,0,.55);color:#fff;border-radius:999px;padding:6px 16px;display:flex;align-items:baseline;gap:6px}.ccnt b{font-size:26px;line-height:1}.ccnt span{font-size:14px;opacity:.85}
+#camDoneBtn{border:0;background:#fff;color:#0f1d38;border-radius:999px;height:44px;padding:0 22px;font:700 16px inherit;font-family:inherit;cursor:pointer}
+.cbot{position:absolute;left:0;right:0;bottom:0;padding:12px 14px max(16px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;align-items:center}
+.camStat{max-width:100%;background:rgba(0,0,0,.6);color:#fff;border-radius:999px;padding:9px 18px;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.camStat.ok{background:#15803d}.camStat.warn{background:#b45309}.camStat.bad{background:#b91c1c}
+.crow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.cchip{border:0;background:rgba(255,255,255,.16);color:#fff;border-radius:999px;height:38px;padding:0 14px;font:600 13px inherit;font-family:inherit;cursor:pointer;backdrop-filter:blur(4px)}.cchip:disabled{opacity:.35}
+.cflash{position:absolute;inset:0 0 8% 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;opacity:0;pointer-events:none!important}
+.cflash i{font-style:normal;width:120px;height:120px;border-radius:50%;display:grid;place-items:center;font-size:72px;font-weight:800;color:#fff;box-shadow:0 8px 30px rgba(0,0,0,.35)}
+.cflash b{color:#fff;font-size:24px;background:rgba(0,0,0,.35);padding:4px 16px;border-radius:999px;backdrop-filter:blur(3px)}
+.cflash i{backdrop-filter:blur(3px);border:3px solid rgba(255,255,255,.7)}
+.cflash.ok{background:radial-gradient(circle at 50% 50%,rgba(34,197,94,.28),rgba(34,197,94,.12) 70%)}.cflash.ok i{background:rgba(22,163,74,.55)}
+.cflash.dup{background:radial-gradient(circle at 50% 50%,rgba(245,158,11,.28),rgba(245,158,11,.12) 70%)}.cflash.dup i{background:rgba(217,119,6,.55)}
+.cflash.bad{background:radial-gradient(circle at 50% 50%,rgba(239,68,68,.28),rgba(239,68,68,.12) 70%)}.cflash.bad i{background:rgba(220,38,38,.55)}
+#camOv.hit-ok .camFrame{box-shadow:0 0 0 999px rgba(0,0,0,.25),0 0 24px #22c55e}#camOv.hit-dup .camFrame{box-shadow:0 0 0 999px rgba(0,0,0,.25),0 0 24px #f59e0b}#camOv.hit-bad .camFrame{box-shadow:0 0 0 999px rgba(0,0,0,.25),0 0 24px #ef4444}
+.cflash.ok,.cflash.dup,.cflash.bad{animation:cflash .9s ease-out forwards}.cflash.ok i,.cflash.dup i,.cflash.bad i{animation:cpop .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes cflash{0%{opacity:1}55%{opacity:1}100%{opacity:0}}
+@keyframes cpop{0%{transform:scale(.3)}100%{transform:scale(1)}}
 
 .navdemo{opacity:.55}.navdemo:hover{opacity:.9}
 .ovgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:16px}
@@ -1589,11 +1613,12 @@ function camUI(){
     <div class="camView"><video id="camV" playsinline muted></video><div class="camFrame"></div></div>
     <p id="camMsg">หันกล้องไปที่ QR บนป้าย ระบบจะอ่านให้เอง</p>
     <div class="camCont">
-      <div id="camStat" class="camStat">เล็งป้ายกล่องแรกได้เลย</div>
-      <div class="camRow"><b id="camCnt">รับแล้ว 0 กล่อง</b><button type="button" id="camUndo" class="camBtn" disabled>↶ ยกเลิกล่าสุด</button></div>
-      <div class="camNc"><span>ของไม่มีรหัสไอเทม บันทึกเป็น</span><div class="seg" id="camNc"><button type="button" data-nc="waitpick">รอผู้ใช้มารับ</button><button type="button" data-nc="waiting">รอจัดเก็บ</button></div></div>
-      <ol id="camList" class="camList"></ol>
-      <button type="button" id="camDoneBtn" class="sbtn pri"><b>เสร็จ</b><span>ปิดกล้อง</span></button>
+      <div class="ctop"><div class="ccnt"><b id="camCnt">0</b><span>กล่อง</span></div><button type="button" id="camDoneBtn">เสร็จ</button></div>
+      <div class="cflash" id="camFlash"><i id="camIcon">✓</i><b id="camFlashT"></b></div>
+      <div class="cbot">
+        <div id="camStat" class="camStat">เล็ง QR ให้อยู่ในกรอบ</div>
+        <div class="crow"><button type="button" id="camNcBtn" class="cchip"></button><button type="button" id="camUndo" class="cchip" disabled>↶ ยกเลิก</button></div>
+      </div>
     </div>
     <label class="sbtn camPhoto"><b>แนบรูป / ถ่ายรูป QR</b><span>Use a photo instead</span><input type="file" id="camFile" accept="image/*" hidden></label></div>`;
   document.body.appendChild(o);
@@ -1602,7 +1627,7 @@ function camUI(){
   o.querySelector('#camFile').onchange = e=>{ const f = e.target.files[0]; e.target.value = ''; if (f) camFromFile(f); };
   o.querySelector('#camUndo').onclick = contUndo;
   o.querySelector('#camDoneBtn').onclick = camClose;
-  o.querySelector('#camNc').onclick = e=>{ const b = e.target.closest('[data-nc]'); if (!b) return; CONT.nc = b.dataset.nc; try { localStorage.setItem('dss-contnc', CONT.nc); } catch(x) {} contUI(); };
+  o.querySelector('#camNcBtn').onclick = ()=>{ CONT.nc = CONT.nc==='waitpick' ? 'waiting' : 'waitpick'; try { localStorage.setItem('dss-contnc', CONT.nc); } catch(x) {} contUI(); };
   return o;
 }
 /* ---------- Continuous receiving: camera stays open, every new box label is saved at once with a beep ----------
@@ -1621,37 +1646,45 @@ function beep(kind){
 function contUI(msg, tone){
   const s = document.getElementById('camStat'); if (!s) return;
   if (msg != null) { s.innerHTML = msg; s.className = 'camStat ' + (tone||''); }
-  document.getElementById('camCnt').textContent = `รับแล้ว ${CONT.n} กล่อง`;
+  document.getElementById('camCnt').textContent = CONT.n;
   document.getElementById('camUndo').disabled = !CONT.hold;
-  document.querySelectorAll('#camNc [data-nc]').forEach(b=>b.classList.toggle('on', b.dataset.nc===CONT.nc));
-  document.getElementById('camList').innerHTML = CONT.list.slice(-5).reverse().map(r=>`<li><b>${esc(r.item||'ไม่มีรหัสไอเทม')}</b> ${esc(r.desc)} · กล่อง ${esc(r.box||'-')} <span class="chip c-a">${esc(stTh(r.status))}</span></li>`).join('');
+  document.getElementById('camNcBtn').textContent = `ไม่มีรหัสไอเทม → ${stTh(CONT.nc)} ⇄`;
+}
+/* big full-screen flash so staff see the result without reading: green ✓ saved, orange ! already, red ✕ wrong */
+function contFlash(kind, text){
+  const f = document.getElementById('camFlash'), o = document.getElementById('camOv'); if (!f) return;
+  document.getElementById('camIcon').textContent = kind==='ok' ? '✓' : kind==='dup' ? '!' : '✕';
+  document.getElementById('camFlashT').textContent = text;
+  f.className = 'cflash'; o.classList.remove('hit-ok','hit-dup','hit-bad'); void f.offsetWidth;
+  f.className = 'cflash ' + kind; o.classList.add('hit-' + kind);
+  clearTimeout(contFlash.t); contFlash.t = setTimeout(()=>o.classList.remove('hit-ok','hit-dup','hit-bad'), 900);
 }
 function contCommit(){ const h = CONT.hold; if (!h) return; clearTimeout(h.t); CONT.hold = null; queue('scan', [h.row]); }
 function contUndo(){
   const h = CONT.hold; if (!h) return; clearTimeout(h.t); CONT.hold = null;
   const i = SL.findIndex(x=>x.id===h.row.id); if (i>=0) SL.splice(i,1); slSave();
   CONT.list = CONT.list.filter(x=>x.id!==h.row.id); CONT.n = Math.max(0, CONT.n-1); CONT.seen.delete(String(h.row.code).toUpperCase());
-  contUI(`↶ ยกเลิกแล้ว: ${esc(h.row.desc)} กล่อง ${esc(h.row.box||'-')}`, 'warn');
+  contUI(`↶ ยกเลิกแล้ว · ${esc(h.row.item||'ไม่มีรหัสไอเทม')} กล่อง ${esc(h.row.box||'-')}`, 'warn');
 }
 function contHit(text){
   const raw = String(text).trim(), now = Date.now(), r = decode(raw), key = (r && r.code ? r.code : raw).toUpperCase();
   const last = CONT.seen.get(key); if (last && now - last < 4000) return; /* same label still in front of the camera */
   CONT.seen.set(key, now);
-  if (!r || r.err || r.type!=='Package') { beep('bad'); return contUI(`✕ ${esc(r && r.err ? r.err : 'ไม่ใช่ป้ายกล่องของระบบ')}`, 'bad'); }
+  if (!r || r.err || r.type!=='Package') { beep('bad'); contFlash('bad', 'ไม่ใช่ป้ายกล่อง'); return contUI(`✕ ไม่พบในระบบ`, 'bad'); }
   const prev = lastOfCode(r.code);
-  if (prev) { beep('dup'); return contUI(`! รับไปแล้ว: ${esc(r.desc)} กล่อง ${esc(r.box||'-')} <small>(${esc(stTh(prev.status))})</small>`, 'warn'); }
+  if (prev) { beep('dup'); contFlash('dup', 'รับไปแล้ว'); return contUI(`! ${esc(r.item||'ไม่มีรหัสไอเทม')} กล่อง ${esc(r.box||'-')} · ${esc(stTh(prev.status))}`, 'warn'); }
   contCommit();
   const status = r.sundry ? CONT.nc : 'waiting', d = new Date(), t = `${TODAY} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
   const row = {id:newId(), time:t, code:r.code, type:r.type, po:r.po, line:r.line, box:r.box, item:r.item, desc:r.desc, qty:r.qty??'', uom:r.uom, planLoc:r.loc||'', loc:'', onhand:r.onhand??'', status, note:''};
   SL.push(row); slSave(); CONT.n++; CONT.list.push(row);
   CONT.hold = {row, t:setTimeout(contCommit, 5000)};
-  beep('ok');
-  contUI(`✓ ${esc(r.item||'ไม่มีรหัสไอเทม')} · ${esc(r.desc)}<br><small>PO ${esc(r.po)} / ${esc(r.line)} · กล่อง ${esc(r.box||'-')} · ${esc(r.qty??'')} ${esc(r.uom||'')}</small><br><span class="chip ${status==='waiting'?'c-a':'c-b'}">${esc(stTh(status))}</span>`, 'ok');
+  beep('ok'); contFlash('ok', stTh(status));
+  contUI(`✓ ${esc(r.item||'ไม่มีรหัสไอเทม')} · กล่อง ${esc(r.box||'-')} · ${esc(stTh(status))}`, 'ok');
 }
 function contOpen(){
   Object.assign(CONT, {on:true, n:0, list:[], hold:null, seen:new Map()});
   beep.ac && beep.ac.state==='suspended' && beep.ac.resume();
-  camOpen('__cont'); contUI('เล็งป้ายกล่องแรกได้เลย', '');
+  camOpen('__cont'); contUI('เล็ง QR ให้อยู่ในกรอบ', '');
 }
 const camMsg = t => { const m = document.getElementById('camMsg'); if (m) m.textContent = t; };
 async function camGet(){
