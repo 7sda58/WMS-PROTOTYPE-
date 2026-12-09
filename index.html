@@ -236,6 +236,16 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}
 .issues{margin:10px 0 0;padding-left:18px;font-size:12.5px;color:var(--mut)}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(20px);background:var(--navy);color:#fff;padding:9px 16px;border-radius:6px;font-size:13px;opacity:0;pointer-events:none;transition:.2s;z-index:60;max-width:calc(100vw - 32px)}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#gate{position:fixed;inset:0;z-index:100;background:#1f3a5f;display:flex;align-items:center;justify-content:center;padding:16px}
+#gate[hidden]{display:none}
+body.locked .app{visibility:hidden}
+#gate .gbox{background:#fff;border-radius:10px;padding:24px;width:100%;max-width:340px;display:flex;flex-direction:column;gap:10px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+#gate .gt{font-size:18px;font-weight:700;color:#1f3a5f}#gate .gs{font-size:14px;color:#555}
+#gate input{font-size:18px;padding:12px;border:1px solid #c5ccd6;border-radius:6px}
+#gate button{font-size:16px;padding:12px;border:0;border-radius:6px;background:#1f3a5f;color:#fff;font-weight:600}
+#gate button:disabled{opacity:.6}
+#gate .gm{min-height:18px;font-size:13px;color:#b3261e;line-height:1.45}
+.av.user{width:auto;min-width:30px;padding:0 10px;border-radius:15px;cursor:pointer;border:0;font:inherit;font-size:11.5px;font-weight:600}
 body.staff .app{grid-template-columns:minmax(0,1fr)}
 body.staff .side,body.staff .menu,body.staff .gsearch{display:none}
 .modeseg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-left:12px}
@@ -388,7 +398,7 @@ div.srow{cursor:default}
       <div><div class="crumb" id="crumb">Overview</div><div class="ptitle" id="ptitle">Dashboard</div></div>
       <label class="gsearch"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#5a6577" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="gs" placeholder="Search PO, item, location, MR..."></label>
       <div class="modeseg" role="group" aria-label="Screen mode"><button id="mStaff" data-mode="staff">พนักงาน Staff</button><button id="mFull" data-mode="full">Supervisor</button></div>
-      <div class="tmeta"><span class="dt" id="tdate"></span><span class="sh" id="tshift"></span><span class="mockpill">MOCK DATA</span><span class="av" title="No login in prototype">WH</span></div>
+      <div class="tmeta"><span class="dt" id="tdate"></span><span class="sh" id="tshift"></span><span class="mockpill">MOCK DATA</span><span class="av" id="tuser" title="ยังไม่ได้เข้าสู่ระบบ">WH</span></div>
     </header>
     <main class="content" id="view">Loading prototype...</main>
   </div>
@@ -1297,10 +1307,71 @@ function syncPill(){
   el.className = 'mockpill' + (SY.ok && !n ? ' sync-ok' : SY.err ? ' sync-bad' : '');
   el.title = SY.err || 'ข้อมูลกลางจาก Google Sheet ทุกเครื่องเห็นเหมือนกัน';
 }
-const sheetQ = qs => SHEET_URL + (SHEET_URL.includes('?')?'&':'?') + qs + '&t=' + Date.now();
+/* ---------- Login: users are in the Sheet tab "Users"; the page keeps only a token, never the password ---------- */
+const AUTH = (()=>{ try { const o = JSON.parse(localStorage.getItem('dss-auth')||'null'); return o && o.token ? o : {}; } catch(e) { return {}; } })();
+const authSave = () => { try { AUTH.token ? localStorage.setItem('dss-auth', JSON.stringify(AUTH)) : localStorage.removeItem('dss-auth'); } catch(e) {} };
+const loginReq = v => { try { if (v === undefined) return localStorage.getItem('dss-loginreq') === '1'; v ? localStorage.setItem('dss-loginreq','1') : localStorage.removeItem('dss-loginreq'); } catch(e) { return false; } };
+const NET_HINT = 'เชื่อมต่อ Google Sheet ไม่ได้ ตรวจอินเทอร์เน็ต แล้วลองใหม่ ถ้ายังไม่ได้ ให้หัวหน้าเช็ก Apps Script: Deploy > Manage deployments ต้องเป็น New version และ Who has access = Anyone';
+function userPill(){
+  const el = document.getElementById('tuser'); if (!el) return;
+  if (AUTH.user) { el.textContent = AUTH.user; el.className = 'av user'; el.title = `${AUTH.user} (${AUTH.role==='supervisor'?'Supervisor':'พนักงาน'}) แตะเพื่อออกจากระบบ`; }
+  else { el.textContent = 'WH'; el.className = 'av'; el.title = loginReq() ? 'ยังไม่ได้เข้าสู่ระบบ' : 'ระบบยังไม่เปิดการเข้าสู่ระบบ (ยังไม่มีผู้ใช้ในแท็บ Users)'; }
+}
+class AuthError extends Error {}
+function authFail(j){
+  if (!j || j.error !== 'auth') return;
+  const had = !!AUTH.token; delete AUTH.token; delete AUTH.user; delete AUTH.role; authSave(); loginReq(true); userPill();
+  gateShow(had ? 'หมดเวลาเข้าสู่ระบบ หรือบัญชีถูกปิด กรุณาเข้าสู่ระบบใหม่' : '');
+  throw new AuthError('ต้องเข้าสู่ระบบก่อน');
+}
+function gateShow(msg){
+  let g = document.getElementById('gate');
+  if (!g) {
+    g = document.createElement('div'); g.id = 'gate';
+    g.innerHTML = `<form class="gbox" autocomplete="on"><div class="gt">Digital Stock System</div><div class="gs">ใส่ชื่อผู้ใช้และรหัสผ่านเพื่อเข้าใช้งาน</div>
+      <input id="gus" type="text" placeholder="ชื่อผู้ใช้" autocomplete="username" autocapitalize="characters" spellcheck="false">
+      <input id="gpw" type="password" placeholder="รหัสผ่าน" autocomplete="current-password"><div id="gmsg" class="gm" role="alert"></div><button type="submit">เข้าใช้งาน</button></form>`;
+    document.body.appendChild(g);
+    g.querySelector('form').addEventListener('submit', async ev=>{
+      ev.preventDefault();
+      const us = g.querySelector('#gus').value.trim(), pw = g.querySelector('#gpw').value.trim(), m = g.querySelector('#gmsg'), b = g.querySelector('button');
+      if (!us || !pw) { m.textContent = 'กรุณาใส่ชื่อผู้ใช้และรหัสผ่าน'; return; }
+      b.disabled = true; m.textContent = 'กำลังตรวจสอบ...';
+      try {
+        let j;
+        try { const r = await fetch(SHEET_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({action:'login', user: us, pass: pw})}); j = await r.json(); }
+        catch(e) { m.textContent = NET_HINT; return; }
+        if (j.error === 'badlogin') { m.textContent = 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง'; g.querySelector('#gpw').select(); return; }
+        if (/unknown action/i.test(j.error||'')) { m.textContent = 'Apps Script ยังเป็นโค้ดเก่า ให้หัวหน้าวางโค้ดใหม่แล้ว Deploy > Manage deployments > New version'; return; }
+        if (!j.ok) { m.textContent = 'เข้าสู่ระบบไม่ได้: ' + (j.error || 'Sheet error'); return; }
+        if (j.open) { loginReq(false); } else { AUTH.token = j.token; AUTH.user = j.user; AUTH.role = j.role; authSave(); loginReq(true); }
+        g.querySelector('#gpw').value = ''; g.hidden = true; document.body.classList.remove('locked'); userPill();
+        toast(AUTH.user ? `ยินดีต้อนรับ ${AUTH.user}` : 'ระบบยังไม่เปิดการเข้าสู่ระบบ ใช้งานได้เลย');
+        syncNow(true);
+      } finally { b.disabled = false; }
+    });
+  }
+  g.hidden = false; document.body.classList.add('locked'); camClose();
+  g.querySelector('#gmsg').textContent = msg || ''; setTimeout(()=>g.querySelector(g.querySelector('#gus').value ? '#gpw' : '#gus').focus(), 50);
+}
+async function logout(){
+  if (!AUTH.user) return;
+  const n = PEND.length;
+  if (!confirm(`ออกจากระบบ ${AUTH.user}?` + (n ? `\nยังมีข้อมูลรอส่ง ${n} รายการ จะส่งให้หลังเข้าสู่ระบบครั้งถัดไป` : ''))) return;
+  const k = AUTH.token; delete AUTH.token; delete AUTH.user; delete AUTH.role; authSave(); userPill();
+  try { fetch(SHEET_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({action:'logout', k})}); } catch(e) {}
+  gateShow();
+}
+document.addEventListener('click', e=>{ if (e.target.closest('#tuser.user')) logout(); });
+const sheetQ = qs => SHEET_URL + (SHEET_URL.includes('?')?'&':'?') + qs + (AUTH.token ? '&k=' + encodeURIComponent(AUTH.token) : '') + '&t=' + Date.now();
+async function sheetGet(qs){
+  const r = await fetch(sheetQ(qs)); const j = await r.json(); authFail(j); if (!j.ok) throw new Error(j.error || 'Sheet error');
+  if (!AUTH.token && !j.user && loginReq()) { loginReq(false); userPill(); } // server has no users any more: open mode
+  return j;
+}
 async function sheetPost(body){
-  const r = await fetch(SHEET_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(body)});
-  const j = await r.json(); if (!j.ok) throw new Error(j.error || 'Sheet error'); return j;
+  const r = await fetch(SHEET_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(AUTH.token ? {...body, k: AUTH.token} : body)});
+  const j = await r.json(); authFail(j); if (!j.ok) throw new Error(j.error || 'Sheet error'); return j;
 }
 function deletePO(po){
   po = String(po).trim(); const n = M.incomingPlan.filter(r=>r.po===po).length;
@@ -1433,10 +1504,11 @@ function applyLocs(){
   buildLocs();
 }
 async function syncNow(manual){
-  if (!SY.on || SY.busy) return; SY.busy = true;
+  if (!SY.on || SY.busy || document.body.classList.contains('locked')) return; SY.busy = true;
   try {
-    await flush();
-    const r = await fetch(sheetQ(SY.lh ? 'lh=' + encodeURIComponent(SY.lh) : 'p=1')); const j = await r.json(); if (!j.ok) throw new Error(j.error||'Sheet error');
+    await flush(); if (document.body.classList.contains('locked')) return;
+    const j = await sheetGet(SY.lh ? 'lh=' + encodeURIComponent(SY.lh) : 'p=1');
+    if (j.user && AUTH.token && (j.user !== AUTH.user || j.role !== AUTH.role)) { AUTH.user = j.user; AUTH.role = j.role; authSave(); userPill(); }
     let changed = false;
     if (j.itemsAt && j.itemsAt !== SY.itemsAt && IM.rows) { await pullItems(j.itemsAt); changed = true; }
     if (applySheetPlan(j.plan)) changed = true; snapSave(j.plan||[]);
@@ -1452,10 +1524,11 @@ async function syncNow(manual){
     const typing = document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && document.activeElement.id !== 'wsc';
     if ((changed || manual) && !typing && !document.querySelector('.modal:not([hidden])')) render();
     if (manual) toast('อัปเดตข้อมูลจาก Sheet แล้ว');
-  } catch(e) { SY.ok = false; SY.err = 'เชื่อม Google Sheet ไม่ได้: ' + (e.message||e); if (manual) toast(SY.err); }
+  } catch(e) { SY.ok = false; SY.err = e instanceof AuthError ? 'ต้องเข้าสู่ระบบก่อน' : 'เชื่อม Google Sheet ไม่ได้: ' + (e.message||e); if (manual && !(e instanceof AuthError)) toast(SY.err); }
   finally { SY.busy = false; syncPill(); }
 }
-syncPill();
+syncPill(); userPill();
+if (SY.on && loginReq() && !AUTH.token) gateShow();
 if (SY.on) { setTimeout(()=>syncNow(), 300); setInterval(()=>{ if (!document.hidden) syncNow(); }, 15000); document.addEventListener('visibilitychange', ()=>{ if (!document.hidden) syncNow(); }); }
 document.addEventListener('click', e=>{ if (e.target.closest('.mockpill') && SY.on) syncNow(true); });
 const locTag = (item, loc, plain) => { const t = !loc ? 'ไม่มี Location ติดต่อหัวหน้า' : 'Location'; return plain ? `(${t})` : `<small${!loc?' style="color:#b3261e"':''}>(${t})</small>`; };
@@ -1530,7 +1603,7 @@ async function importSL8(file, pre){
   } catch(e) { toast('นำเข้าไม่สำเร็จ: ' + (e.message||e)); }
 }
 async function pullItems(itemsAt){
-  const r = await fetch(sheetQ('items=1')); const j = await r.json(); if (!j.ok) throw new Error(j.error||'Sheet error');
+  const j = await sheetGet('items=1');
   if (j.items && j.items.length) applyItems(j.items, {at: j.itemsAt, file: j.itemsFile, count: j.items.length});
   SY.itemsAt = itemsAt;
 }
