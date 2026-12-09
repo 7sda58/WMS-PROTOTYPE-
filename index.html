@@ -236,14 +236,6 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}
 .issues{margin:10px 0 0;padding-left:18px;font-size:12.5px;color:var(--mut)}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(20px);background:var(--navy);color:#fff;padding:9px 16px;border-radius:6px;font-size:13px;opacity:0;pointer-events:none;transition:.2s;z-index:60;max-width:calc(100vw - 32px)}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
-#gate{position:fixed;inset:0;z-index:100;background:#1f3a5f;display:flex;align-items:center;justify-content:center;padding:16px}
-#gate[hidden]{display:none}
-body.locked .app{visibility:hidden}
-#gate .gbox{background:#fff;border-radius:10px;padding:24px;width:100%;max-width:340px;display:flex;flex-direction:column;gap:10px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
-#gate .gt{font-size:18px;font-weight:700;color:#1f3a5f}#gate .gs{font-size:14px;color:#555}
-#gate input{font-size:18px;padding:12px;border:1px solid #c5ccd6;border-radius:6px}
-#gate button{font-size:16px;padding:12px;border:0;border-radius:6px;background:#1f3a5f;color:#fff;font-weight:600}
-#gate .gm{min-height:18px;font-size:13px;color:#b3261e}
 body.staff .app{grid-template-columns:minmax(0,1fr)}
 body.staff .side,body.staff .menu,body.staff .gsearch{display:none}
 .modeseg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-left:12px}
@@ -1305,35 +1297,10 @@ function syncPill(){
   el.className = 'mockpill' + (SY.ok && !n ? ' sync-ok' : SY.err ? ' sync-bad' : '');
   el.title = SY.err || 'ข้อมูลกลางจาก Google Sheet ทุกเครื่องเห็นเหมือนกัน';
 }
-/* ---------- Password gate: the Apps Script checks the password on every call ---------- */
-const keyGet = () => { try { return localStorage.getItem('dss-key') || ''; } catch(e) { return ''; } };
-const keySet = v => { try { v ? localStorage.setItem('dss-key', v) : localStorage.removeItem('dss-key'); } catch(e) {} };
-const sheetQ = qs => SHEET_URL + (SHEET_URL.includes('?')?'&':'?') + qs + '&k=' + encodeURIComponent(keyGet()) + '&t=' + Date.now();
-function authFail(j){ if (j && j.error === 'auth') { keySet(''); gateShow('กรุณาเข้าสู่ระบบใหม่ (รหัสผ่านถูกเปลี่ยน)'); throw new Error('ต้องใส่รหัสผ่าน'); } }
-function gateShow(msg){
-  let g = document.getElementById('gate');
-  if (!g) {
-    g = document.createElement('div'); g.id = 'gate';
-    g.innerHTML = `<form class="gbox" autocomplete="off"><div class="gt">Digital Stock System</div><div class="gs">ใส่ชื่อผู้ใช้และรหัสผ่านเพื่อเข้าใช้งาน</div>
-      <input id="gus" type="text" placeholder="ชื่อผู้ใช้" autocomplete="username" autocapitalize="characters">
-      <input id="gpw" type="password" placeholder="รหัสผ่าน" autocomplete="current-password"><div id="gmsg" class="gm"></div><button type="submit">เข้าใช้งาน</button></form>`;
-    document.body.appendChild(g);
-    g.querySelector('form').addEventListener('submit', async ev=>{
-      ev.preventDefault(); const us = g.querySelector('#gus').value.trim().toUpperCase(), pw0 = g.querySelector('#gpw').value.trim(), pw = us && pw0 ? us + ':' + pw0 : '', m = g.querySelector('#gmsg'), b = g.querySelector('button');
-      if (!pw) { m.textContent = 'กรุณาใส่ชื่อผู้ใช้และรหัสผ่าน'; return; }
-      b.disabled = true; m.textContent = 'กำลังตรวจสอบ...';
-      try { keySet(pw); const r = await fetch(sheetQ('ping=1')); const j = await r.json();
-        if (j.error === 'auth') { keySet(''); m.textContent = 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง'; }
-        else { g.hidden = true; document.body.classList.remove('locked'); syncNow(true); } }
-      catch(e) { keySet(''); m.textContent = 'เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง'; }
-      finally { b.disabled = false; }
-    });
-  }
-  g.hidden = false; document.body.classList.add('locked'); g.querySelector('#gmsg').textContent = msg || ''; setTimeout(()=>g.querySelector('#gus').focus(), 50);
-}
+const sheetQ = qs => SHEET_URL + (SHEET_URL.includes('?')?'&':'?') + qs + '&t=' + Date.now();
 async function sheetPost(body){
-  const r = await fetch(SHEET_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({...body, k: keyGet()})});
-  const j = await r.json(); authFail(j); if (!j.ok) throw new Error(j.error || 'Sheet error'); return j;
+  const r = await fetch(SHEET_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(body)});
+  const j = await r.json(); if (!j.ok) throw new Error(j.error || 'Sheet error'); return j;
 }
 function deletePO(po){
   po = String(po).trim(); const n = M.incomingPlan.filter(r=>r.po===po).length;
@@ -1466,10 +1433,10 @@ function applyLocs(){
   buildLocs();
 }
 async function syncNow(manual){
-  if (!SY.on || SY.busy) return; if (!keyGet()) { gateShow(); return; } SY.busy = true;
+  if (!SY.on || SY.busy) return; SY.busy = true;
   try {
     await flush();
-    const r = await fetch(sheetQ(SY.lh ? 'lh=' + encodeURIComponent(SY.lh) : 'p=1')); const j = await r.json(); authFail(j); if (!j.ok) throw new Error(j.error||'Sheet error');
+    const r = await fetch(sheetQ(SY.lh ? 'lh=' + encodeURIComponent(SY.lh) : 'p=1')); const j = await r.json(); if (!j.ok) throw new Error(j.error||'Sheet error');
     let changed = false;
     if (j.itemsAt && j.itemsAt !== SY.itemsAt && IM.rows) { await pullItems(j.itemsAt); changed = true; }
     if (applySheetPlan(j.plan)) changed = true; snapSave(j.plan||[]);
@@ -1489,7 +1456,6 @@ async function syncNow(manual){
   finally { SY.busy = false; syncPill(); }
 }
 syncPill();
-if (SY.on && !keyGet()) gateShow();
 if (SY.on) { setTimeout(()=>syncNow(), 300); setInterval(()=>{ if (!document.hidden) syncNow(); }, 15000); document.addEventListener('visibilitychange', ()=>{ if (!document.hidden) syncNow(); }); }
 document.addEventListener('click', e=>{ if (e.target.closest('.mockpill') && SY.on) syncNow(true); });
 const locTag = (item, loc, plain) => { const t = !loc ? 'ไม่มี Location ติดต่อหัวหน้า' : 'Location'; return plain ? `(${t})` : `<small${!loc?' style="color:#b3261e"':''}>(${t})</small>`; };
@@ -1564,7 +1530,7 @@ async function importSL8(file, pre){
   } catch(e) { toast('นำเข้าไม่สำเร็จ: ' + (e.message||e)); }
 }
 async function pullItems(itemsAt){
-  const r = await fetch(sheetQ('items=1')); const j = await r.json(); authFail(j); if (!j.ok) throw new Error(j.error||'Sheet error');
+  const r = await fetch(sheetQ('items=1')); const j = await r.json(); if (!j.ok) throw new Error(j.error||'Sheet error');
   if (j.items && j.items.length) applyItems(j.items, {at: j.itemsAt, file: j.itemsFile, count: j.items.length});
   SY.itemsAt = itemsAt;
 }

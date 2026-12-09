@@ -49,17 +49,7 @@ function meta_() {
   return { itemsAt: p.getProperty('itemsAt') || '', itemsFile: p.getProperty('itemsFile') || '', itemsCount: +(p.getProperty('itemsCount') || 0) };
 }
 
-// Login: set Project Settings > Script properties USER and PASS (never in this file: the repo is public).
-// The page sends k = USER:PASS. While PASS is empty the web app stays open.
-function auth_(k) {
-  const p = PropertiesService.getScriptProperties();
-  const pass = p.getProperty('PASS') || '', user = (p.getProperty('USER') || '').trim().toUpperCase();
-  if (!pass) return true;
-  return String(k || '') === user + ':' + pass;
-}
-
 function doGet(e) {
-  if (!auth_(e && e.parameter && e.parameter.k)) return out_({ ok: false, error: 'auth' });
   if (e && e.parameter && e.parameter.ping) return out_({ ok: true });
   if (e && e.parameter && e.parameter.items) {
     const sh = SpreadsheetApp.getActive().getSheetByName('Items');
@@ -79,7 +69,6 @@ function doPost(e) {
   lock.waitLock(20000);
   try {
     const b = JSON.parse(e.postData.contents || '{}');
-    if (!auth_(b.k)) return out_({ ok: false, error: 'auth' });
     const now = new Date().toISOString();
     if (b.action === 'addPlan') {
       const have = new Set(rows_('Plan').map(key_));
