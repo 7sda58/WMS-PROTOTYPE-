@@ -430,7 +430,8 @@ body.staff .tlogo{display:block}
 .rqfld .inp{height:40px;font-size:15px;width:100%}
 [data-rqp],.rqjob .inp{text-transform:uppercase}
 .rqjob .inp{border:2px solid var(--blue);font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700;letter-spacing:.5px}
-.rqln{display:grid;grid-template-columns:28px minmax(150px,1.1fr) minmax(0,1.6fr) 120px minmax(0,1fr) 34px;gap:10px;align-items:end;padding:10px 0;border-bottom:1px solid var(--line)}
+.rqln{display:grid;grid-template-columns:28px minmax(140px,1fr) minmax(0,1.4fr) 100px minmax(150px,1fr) minmax(0,.8fr) 34px;gap:10px;align-items:start;padding:10px 0;border-bottom:1px solid var(--line)}
+.rqln .rqn{padding-top:27px}.rqln .rqx{margin-top:18px}.rqljob .inp{border:2px solid var(--blue);font-weight:700;text-transform:uppercase}
 .rqln small{display:block;font-size:11.5px;color:var(--muted);margin-bottom:3px}
 .rqln .inp{height:40px;font-size:15px;width:100%}
 .rqn{font-weight:700;color:var(--muted);align-self:center;text-align:center}
@@ -461,8 +462,8 @@ body.staff .tlogo{display:block}
 .rqjobbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#f4f7fb;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:13.5px}.rqjobbar .sp{flex:1}
 @media (max-width:760px){
   .rqgrid{grid-template-columns:1fr 1fr}.rqgrid .rqfld:first-child,.rqjob{grid-column:1/-1}
-  .rqln{grid-template-columns:24px 1fr 1fr;grid-template-areas:"n p p" ". d d" ". q r" ". x x";row-gap:6px}
-  .rqn{grid-area:n}.rqpart{grid-area:p}.rqdesc{grid-area:d}.rqqty{grid-area:q}.rqrm{grid-area:r}.rqx{grid-area:x;width:100%;height:32px}
+  .rqln{grid-template-columns:24px 1fr 1fr;grid-template-areas:"n p p" ". d d" ". q j" ". r r" ". x x";row-gap:6px}
+  .rqn{grid-area:n}.rqpart{grid-area:p}.rqdesc{grid-area:d}.rqqty{grid-area:q}.rqljob{grid-area:j}.rqrm{grid-area:r}.rqln .rqx{grid-area:x;width:100%;height:32px;margin-top:0}
   .rqdesc>div{min-height:0}.rqsend .btn.big{width:100%}
 }
 @media print{
@@ -483,7 +484,8 @@ body.staff .tlogo{display:block}
   .rqf table{width:100%;border-collapse:collapse;margin-top:4mm;table-layout:fixed}
   .rqf th,.rqf td{border:1.2px solid #000;padding:0 1.5mm;font-size:10pt;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
   .rqf th{height:12mm;text-align:center;font-weight:700;white-space:normal}.rqf td{height:7.1mm}.rqf td.c{text-align:center}
-  .rqf td.ds{white-space:normal;font-size:8.5pt;line-height:1.1}
+  .rqf td{vertical-align:middle}
+  .rqf td.rqds{white-space:normal;font-size:10pt;line-height:1.15;word-break:break-word}   /* not ".ds": the app has a global .ds{display:flex} that breaks table cells */
   .rqf .mono{font-family:ui-monospace,Consolas,monospace;font-size:9.5pt}
   .rqf-sig{display:grid;grid-template-columns:auto 62mm auto 62mm;align-items:end;gap:3mm;margin-top:7mm}
   .rqf-line{border-bottom:1px solid #000;height:7mm}.rqf-d{padding-left:6mm;font-weight:400}
@@ -1342,7 +1344,8 @@ function applyReqs(rows){
   RQ.list = (rows||[]).map(r=>({...r, lines: rqLines(r)})).sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
   rqSave(); return before !== JSON.stringify(RQ.list.map(r=>[r.no,r.status]));
 }
-if (!RF.lines.length) RF.lines.push({item:'', desc:'', uom:'', qty:'', rm:''});
+if (!RF.lines.length) RF.lines.push({item:'', desc:'', uom:'', qty:'', rm:'', job:''});
+if (RF.job) { RF.lines.forEach(l=>{ if (!l.job) { l.job = RF.job; l.jobOk = !!RF.jobOk; } }); delete RF.job; delete RF.jobOk; }   /* drafts from when Job was one box for the whole form */
 
 /* ----- open jobs from the SL8 Job Orders export: rows [job, suffix, status, item, description, job date, end] ----- */
 const JOBS = (()=>{ try { const o = JSON.parse(localStorage.getItem('dss-jobs')||'null'); if (o && Array.isArray(o.rows)) return o; } catch(e) {} return {rows:[], at:'', file:''}; })();
@@ -1366,17 +1369,21 @@ function jobSuggest(q){
   for (const r of JOBS.rows) { if (!jobOpen(r)) continue; if (r[0].startsWith(q)) a.push(r); else if (r[0].includes(q)) b.push(r); else if (q.length>=3 && String(r[4]).toUpperCase().includes(q)) c.push(r); }
   return [...a, ...b, ...c].slice(0, 8);
 }
-function rqJobNote(){
-  const v = RF.job.trim(); if (!JOBS.rows.length) return '';
-  if (!v) return `<small class="rqjn">พิมพ์บางส่วนของเลข Job แล้วเลือกจากรายการ</small>`;
+/* Job is typed on each line (one request can go to several jobs); the note sits under that line's Job box */
+function rqJobNote(i){
+  const L = RF.lines[i]; if (!L || !JOBS.rows.length) return '';
+  const v = String(L.job||'').trim(); if (!v) return '';
   const c = jobCheck(v);
-  if (c.st==='ok') return `<small class="rqjn ok">✓ Job เปิดอยู่ · ${esc(c.r[4]||c.r[3])}</small>`;
-  if (c.st==='closed') return `<small class="rqjn bad">✕ Job นี้สถานะ ${esc(c.r[2])} ไม่ได้เปิดอยู่ เบิกเข้าไม่ได้</small>`;
+  if (c.st==='ok') return `<small class="rqjn ok" title="${esc(c.r[4]||c.r[3])}">✓ ${esc(c.r[4]||c.r[3])}</small>`;
+  if (c.st==='closed') return `<small class="rqjn bad">✕ สถานะ ${esc(c.r[2])} เบิกเข้าไม่ได้</small>`;
   if (c.partial) return `<small class="rqjn">พิมพ์ต่อ หรือเลือกจากรายการ</small>`;
-  return `<small class="rqjn bad">✕ ไม่พบ Job นี้ในรายการ Job เปิด ตรวจเลขอีกครั้ง${c.near.length?`<br>หรือหมายถึง ${c.near.map(r=>`<button type="button" class="rqjnear mono" data-rq="job:${esc(r[0])}">${esc(r[0])}</button>`).join(' ')}`:''}</small>
-    <label class="rqjn rqjok"><input type="checkbox" data-rqjobok ${RF.jobOk?'checked':''}> เลขถูกแน่นอน เป็น Job ใหม่ที่ยังไม่อยู่ในรายการ</label>`;
+  return `<small class="rqjn bad">✕ ไม่พบ Job นี้${c.near.length?` หรือหมายถึง ${c.near.map(r=>`<button type="button" class="rqjnear mono" data-rq="job:${i}|${esc(r[0])}">${esc(r[0])}</button>`).join(' ')}`:''}</small>
+    <label class="rqjn rqjok"><input type="checkbox" data-rqjobok="${i}" ${L.jobOk?'checked':''}> เลขถูก เป็น Job ใหม่</label>`;
 }
-const rqJobNoteUpd = () => { const el = document.getElementById('rqjobst'); if (el) el.innerHTML = rqJobNote(); };
+const rqJobNoteUpd = i => { const el = document.querySelector(`[data-rqjn="${i}"]`); if (el) el.innerHTML = rqJobNote(i); };
+const rqBlank = prev => ({item:'', desc:'', uom:'', qty:'', rm:'', job: prev && prev.job || '', jobOk: !!(prev && prev.jobOk)});
+const rqLineJob = (l, r) => String(l[5] || r.job || '');           /* older requests kept one Job for the whole form */
+const rqJobsOf = r => [...new Set(rqLines(r).map(l=>rqLineJob(l, r)).filter(Boolean))];
 /* SL8 exports this as tab-separated text even when it is named .csv; plain CSV and Excel work too */
 function parseDelim(t){
   t = t.replace(/^﻿/, ''); const d = t.split('\n', 1)[0].includes('\t') ? '\t' : ',';
@@ -1410,8 +1417,9 @@ async function importJobs(file){
 }
 document.addEventListener('change', e => {
   const t = e.target;
-  if (t.matches && t.matches('[data-rqjobok]')) { RF.jobOk = t.checked; rfSave(); }
+  if (t.matches && t.matches('[data-rqjobok]')) { const L = RF.lines[+t.dataset.rqjobok]; if (L) { L.jobOk = t.checked; rfSave(); } }
   if (t.id === 'jobin' && t.files && t.files[0]) { importJobs(t.files[0]); t.value = ''; }
+  if (t.id === 'rqd1' || t.id === 'rqd2') { RQS[t.id.slice(2)] = t.value; render(); }
 });
 /* ----- requester QR: opens form.html on the phone, no login (the key in the QR is checked by Apps Script) ----- */
 const RQP = { key:'', show:false, busy:false };
@@ -1463,7 +1471,7 @@ function rqSuggest(q){
 let RQSUG = {i:-1, list:[], hi:0};
 function rqSugShow(inp){
   let box = document.getElementById('rqsug'); if (!box) { box = document.createElement('div'); box.id = 'rqsug'; document.body.appendChild(box); }
-  const job = inp.dataset.rqf === 'job', i = job ? -1 : +inp.dataset.rqp, list = job ? jobSuggest(inp.value) : rqSuggest(inp.value); RQSUG = {i, list, hi:0, job};
+  const job = inp.dataset.rqj !== undefined, i = job ? +inp.dataset.rqj : +inp.dataset.rqp, list = job ? jobSuggest(inp.value) : rqSuggest(inp.value); RQSUG = {i, list, hi:0, job};
   if (!list.length) { box.hidden = true; return; }
   const r = inp.getBoundingClientRect(); box.style.left = r.left + 'px'; box.style.top = (r.bottom + 2) + 'px'; box.style.width = Math.max(r.width, Math.min(420, innerWidth - r.left - 8)) + 'px';
   box.innerHTML = list.map((x,k)=>`<button type="button" class="${k===0?'on':''}" data-rqpick="${k}"><b class="mono">${esc(x[0])}</b><span>${esc(job?x[4]:x[1])}</span><small>${esc(job?(x[1]!=='0'?'Suffix '+x[1]:''):x[2])}</small></button>`).join('');
@@ -1471,8 +1479,8 @@ function rqSugShow(inp){
 }
 const rqSugHide = () => { const b = document.getElementById('rqsug'); if (b) b.hidden = true; RQSUG.list = []; };
 function rqPick(i, row){
-  if (RQSUG.job) { RF.job = row[0]; RF.jobOk = false; rfSave(); rqSugHide(); render(); setTimeout(()=>{ const p = document.querySelector('[data-rqp]'); if (p && !p.value) p.focus(); }, 30); return; }
   const L = RF.lines[i]; if (!L) return;
+  if (RQSUG.job) { L.job = row[0]; L.jobOk = false; rfSave(); rqSugHide(); render(); setTimeout(()=>{ const r = document.querySelector(`[data-rqr="${i}"]`); if (r) r.focus(); }, 30); return; }
   Object.assign(L, {item: row[0], desc: row[1], uom: row[2]}); rfSave(); rqSugHide(); render();
   setTimeout(()=>{ const q = document.querySelector(`[data-rqq="${i}"]`); if (q) q.focus(); }, 30);
 }
@@ -1482,13 +1490,13 @@ document.addEventListener('input', e => {
   if (t.dataset.rqp !== undefined) { const L = RF.lines[+t.dataset.rqp]; if (L) { L.item = t.value.toUpperCase(); L.desc = ''; L.uom = ''; rfSave(); const dc = document.querySelector(`[data-rqd="${t.dataset.rqp}"]`); if (dc) dc.textContent = 'เลือกรหัสจากรายการ'; } return rqSugShow(t); }
   if (t.dataset.rqq !== undefined) { const L = RF.lines[+t.dataset.rqq]; if (L) { L.qty = t.value; rfSave(); } return; }
   if (t.dataset.rqr !== undefined) { const L = RF.lines[+t.dataset.rqr]; if (L) { L.rm = t.value; rfSave(); } return; }
-  if (t.dataset.rqf==='job') { RF.job = t.value.toUpperCase(); RF.jobOk = false; rfSave(); rqJobNoteUpd(); return rqSugShow(t); }
+  if (t.dataset.rqj !== undefined) { const i = +t.dataset.rqj, L = RF.lines[i]; if (L) { L.job = t.value.toUpperCase(); L.jobOk = false; rfSave(); rqJobNoteUpd(i); } return rqSugShow(t); }
   if (t.dataset.rqf) { RF[t.dataset.rqf] = t.value; rfSave(); return; }
   if (t.id === 'rqscan') return;
 });
 document.addEventListener('keydown', e => {
   const t = e.target;
-  if (t.dataset && (t.dataset.rqp !== undefined || t.dataset.rqf === 'job') && RQSUG.list.length) {
+  if (t.dataset && (t.dataset.rqp !== undefined || t.dataset.rqj !== undefined) && RQSUG.list.length) {
     const box = document.getElementById('rqsug');
     if (e.key==='ArrowDown' || e.key==='ArrowUp') { e.preventDefault(); RQSUG.hi = (RQSUG.hi + (e.key==='ArrowDown'?1:-1) + RQSUG.list.length) % RQSUG.list.length; [...box.children].forEach((c,k)=>c.classList.toggle('on', k===RQSUG.hi)); return; }
     if (e.key==='Enter') { e.preventDefault(); return rqPick(RQSUG.i, RQSUG.list[RQSUG.hi]); }
@@ -1498,7 +1506,7 @@ document.addEventListener('keydown', e => {
 });
 document.addEventListener('focusout', e => {
   const t = e.target;
-  if (t.dataset && t.dataset.rqf === 'job') { setTimeout(()=>{ if (RQSUG.job) rqSugHide(); const c = jobCheck(RF.job); if (c.st==='ok' && c.r[0] !== RF.job) { RF.job = c.r[0]; rfSave(); t.value = RF.job; } rqJobNoteUpd(); }, 150); return; }
+  if (t.dataset && t.dataset.rqj !== undefined) { const i = +t.dataset.rqj; setTimeout(()=>{ if (RQSUG.job) rqSugHide(); const L = RF.lines[i]; if (!L) return; const c = jobCheck(L.job); if (c.st==='ok' && c.r[0] !== L.job) { L.job = c.r[0]; rfSave(); t.value = L.job; } rqJobNoteUpd(i); }, 150); return; }
   if (!t.dataset || t.dataset.rqp === undefined) return;
   setTimeout(()=>{ rqSugHide(); const L = RF.lines[+t.dataset.rqp]; if (!L || L.desc || !L.item) return;
     const m = master(L.item); if (m) { Object.assign(L, {item:m[0], desc:m[1], uom:m[2]}); rfSave(); render(); } else { const dc = document.querySelector(`[data-rqd="${t.dataset.rqp}"]`); if (dc) { dc.textContent = 'ไม่พบรหัสนี้ เลือกจากรายการ'; dc.classList.add('bad'); } } }, 150);
@@ -1510,13 +1518,13 @@ function rqCheck(){
   if (!RF.name.trim()) err.push('ชื่อผู้เบิก');
   if (!RF.section.trim()) err.push('แผนก');
   if (!RF.dept.trim()) err.push('ฝ่าย');
-  const jc = jobCheck(RF.job);
-  if (!/^[A-Z0-9][A-Z0-9\-\/\.]{2,24}$/.test(RF.job.trim())) err.push('Job No. (ตัวอักษร/ตัวเลข อย่างน้อย 3 ตัว)');
-  else if (jc.st==='closed') err.push(`Job ${RF.job.trim()} ไม่ได้เปิดอยู่ (${jc.r[2]}) เบิกเข้าไม่ได้`);
-  else if (jc.st==='unlisted' && !RF.jobOk) err.push('Job No. ไม่อยู่ในรายการ Job เปิด (ตรวจเลข หรือติ๊กยืนยันใต้ช่อง Job)');
   const lines = RF.lines.filter(l=>l.item || l.qty);
   if (!lines.length) err.push('รายการอย่างน้อย 1 รายการ');
-  lines.forEach((l,i)=>{ if (!l.desc || !master(l.item)) err.push(`รายการ ${i+1}: รหัสอุปกรณ์`); if (!(+l.qty > 0)) err.push(`รายการ ${i+1}: จำนวน`); });
+  lines.forEach((l,i)=>{ if (!l.desc || !master(l.item)) err.push(`รายการ ${i+1}: รหัสอุปกรณ์`); if (!(+l.qty > 0)) err.push(`รายการ ${i+1}: จำนวน`);
+    const j = String(l.job||'').trim(), jc = jobCheck(j);
+    if (!/^[A-Z0-9][A-Z0-9\-\/\.]{2,24}$/.test(j)) err.push(`รายการ ${i+1}: Job No.`);
+    else if (jc.st==='closed') err.push(`รายการ ${i+1}: Job ${j} ไม่ได้เปิดอยู่ (${jc.r[2]})`);
+    else if (jc.st==='unlisted' && !l.jobOk) err.push(`รายการ ${i+1}: Job ${j} ไม่อยู่ในรายการ Job เปิด (ตรวจเลข หรือติ๊กยืนยัน)`); });
   return {err, lines};
 }
 async function rqSubmit(){
@@ -1524,13 +1532,15 @@ async function rqSubmit(){
   if (err.length) { RQS.err = err; return render(); }
   if (!SY.on) return toast('ต้องเชื่อม Google Sheet ก่อนจึงจะส่งคำขอได้');
   RQS.err = null; RQS.busy = true; render();
-  const req = {date: RF.date || rqToday(), name: RF.name.trim(), section: RF.section.trim(), dept: RF.dept.trim(), job: RF.job.trim(), note: RF.note.trim(),
-    lines: lines.map(l=>[l.item, l.desc, l.uom, +l.qty, l.rm.trim()]), jobOk: !!RF.jobOk};
+  const req = {date: RF.date || rqToday(), name: RF.name.trim(), section: RF.section.trim(), dept: RF.dept.trim(), note: RF.note.trim(),
+    lines: lines.map(l=>[l.item, l.desc, l.uom, +l.qty, String(l.rm||'').trim(), String(l.job||'').trim().toUpperCase()]),
+    jobOk: [...new Set(lines.filter(l=>l.jobOk).map(l=>String(l.job).trim().toUpperCase()))]};
   try {
     const j = await sheetPost({action:'reqAdd', req});
-    RQ.list.unshift({no:j.no, status:'new', createdAt:j.createdAt, createdBy:AUTH.user||'', ...req, jobChk:j.jobChk||''}); rqSave();
-    RQS.done = {no:j.no, n:req.lines.length, job:req.job};
-    Object.assign(RF, {job:'', jobOk:false, note:'', date:'', lines:[{item:'', desc:'', uom:'', qty:'', rm:''}]}); rfSave();
+    const jobs = j.job || [...new Set(req.lines.map(l=>l[5]))].join(', ');
+    RQ.list.unshift({no:j.no, status:'new', createdAt:j.createdAt, createdBy:AUTH.user||'', ...req, lines: j.lines || req.lines, job: jobs, jobChk:j.jobChk||''}); rqSave();
+    RQS.done = {no:j.no, n:req.lines.length, job:jobs};
+    Object.assign(RF, {note:'', date:'', lines:[rqBlank()]}); rfSave();
     if (navigator.vibrate) try { navigator.vibrate(60); } catch(e) {}
   } catch(e) { toast(/unknown action/i.test(e.message||'') ? 'ต้องอัปเดต Apps Script (Code.gs) ก่อน' : 'ส่งไม่สำเร็จ: ' + (e.message||e)); }
   finally { RQS.busy = false; render(); }
@@ -1553,7 +1563,7 @@ function rqQR(text, mm){
 }
 function rqPage(r, lines, p, pages){
   const rows = Array.from({length:20}, (_,k)=>{ const l = lines[k]; const n = p*20 + k + 1;
-    return `<tr><td class="c">${l?n:''}</td><td class="mono">${l?esc(l[0]):''}</td><td class="ds">${l?esc(l[1]):''}</td><td class="c">${l?`${esc(l[3])} ${esc(l[2])}`:''}</td><td>${l?`Job ${esc(r.job)}${l[4]?` · ${esc(l[4])}`:''}`:''}</td></tr>`; }).join('');
+    return `<tr><td class="c">${l?n:''}</td><td class="mono">${l?esc(l[0]):''}</td><td class="rqds">${l?esc(l[1]):''}</td><td class="c">${l?`${esc(l[3])} ${esc(l[2])}`:''}</td><td>${l?`Job ${esc(rqLineJob(l, r))}${l[4]?` · ${esc(l[4])}`:''}`:''}</td></tr>`; }).join('');
   return `<section class="rqf">
     <div class="rqf-top"><div>บริษัท ไฮด์ เทรลเลอร์ เอเชีย จำกัด</div><div class="rqf-code">HTAL-SHR-001-F4 REV : B</div><div class="rqf-eff">วันที่บังคับใช้ 22/11/67<br><span>“Weekly Issue”</span></div></div>
     <div class="rqf-qr">${rqQR(`${APP_URL}#rq-${r.no}`, 19)}<div class="mono">${esc(r.no)}${pages>1?` · ${p+1}/${pages}`:''}</div></div>
@@ -1598,10 +1608,10 @@ function rqCopyOld(text){ const t = document.createElement('textarea'); t.value 
 document.addEventListener('click', async e => {
   const el = e.target.closest('[data-rq]'); if (!el) return;
   const [a, v] = el.dataset.rq.split(':'), r = v ? RQ.list.find(x=>x.no===v) : null;
-  if (a==='add') { RF.lines.push({item:'', desc:'', uom:'', qty:'', rm:''}); rfSave(); render(); setTimeout(()=>{ const p = document.querySelectorAll('[data-rqp]'); if (p.length) p[p.length-1].focus(); }, 30); return; }
-  if (a==='del') { RF.lines.splice(+v, 1); if (!RF.lines.length) RF.lines.push({item:'', desc:'', uom:'', qty:'', rm:''}); rfSave(); return render(); }
+  if (a==='add') { RF.lines.push(rqBlank(RF.lines[RF.lines.length-1])); rfSave(); render(); setTimeout(()=>{ const p = document.querySelectorAll('[data-rqp]'); if (p.length) p[p.length-1].focus(); }, 30); return; }
+  if (a==='del') { RF.lines.splice(+v, 1); if (!RF.lines.length) RF.lines.push(rqBlank()); rfSave(); return render(); }
   if (a==='send') return rqSubmit();
-  if (a==='job') { RF.job = v; RF.jobOk = false; rfSave(); return render(); }
+  if (a==='job') { const [i, code] = v.split('|'), L = RF.lines[+i]; if (L) { L.job = code; L.jobOk = false; rfSave(); } return render(); }
   if (a==='pubshow') return RQP.key ? (RQP.show = true, render()) : rqPubKey(false);
   if (a==='pubhide') { RQP.show = false; return render(); }
   if (a==='pubnew') { if (confirm('เปลี่ยน QR? ป้าย QR เดิมที่ติดไว้จะใช้ไม่ได้ทันที ต้องพิมพ์ป้ายใหม่')) rqPubKey(true); return; }
@@ -1618,11 +1628,15 @@ document.addEventListener('click', async e => {
   if (a==='cancel') { if (!confirm(`ยกเลิกใบเบิก ${v}?`)) return; if (await rqSet(v, 'cancelled')) toast(`ยกเลิก ${v} แล้ว`); return render(); }
   if (a==='keyed') { if (await rqSet(v, 'keyed')) { toast(`${v} คีย์ SL8 เสร็จ ปิดใบแล้ว`); RQS.open = ''; } return render(); }
   if (a==='f') { RQS.f = v || ''; return render(); }
+  if (a==='dclear') { RQS.d1 = RQS.d2 = ''; return render(); }
+  if (a==='allexp') return rqExport();
+  if (a==='allcopy') { const aoa = rqExportRows(rqAllList()); return rqCopy(aoa.map(x=>x.map(c=>String(c).replace(/[\t\n]/g,' ')).join('\t')).join('\n'), `${aoa.length-1} รายการ (วางใน Excel ได้เลย)`); }
+  if (r && a==='cpdetail') { const aoa = rqExportRows([r]); return rqCopy(aoa.map(x=>x.map(c=>String(c).replace(/[\t\n]/g,' ')).join('\t')).join('\n'), `รายละเอียด ${r.no} (วางใน Excel ได้เลย)`); }
   if (r && a.startsWith('cp')) { const L = rqLines(r);
-    if (a==='cpall') return rqCopy(L.map(l=>[l[0], l[3], r.job].join('\t')).join('\n'), `${L.length} แถว (Part, Qty, Job)`);
+    if (a==='cpall') return rqCopy(L.map(l=>[l[0], l[3], rqLineJob(l, r)].join('\t')).join('\n'), `${L.length} แถว (Part, Qty, Job)`);
     if (a==='cppart') return rqCopy(L.map(l=>l[0]).join('\n'), 'Part No. ทั้งหมด');
     if (a==='cpqty') return rqCopy(L.map(l=>l[3]).join('\n'), 'จำนวนทั้งหมด');
-    if (a==='cpjob') return rqCopy(r.job, 'Job ' + r.job);
+    if (a==='cpjob') return rqCopy(L.map(l=>rqLineJob(l, r)).join('\n'), 'Job ทุกรายการ');
   }
   if (a==='cell') return rqCopy(el.dataset.v, el.dataset.v);
 });
@@ -1640,15 +1654,15 @@ function rqForm(){
       <label class="rqpart"><small>รหัสอุปกรณ์ (Part No.)</small><input class="inp mono" data-rqp="${i}" value="${esc(l.item)}" placeholder="พิมพ์รหัส เช่น FAC" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
       <div class="rqdesc"><small>ชื่ออุปกรณ์</small><div data-rqd="${i}" class="${l.item&&!l.desc?'bad':''}">${l.desc?esc(l.desc):(l.item?'เลือกรหัสจากรายการ':'-')}</div></div>
       <label class="rqqty"><small>จำนวน${l.uom?` (${esc(l.uom)})`:''}</small><input class="inp" type="number" inputmode="decimal" min="0" step="any" data-rqq="${i}" value="${esc(l.qty)}"></label>
-      <label class="rqrm"><small>หมายเหตุ</small><input class="inp" data-rqr="${i}" value="${esc(l.rm)}"></label>
+      <div class="rqljob"><small>Job No.</small><input class="inp mono" data-rqj="${i}" value="${esc(l.job||'')}" placeholder="${JOBS.rows.length?'เช่น AE1065':'เลข Job'}" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Job No. รายการ ${i+1}"><div data-rqjn="${i}">${rqJobNote(i)}</div></div>
+      <label class="rqrm"><small>หมายเหตุ</small><input class="inp" data-rqr="${i}" value="${esc(l.rm||'')}"></label>
       <button class="rqx" data-rq="del:${i}" title="ลบรายการ" aria-label="ลบรายการ ${i+1}">✕</button></div>`).join('');
   const err = RQS.err && RQS.err.length ? `<div class="rqerr"><b>ยังส่งไม่ได้ กรอกให้ครบ:</b> ${RQS.err.map(esc).join(' · ')}</div>` : '';
   return `${panel('ผู้เบิก', `<div class="rqgrid">${f('name','ชื่อผู้เบิก','(Requester)')}${f('section','แผนก','(Section)','','')}${f('dept','ฝ่าย','(Department)')}
-      <div class="rqfld rqjob"><label for="rqjobin"><span>Job No. <small>(สำคัญ)</small></span></label><input id="rqjobin" class="inp" data-rqf="job" value="${esc(RF.job)}" placeholder="${JOBS.rows.length?'พิมพ์เลข Job เช่น AE1065':'เลข Job ที่จะเบิกเข้า'}" autocomplete="off" autocapitalize="characters" spellcheck="false"><div id="rqjobst">${rqJobNote()}</div></div>
       <label class="rqfld"><span>วันที่ <small>(Date)</small></span><input class="inp" type="date" data-rqf="date" value="${esc(RF.date || rqToday())}"></label>${f('note','หมายเหตุ','(ถ้ามี)')}</div>
       <datalist id="rqsecs">${known('section')}</datalist><datalist id="rqdepts">${known('dept')}</datalist>`)}
     <div style="height:12px"></div>
-    ${panel('รายการที่ต้องการเบิก', `${IM.rows?'':`<p class="d">กำลังโหลดรายการอุปกรณ์...</p>`}${lines}<button class="btn" data-rq="add">+ เพิ่มรายการ</button>`, {sub:`${RF.lines.filter(l=>l.desc).length} รายการ · ไม่เกิน 20 รายการต่อหน้าใบเบิก`})}
+    ${panel('รายการที่ต้องการเบิก', `${IM.rows?'':`<p class="d">กำลังโหลดรายการอุปกรณ์...</p>`}${lines}<button class="btn" data-rq="add">+ เพิ่มรายการ</button>`, {sub:`${RF.lines.filter(l=>l.desc).length} รายการ · ใส่ Job ทุกรายการ (รายการใหม่ใช้ Job เดิมให้ แก้ได้)`})}
     ${err}<div class="rqsend"><button class="btn pri big" data-rq="send" ${RQS.busy?'disabled':''}>${RQS.busy?'กำลังส่ง...':'ส่งคำขอเบิก'}</button>
     <span class="d">สโตร์จะพิมพ์ใบเบิกให้ แล้วนำไปให้หัวหน้าเซ็น</span></div>
     ${rqMine()}`;
@@ -1667,8 +1681,14 @@ function rqQueue(){
     : rxEmpty(all ? 'ไม่มีใบเบิกที่ค้าง' : 'ไม่มีใบเบิกรอพิมพ์'), {flush:true, tb:tb(acts), sub:'พิมพ์ลง A4 ตามแบบฟอร์ม HTAL-SHR-001-F4 · ช่องลายเซ็นว่างไว้ให้เซ็นปากกา'});
 }
 /* Job column: flags a job that was not in the open-job list when sent, or that is no longer open now */
-function rqJobState(r){ if (r.jobChk==='unlisted') return ['Job ไม่อยู่ในรายการ','c-r']; const c = jobCheck(r.job); return c.st==='closed' ? [`Job ${c.r[2]}`,'c-r'] : null; }
-const rqJobCell = r => { const w = r.status==='keyed'||r.status==='cancelled' ? null : rqJobState(r); return `<span class="mono">${esc(r.job)}</span>${w?`<br><span class="chip ${w[1]}">${esc(w[0])}</span>`:''}`; };
+/* problem of one job on a request: not in the open list when sent (confirmed by the requester), or no longer open now */
+function rqJobProb(r, job){
+  if (r.status==='keyed' || r.status==='cancelled' || !job) return '';
+  const L = rqLines(r), sent = L.some(l=>rqLineJob(l, r)===job && l[6]==='unlisted') || (r.jobChk==='unlisted' && !L.some(l=>l[6]));
+  if (sent) return 'ไม่อยู่ในรายการ';
+  const c = jobCheck(job); return c.st==='closed' ? `สถานะ ${c.r[2]}` : '';
+}
+const rqJobCell = r => rqJobsOf(r).map(j=>{ const p = rqJobProb(r, j); return `<span class="mono">${esc(j)}</span>${p?` <span class="chip c-r">${esc(p)}</span>`:''}`; }).join('<br>') || '<span class="d">-</span>';
 function rqKey(){
   const r = RQS.open ? RQ.list.find(x=>x.no===RQS.open) : null;
   const scan = `<div class="rqscanbar"><input class="inp wide mono" id="rqscan" placeholder="สแกน QR บนใบเบิก หรือพิมพ์เลขที่ RQ..." autocomplete="off"><button class="btn pri" data-cam="rqscan">${SV.qr}สแกนด้วยกล้อง</button></div>`;
@@ -1678,19 +1698,50 @@ function rqKey(){
       panel('พิมพ์แล้ว รอคีย์ SL8', wait.length ? table([{h:'เลขที่',f:x=>`<span class="mono">${esc(x.no)}</span>`},{h:'พิมพ์เมื่อ',f:x=>rqTime(x.printedAt),c:'nw'},{h:'ผู้เบิก',f:x=>esc(x.name)},{h:'Job',f:rqJobCell},{h:'รายการ',f:x=>rqLines(x).length,c:'num'},{h:'สถานะ',f:rqChip},{h:'',f:x=>`<button class="btn sm" data-rq="open:${x.no}">เปิด</button>`}], wait) : rxEmpty('ไม่มีใบรอคีย์'), {flush:true});
   }
   const L = rqLines(r), cell = (v, cls='') => `<button class="rqcell ${cls}" data-rq="cell" data-v="${esc(v)}" title="กดเพื่อ Copy">${esc(v)}</button>`;
-  const jr = jobIdx().get(String(r.job).toUpperCase()), jw = r.status==='keyed'||r.status==='cancelled' ? null : rqJobState(r);
-  const jwarn = jw ? `<div class="rqerr">${r.jobChk==='unlisted' ? `Job ${esc(r.job)} ไม่อยู่ในรายการ Job เปิดตอนส่ง (ผู้เบิกยืนยันว่าเลขถูก) ตรวจใน SL8 ก่อนคีย์` : `Job ${esc(r.job)} ตอนนี้สถานะ ${esc(jr[2])} ไม่ได้เปิดอยู่ ตรวจใน SL8 ก่อนคีย์`}</div>` : '';
+  const jobs = rqJobsOf(r), probs = jobs.map(j=>[j, rqJobProb(r, j)]).filter(x=>x[1]);
+  const jwarn = probs.length ? `<div class="rqerr">${probs.map(([j,p])=>`Job ${esc(j)} ${p==='ไม่อยู่ในรายการ' ? 'ไม่อยู่ในรายการ Job เปิดตอนส่ง (ผู้เบิกยืนยันว่าเลขถูก)' : `ตอนนี้${esc(p)} ไม่ได้เปิดอยู่`}`).join('<br>')}<br>ตรวจใน SL8 ก่อนคีย์</div>` : '';
+  const jobCellL = j => { const jr = jobIdx().get(j), p = rqJobProb(r, j); return `${cell(j,'mono')}${jr&&jr[1]!=='0'?` <small class="d">Sfx ${esc(jr[1])}</small>`:''}${p?` <span class="chip c-r">${esc(p)}</span>`:''}`; };
   const warn = jwarn + (r.status==='new' ? '<div class="rqerr">ใบนี้ยังไม่ได้พิมพ์ ตรวจว่ามีใบที่เซ็นแล้วก่อนคีย์</div>' : r.status==='keyed' ? `<div class="rqinfo">คีย์ SL8 แล้วเมื่อ ${rqTime(r.keyedAt)}${r.keyedBy?` โดย ${esc(r.keyedBy)}`:''}</div>` : r.status==='cancelled' ? '<div class="rqerr">ใบนี้ถูกยกเลิกแล้ว ห้ามจ่ายของ</div>' : '');
-  return `${scan}<div style="height:12px"></div>` + panel(`ใบเบิก ${r.no}`, `${warn}<div class="kvrow"><div><div class="l">ผู้เบิก</div><div class="v">${esc(r.name)}</div></div><div><div class="l">แผนก / ฝ่าย</div><div class="v">${esc(r.section)} / ${esc(r.dept)}</div></div><div><div class="l">วันที่</div><div class="v">${rqDateTH(r.date)}</div></div><div><div class="l">Job No.${jr&&jr[1]!=='0'?` · Suffix ${esc(jr[1])}`:''}</div><div class="v">${cell(r.job,'big')}</div>${jr?`<div class="d" style="font-size:12px;max-width:260px">${esc(jr[4]||jr[3])}</div>`:''}</div><div><div class="l">สถานะ</div><div class="v">${rqChip(r)}</div></div></div>
+  return `${scan}<div style="height:12px"></div>` + panel(`ใบเบิก ${r.no}`, `${warn}<div class="kvrow"><div><div class="l">ผู้เบิก</div><div class="v">${esc(r.name)}</div></div><div><div class="l">แผนก / ฝ่าย</div><div class="v">${esc(r.section)} / ${esc(r.dept)}</div></div><div><div class="l">วันที่</div><div class="v">${rqDateTH(r.date)}</div></div><div><div class="l">Job No. (${jobs.length} Job)</div><div class="v">${jobs.map(j=>`<span class="mono">${esc(j)}</span>`).join(', ')}</div></div><div><div class="l">สถานะ</div><div class="v">${rqChip(r)}</div></div></div>
       ${r.note?`<p class="d" style="margin:10px 0 0">หมายเหตุ: ${esc(r.note)}</p>`:''}`, {r:`<button class="btn sm" data-rq="close">✕ ปิด</button>`}) +
-    '<div style="height:12px"></div>' + panel('รายการ (กดที่ช่องเพื่อ Copy ทีละค่า)', table([{h:'#',f:(l,i)=>i+1,c:'num'},{h:'Part No.',f:l=>cell(l[0],'mono')},{h:'Description',f:l=>esc(l[1])},{h:'Qty',f:l=>cell(String(l[3])),c:'num'},{h:'UOM',f:l=>esc(l[2])},{h:'Job',f:()=>cell(r.job,'mono')},{h:'หมายเหตุ',f:l=>esc(l[4]||'')}], L),
-      {flush:true, tb:tb(`<button class="btn pri" data-rq="cpall:${r.no}">Copy ทั้งหมด (Part · Qty · Job)</button><button class="btn" data-rq="cppart:${r.no}">Copy Part No.</button><button class="btn" data-rq="cpqty:${r.no}">Copy จำนวน</button><button class="btn" data-rq="cpjob:${r.no}">Copy Job</button>`)}) +
+    '<div style="height:12px"></div>' + panel('รายการ (กดที่ช่องเพื่อ Copy ทีละค่า)', table([{h:'#',f:(l,i)=>i+1,c:'num'},{h:'Part No.',f:l=>cell(l[0],'mono')},{h:'Description',f:l=>esc(l[1])},{h:'Qty',f:l=>cell(String(l[3])),c:'num'},{h:'UOM',f:l=>esc(l[2])},{h:'Job',f:l=>jobCellL(rqLineJob(l, r))},{h:'หมายเหตุ',f:l=>esc(l[4]||'')}], L),
+      {flush:true, tb:tb(`<button class="btn pri" data-rq="cpall:${r.no}">Copy ทั้งหมด (Part · Qty · Job)</button><button class="btn" data-rq="cppart:${r.no}">Copy Part No.</button><button class="btn" data-rq="cpqty:${r.no}">Copy จำนวน</button><button class="btn" data-rq="cpjob:${r.no}">Copy Job</button><button class="btn" data-rq="cpdetail:${r.no}">Copy รายละเอียดทั้งหมด</button>`)}) +
     `<div class="rqsend">${r.status==='keyed'||r.status==='cancelled' ? '' : `<button class="btn ok big" data-rq="keyed:${r.no}">${SV.ok}คีย์ SL8 เสร็จแล้ว · ปิดใบ</button>`}<button class="btn" data-rq="print:${r.no}">${SV.print}พิมพ์ซ้ำ</button></div>`;
 }
+/* ----- export: one row per line with every detail, for Excel (filtered like the list on screen) ----- */
+const rqDay = r => String(r.date || '').slice(0, 10) || String(rqDT(r.createdAt)).slice(0, 10);
+function rqAllList(){ const f = RQS.f, a = RQS.d1 || '', b = RQS.d2 || '';
+  return RQ.list.filter(r=>(!f || r.status===f) && (!a || rqDay(r) >= a) && (!b || rqDay(r) <= b)); }
+const rqDT = s => { const d = new Date(s); return isNaN(d) ? '' : `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; };
+function rqExportRows(list){
+  const head = ['เลขที่ใบเบิก','วันที่เบิก','ส่งเมื่อ','สถานะ','ผู้เบิก','แผนก','ฝ่าย','ลำดับ','Part No.','Description','จำนวน','หน่วย','Job No.','ตรวจ Job','หมายเหตุรายการ','หมายเหตุใบ','ส่งจาก','พิมพ์เมื่อ','พิมพ์โดย','คีย์ SL8 เมื่อ','คีย์โดย'];
+  const rows = [];
+  for (const r of list) rqLines(r).forEach((l, i) => rows.push([r.no, rqDay(r), rqDT(r.createdAt), (RQ_ST[r.status]||[r.status])[0], r.name, r.section, r.dept, i+1, l[0], l[1], +l[3] || 0, l[2], rqLineJob(l, r),
+    ({ok:'Job เปิด', unlisted:'ไม่อยู่ในรายการ (ผู้เบิกยืนยัน)'})[l[6] || (r.jobChk && !l[5] ? r.jobChk : '')] || '', l[4] || '', r.note || '', r.createdBy || '', rqDT(r.printedAt), r.printedBy || '', rqDT(r.keyedAt), r.keyedBy || '']));
+  return [head, ...rows];
+}
+async function rqExport(){
+  const list = rqAllList(); if (!list.length) return toast('ไม่มีใบเบิกตามที่กรอง');
+  const aoa = rqExportRows(list), name = `ใบเบิก_${(RQS.d1||'').replace(/-/g,'') || 'ทั้งหมด'}${RQS.d2?'-'+RQS.d2.replace(/-/g,''):''}${RQS.f?'_'+RQS.f:''}`;
+  try {
+    await loadXLSX();
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
+    ws['!cols'] = [14,11,16,18,16,12,12,6,16,40,8,7,14,18,20,20,10,16,10,16,10].map(w=>({wch:w}));
+    ws['!autofilter'] = {ref: XLSX.utils.encode_range({s:{r:0,c:0}, e:{r:aoa.length-1, c:aoa[0].length-1}})};
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'รายการเบิก');
+    XLSX.writeFile(wb, name + '.xlsx');
+  } catch(e) {   /* Excel library could not load (offline): CSV that Excel opens with Thai intact */
+    const csv = '﻿' + aoa.map(r=>r.map(v=>{ const s = String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s; }).join(',')).join('\r\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv;charset=utf-8'})); a.download = name + '.csv'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
+  }
+  toast(`Export ${list.length} ใบ · ${aoa.length-1} รายการ`);
+}
 function rqAll(){
-  const f = RQS.f, L = RQ.list.filter(r=>!f || r.status===f);
+  const f = RQS.f, L = rqAllList();
   const seg = `<div class="seg">${[['','ทั้งหมด'],['new','รอพิมพ์'],['printed','รอคีย์'],['keyed','คีย์แล้ว'],['cancelled','ยกเลิก']].map(([k,l])=>`<button class="${f===k?'on':''}" data-rq="f:${k}">${l} (${k?RQ.list.filter(r=>r.status===k).length:RQ.list.length})</button>`).join('')}</div>`;
-  return panel('ใบเบิกทั้งหมด (60 วันล่าสุด)', L.length ? table([{h:'เลขที่',f:r=>`<span class="mono">${esc(r.no)}</span>`},{h:'ขอเมื่อ',f:r=>rqTime(r.createdAt),c:'nw'},{h:'ผู้เบิก',f:r=>esc(r.name)},{h:'แผนก / ฝ่าย',f:r=>`${esc(r.section)} / ${esc(r.dept)}`},{h:'Job',f:r=>`<span class="mono">${esc(r.job)}</span>`},{h:'รายการ',f:r=>rqLines(r).length,c:'num'},{h:'สถานะ',f:rqChip},{h:'',f:r=>`<button class="btn sm" data-rq="open:${r.no}">เปิด</button>`}], L.slice(0, 300)) : rxEmpty('ยังไม่มีใบเบิก'), {flush:true, tb:tb(seg)});
+  return panel('ใบเบิกทั้งหมด (60 วันล่าสุด)', L.length ? table([{h:'เลขที่',f:r=>`<span class="mono">${esc(r.no)}</span>`},{h:'ขอเมื่อ',f:r=>rqTime(r.createdAt),c:'nw'},{h:'ผู้เบิก',f:r=>esc(r.name)},{h:'แผนก / ฝ่าย',f:r=>`${esc(r.section)} / ${esc(r.dept)}`},{h:'Job',f:r=>`<span class="mono">${esc(r.job)}</span>`},{h:'รายการ',f:r=>rqLines(r).length,c:'num'},{h:'สถานะ',f:rqChip},{h:'',f:r=>`<button class="btn sm" data-rq="open:${r.no}">เปิด</button>`}], L.slice(0, 300)) : rxEmpty('ไม่มีใบเบิกตามที่กรอง'),
+    {flush:true, tb:tb(seg) + tb(`<label class="rqchk">วันที่ <input type="date" class="inp sm" id="rqd1" value="${esc(RQS.d1||'')}"></label><label class="rqchk">ถึง <input type="date" class="inp sm" id="rqd2" value="${esc(RQS.d2||'')}"></label>${RQS.d1||RQS.d2?'<button class="btn sm" data-rq="dclear">ล้างวันที่</button>':''}<span class="sp"></span>
+      <span class="d">${L.length} ใบ · ${L.reduce((n,r)=>n+rqLines(r).length,0)} รายการ</span><button class="btn sm" data-rq="allcopy" ${L.length?'':'disabled'}>Copy ตาราง</button><button class="btn pri sm" data-rq="allexp" ${L.length?'':'disabled'}>${SV.dl}Export Excel</button>`)});
 }
 P.issuing = () => {
   const t = ['form','print','key','all'].includes(S.tab.issuing) ? S.tab.issuing : 'form';
