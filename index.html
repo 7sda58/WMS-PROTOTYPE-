@@ -1613,6 +1613,16 @@ function loadJS(src){ return new Promise((res, rej)=>{ if (document.querySelecto
 async function rqPdf(no){
   const r = RQ.list.find(x=>x.no===no); if (!r) return;
   RQS.pdf = no; render();
+  try {
+    const pdf = await rqPdfDoc(r);
+    pdf.save(`${r.no}${r.apvSig ? '_signed' : ''}.pdf`);
+    toast(`Export ${r.no}.pdf แล้ว${r.apvSig ? (RQSIG[r.no] ? ' (มีลายเซ็น)' : ' แต่ไม่มีลายเซ็น (โหลดไม่ได้)') : ''}`);
+  } catch(e) {
+    toast('สร้าง PDF ไม่ได้ (' + (e.message||e) + ') ใช้ "พิมพ์ซ้ำ" แล้วเลือก Save as PDF แทน');
+  } finally { RQS.pdf = ''; render(); }
+}
+/* the paper form of one request as a jsPDF document (same pages as the print) */
+async function rqPdfDoc(r){
   let host;
   try {
     await Promise.all([loadJS('https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js'), loadJS('https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js'), rqSigs([r])]);
@@ -1636,11 +1646,62 @@ async function rqPdf(no){
       pdf.addImage(c.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, 296);
     }
     pdf.setProperties({title: `ใบเบิก ${r.no}`});
-    pdf.save(`${r.no}${r.apvSig ? '_signed' : ''}.pdf`);
-    toast(`Export ${r.no}.pdf แล้ว${r.apvSig ? (RQSIG[r.no] ? ' (มีลายเซ็น)' : ' แต่ไม่มีลายเซ็น (โหลดไม่ได้)') : ' (ยังไม่มีลายเซ็นบนมือถือ)'}`);
-  } catch(e) {
-    toast('สร้าง PDF ไม่ได้ (' + (e.message||e) + ') ใช้ "พิมพ์ซ้ำ" แล้วเลือก Save as PDF แทน');
-  } finally { if (host) host.remove(); RQS.pdf = ''; render(); }
+    return pdf;
+  } finally { if (host) host.remove(); }
+}
+
+/* ----- archive: when a request is closed, save its PDF to a folder on this PC (OneDrive), one sub-folder per month:
+   <folder>/2026-12/2026-12-10_RQ261210-001.pdf (date = the date on the form). Edge / Chrome only (File System Access). ----- */
+const ARC = { dir:null, ok:'showDirectoryPicker' in window, busy:'' };
+function arcDB(){ return new Promise((res, rej)=>{ const q = indexedDB.open('dss-arc', 1); q.onupgradeneeded = () => q.result.createObjectStore('h'); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); }
+async function arcGet(){ const db = await arcDB(); return new Promise(res=>{ const q = db.transaction('h').objectStore('h').get('dir'); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }); }
+async function arcPut(v){ const db = await arcDB(); return new Promise(res=>{ const t = db.transaction('h', 'readwrite'); t.objectStore('h').put(v, 'dir'); t.oncomplete = res; t.onerror = res; }); }
+if (ARC.ok) arcGet().then(d=>{ ARC.dir = d; if (d) render(); }).catch(()=>{});
+async function arcPick(){
+  try { const d = await window.showDirectoryPicker({id:'rqarch', mode:'readwrite'}); ARC.dir = d; await arcPut(d); toast(`จะเก็บใบเบิกไว้ที่โฟลเดอร์ "${d.name}" แยกตามเดือน`); }
+  catch(e) { if (e.name !== 'AbortError') toast('เลือกโฟลเดอร์ไม่ได้: ' + (e.message||e)); }
+  render();
+}
+/* ask=true only inside a click: the browser shows "allow to edit files" once per session */
+async function arcPerm(ask){
+  if (!ARC.dir) return false; const o = {mode:'readwrite'};
+  try { if (await ARC.dir.queryPermission(o) === 'granted') return true; return ask ? (await ARC.dir.requestPermission(o)) === 'granted' : false; } catch(e) { return false; }
+}
+function arcPath(r){
+  const m = String(r.date||'').match(/^\d{4}-\d{2}-\d{2}/), day = m ? m[0] : rqExpDT(r.createdAt) || rqToday();
+  return [day.slice(0,7), `${day}_${r.no}.pdf`];
+}
+async function arcHas(r){ const [mo, f] = arcPath(r); try { const d = await ARC.dir.getDirectoryHandle(mo); await d.getFileHandle(f); return true; } catch(e) { return false; } }
+async function arcSave(r){
+  const [mo, f] = arcPath(r);
+  const pdf = await rqPdfDoc(r), blob = pdf.output('blob');
+  const d = await ARC.dir.getDirectoryHandle(mo, {create:true}), fh = await d.getFileHandle(f, {create:true}), w = await fh.createWritable();
+  await w.write(blob); await w.close();
+  return `${mo}/${f}`;
+}
+/* closed requests (last 60 days on this screen) that are not in the folder yet: from other PCs, or closed before the folder was set */
+async function arcMissing(){ const out = []; for (const r of RQ.list.filter(x=>x.status==='keyed')) if (!(await arcHas(r))) out.push(r); return out; }
+async function arcBackfill(){
+  if (ARC.busy) return;
+  if (!(await arcPerm(true))) return toast('ยังไม่ได้อนุญาตให้บันทึกลงโฟลเดอร์');
+  ARC.busy = 'กำลังตรวจโฟลเดอร์...'; render();
+  let n = 0, bad = 0;
+  try { const L = await arcMissing();
+    for (const r of L) { ARC.busy = `กำลังบันทึก ${n+bad+1}/${L.length}...`; render(); try { await arcSave(r); n++; } catch(e) { bad++; } }
+    toast(L.length ? `บันทึกลงโฟลเดอร์ ${n} ใบ${bad?` · ไม่สำเร็จ ${bad} ใบ`:''}` : 'ใบที่ปิดแล้วอยู่ในโฟลเดอร์ครบแล้ว');
+  } finally { ARC.busy = ''; render(); }
+}
+async function arcOne(no){
+  const r = RQ.list.find(x=>x.no===no); if (!r || ARC.busy) return;
+  if (!ARC.dir) return toast('ยังไม่ได้เลือกโฟลเดอร์เก็บใบเบิก');
+  if (!(await arcPerm(true))) return toast('ยังไม่ได้อนุญาตให้บันทึกลงโฟลเดอร์');
+  ARC.busy = 'กำลังบันทึก...'; render();
+  try { toast(`บันทึก ${await arcSave(r)} แล้ว`); } catch(e) { toast('บันทึกลงโฟลเดอร์ไม่ได้: ' + (e.message||e)); } finally { ARC.busy = ''; render(); }
+}
+function arcBar(){
+  if (!ARC.ok) return `<div class="rqinfo">บันทึกใบเบิกลงโฟลเดอร์ OneDrive อัตโนมัติ ใช้ได้ใน Edge หรือ Chrome บนคอมพิวเตอร์</div>`;
+  if (!ARC.dir) return `<div class="rqinfo" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span>ยังไม่ได้ตั้งที่เก็บใบเบิก เลือกโฟลเดอร์ OneDrive ครั้งเดียว ระบบจะบันทึก PDF ให้เองทุกครั้งที่ปิดใบ แยกโฟลเดอร์ตามเดือน</span><button class="btn sm pri" data-rq="arcpick">เลือกโฟลเดอร์</button></div>`;
+  return `<div class="rqinfo" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span>ที่เก็บใบเบิก: <b>${esc(ARC.dir.name)}</b> / เดือน / วันที่_เลขที่.pdf · บันทึกให้เองตอนปิดใบ</span><span class="sp" style="flex:1"></span>${ARC.busy?`<span class="d">${esc(ARC.busy)}</span>`:`<button class="btn sm" data-rq="arcfill">บันทึกใบที่ปิดแล้วที่ยังไม่มีในโฟลเดอร์</button><button class="btn sm" data-rq="arcpick">เปลี่ยนโฟลเดอร์</button>`}</div>`;
 }
 async function rqPrint(nos){
   const list = nos.map(n=>RQ.list.find(r=>r.no===n)).filter(r=>r && r.status!=='cancelled');
@@ -1693,7 +1754,20 @@ document.addEventListener('click', async e => {
   if (a==='open') { RQS.open = v; S.tab.issuing = 'key'; return render(); }
   if (a==='close') { RQS.open = ''; return render(); }
   if (a==='cancel') { if (!confirm(`ยกเลิกใบเบิก ${v}?`)) return; if (await rqSet(v, 'cancelled')) toast(`ยกเลิก ${v} แล้ว`); return render(); }
-  if (a==='keyed') { if (await rqSet(v, 'keyed')) { toast(`${v} คีย์ SL8 เสร็จ ปิดใบแล้ว`); RQS.open = ''; } return render(); }
+  if (a==='keyed') {
+    const can = await arcPerm(true);   /* asked here, while the click still counts */
+    if (await rqSet(v, 'keyed')) { RQS.open = '';
+      if (!ARC.dir) toast(`${v} คีย์ SL8 เสร็จ ปิดใบแล้ว`);
+      else if (!can) toast(`${v} ปิดใบแล้ว แต่ยังไม่ได้บันทึกลงโฟลเดอร์ (ไม่ได้อนุญาต) กด "บันทึกใบที่ปิดแล้วที่ยังไม่มีในโฟลเดอร์" ภายหลังได้`);
+      else { ARC.busy = 'กำลังบันทึก...'; render();
+        try { toast(`${v} ปิดใบแล้ว · บันทึก ${await arcSave(r)} แล้ว`); }
+        catch(e) { toast(`${v} ปิดใบแล้ว แต่บันทึกลงโฟลเดอร์ไม่ได้ (${e.message||e}) ลองกด "บันทึกใบที่ปิดแล้วที่ยังไม่มีในโฟลเดอร์"`); }
+        finally { ARC.busy = ''; } }
+    }
+    return render(); }
+  if (a==='arcpick') return arcPick();
+  if (a==='arcfill') return arcBackfill();
+  if (a==='arcone') return arcOne(v);
   if (a==='f') { RQS.f = v || ''; return render(); }
   if (a==='pdf') return rqPdf(v);
   if (a==='deptsedit') { DEPTS.edit = true; return render(); }
@@ -1763,10 +1837,10 @@ function rqJobProb(r, job){
 const rqJobCell = r => rqJobsOf(r).map(j=>{ const p = rqJobProb(r, j); return `<span class="mono">${esc(j)}</span>${p?` <span class="chip c-r">${esc(p)}</span>`:''}`; }).join('<br>') || '<span class="d">-</span>';
 function rqKey(){
   const r = RQS.open ? RQ.list.find(x=>x.no===RQS.open) : null;
-  const scan = `<div class="rqscanbar"><input class="inp wide mono" id="rqscan" placeholder="สแกน QR บนใบเบิก หรือพิมพ์เลขที่ RQ..." autocomplete="off"><button class="btn pri" data-cam="rqscan">${SV.qr}สแกนด้วยกล้อง</button></div>`;
+  const scan = `<div class="rqscanbar"><input class="inp wide mono" id="rqscan" placeholder="พิมพ์เลขที่ RQ จากมุมขวาบนของใบเบิก..." autocomplete="off"><button class="btn pri" data-cam="rqscan">${SV.qr}สแกนด้วยกล้อง</button></div>`;
   if (!r) {
     const wait = RQ.list.filter(x=>x.status==='printed');
-    return panel('คีย์ใบเบิกเข้า SL8', `${scan}${RQS.open?`<p class="rqerr">ไม่พบใบเบิก ${esc(RQS.open)}</p>`:''}`) + '<div style="height:14px"></div>' +
+    return panel('คีย์ใบเบิกเข้า SL8', `${scan}${RQS.open?`<p class="rqerr">ไม่พบใบเบิก ${esc(RQS.open)}</p>`:''}<div style="height:10px"></div>${arcBar()}`) + '<div style="height:14px"></div>' +
       panel('พิมพ์แล้ว รอคีย์ SL8', wait.length ? table([{h:'เลขที่',f:x=>`<span class="mono">${esc(x.no)}</span>`},{h:'พิมพ์เมื่อ',f:x=>rqTime(x.printedAt),c:'nw'},{h:'ผู้เบิก',f:x=>esc(x.name)},{h:'Job',f:rqJobCell},{h:'รายการ',f:x=>rqLines(x).length,c:'num'},{h:'สถานะ',f:rqChip},{h:'',f:x=>`<button class="btn sm" data-rq="open:${x.no}">เปิด</button>`}], wait) : rxEmpty('ไม่มีใบรอคีย์'), {flush:true});
   }
   const L = rqLines(r), cell = (v, cls='') => `<button class="rqcell ${cls}" data-rq="cell" data-v="${esc(v)}" title="กดเพื่อ Copy">${esc(v)}</button>`;
@@ -1778,7 +1852,7 @@ function rqKey(){
       ${r.note?`<p class="d" style="margin:10px 0 0">หมายเหตุ: ${esc(r.note)}</p>`:''}`, {r:`<button class="btn sm" data-rq="close">✕ ปิด</button>`}) +
     '<div style="height:12px"></div>' + panel('รายการ (กดที่ช่องเพื่อ Copy ทีละค่า)', table([{h:'#',f:(l,i)=>i+1,c:'num'},{h:'Part No.',f:l=>cell(l[0],'mono')},{h:'Description',f:l=>esc(l[1])},{h:'Qty',f:l=>cell(String(l[3])),c:'num'},{h:'UOM',f:l=>esc(l[2])},{h:'Job',f:l=>jobCellL(rqLineJob(l, r))},{h:'หมายเหตุ',f:l=>esc(l[4]||'')}], L),
       {flush:true, tb:tb(`<button class="btn pri" data-rq="cpall:${r.no}">Copy ทั้งหมด (Part · Qty · Job)</button><button class="btn" data-rq="cppart:${r.no}">Copy Part No.</button><button class="btn" data-rq="cpqty:${r.no}">Copy จำนวน</button><button class="btn" data-rq="cpjob:${r.no}">Copy Job</button><button class="btn" data-rq="cpdetail:${r.no}">Copy รายละเอียดทั้งหมด</button>`)}) +
-    `<div class="rqsend">${r.status==='keyed'||r.status==='cancelled' ? '' : `<button class="btn ok big" data-rq="keyed:${r.no}">${SV.ok}คีย์ SL8 เสร็จแล้ว · ปิดใบ</button>`}<button class="btn" data-rq="print:${r.no}">${SV.print}พิมพ์ซ้ำ</button><button class="btn" data-rq="pdf:${r.no}" ${RQS.pdf?'disabled':''}>${SV.dl}${RQS.pdf===r.no?'กำลังสร้าง PDF...':'Export PDF ใบเบิก'}${r.apvSig?' (มีลายเซ็น)':''}</button></div>`;
+    `<div class="rqsend">${r.status==='keyed'||r.status==='cancelled' ? '' : `<button class="btn ok big" data-rq="keyed:${r.no}">${SV.ok}คีย์ SL8 เสร็จแล้ว · ปิดใบ</button>`}<button class="btn" data-rq="print:${r.no}">${SV.print}พิมพ์ซ้ำ</button><button class="btn" data-rq="pdf:${r.no}" ${RQS.pdf?'disabled':''}>${SV.dl}${RQS.pdf===r.no?'กำลังสร้าง PDF...':'Export PDF ใบเบิก'}${r.apvSig?' (มีลายเซ็น)':''}</button>${r.status==='keyed' && ARC.dir ? `<button class="btn" data-rq="arcone:${r.no}" ${ARC.busy?'disabled':''}>${ARC.busy||'บันทึกลงโฟลเดอร์ OneDrive อีกครั้ง'}</button>` : ''}</div>`;
 }
 /* ----- export: one row per line with every detail, for Excel (filtered like the list on screen) ----- */
 const rqDay = r => String(r.date || '').slice(0, 10) || String(rqDT(r.createdAt)).slice(0, 10);
@@ -1818,7 +1892,7 @@ function rqAll(){
 P.issuing = () => {
   const t = ['form','print','key','all'].includes(S.tab.issuing) ? S.tab.issuing : 'form';
   const nNew = RQ.list.filter(r=>r.status==='new').length, nKey = RQ.list.filter(r=>r.status==='printed').length;
-  const h = head('เบิกอุปกรณ์สิ้นเปลือง', 'กรอกใบเบิก → สโตร์พิมพ์ใบตามแบบฟอร์มเดิม → หัวหน้าเซ็น → จ่ายของ → แอดมินสแกน QR แล้ว Copy เข้า SL8');
+  const h = head('เบิกอุปกรณ์สิ้นเปลือง', 'กรอกใบเบิก → สโตร์พิมพ์ใบตามแบบฟอร์มเดิม → หัวหน้าเซ็น → จ่ายของ → แอดมินค้นเลขที่ RQ แล้ว Copy เข้า SL8');
   const tb_ = tabs('issuing', [['form','แบบเบิก'],['print','ใบรอพิมพ์',nNew],['key','คีย์ SL8',nKey],['all','ทั้งหมด']]);
   const body = t==='form' ? rqForm() : t==='print' ? rqPubBar() + deptsBar() + rqJobBar() + rqQueue() : t==='key' ? rqKey() : rqAll();
   return h + tb_ + `<div class="rqv">${body}</div>`;
