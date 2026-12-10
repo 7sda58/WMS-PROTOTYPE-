@@ -1425,7 +1425,7 @@ document.addEventListener('change', e => {
 /* Department list (SL8 departments, Obsolete left out): the same list on this page and on form.html; supervisors edit it */
 const DEPTS = { list: (()=>{ try { return JSON.parse(localStorage.getItem('dss-depts')) || []; } catch(e) { return []; } })(), edit:false, busy:false };
 async function deptsSave(){
-  const list = (document.getElementById('deptsTa')?.value || '').split(/\r?\n/).map(s=>s.trim().replace(/\s+/g,' ')).filter(Boolean).filter(s=>!/obsolete/i.test(s)).sort((a,b)=>a.localeCompare(b,'en',{numeric:true}));
+  const list = (document.getElementById('deptsTa')?.value || '').split(/\r?\n/).map(s=>s.trim().replace(/\s+/g,' ')).filter(Boolean).filter(s=>!/obsolete/i.test(s)).map(s=>s.replace(/^\d{3,5}\s+/,'').toUpperCase()).filter((s,i,a)=>a.indexOf(s)===i).sort((a,b)=>a.localeCompare(b,'en'));
   if (!list.length) return toast('ต้องมีอย่างน้อย 1 แผนก');
   DEPTS.busy = true; render();
   try { const j = await sheetPost({action:'depts', list}); DEPTS.list = j.deptList; localStorage.setItem('dss-depts', JSON.stringify(j.deptList)); DEPTS.edit = false; toast(`บันทึกรายการฝ่ายแล้ว ${j.deptList.length} ฝ่าย`); }
@@ -1435,12 +1435,13 @@ async function deptsSave(){
 function deptsBar(){
   const head = `<div class="rqjobbar"><span><b>รายการฝ่าย</b> ที่ผู้เบิกเลือกได้ ${DEPTS.list.length} ฝ่าย <span class="d">${esc(DEPTS.list.slice(0,4).join(' · '))}${DEPTS.list.length>4?' ...':''}</span></span><span class="sp"></span>${canSup()?`<button class="btn sm" data-rq="${DEPTS.edit?'deptscancel':'deptsedit'}">${DEPTS.edit?'ปิด':'แก้รายการฝ่าย'}</button>`:''}</div>`;
   if (!DEPTS.edit) return head;
-  return head + panel('แก้รายการฝ่าย', `<p class="d" style="margin-top:0">หนึ่งบรรทัดต่อหนึ่งฝ่าย เช่น <span class="mono">2300 MATERIAL & PLANNING/PURCHASING/STORE</span> · บรรทัดที่มีคำว่า Obsolete จะถูกตัดออกให้</p>
+  return head + panel('แก้รายการฝ่าย', `<p class="d" style="margin-top:0">หนึ่งบรรทัดต่อหนึ่งฝ่าย เช่น <span class="mono">MATERIAL & PLANNING/PURCHASING/STORE</span> · ถ้าวางมาพร้อมรหัส (เช่น 2300) ระบบตัดเลขออกให้ · บรรทัดที่มีคำว่า Obsolete ถูกตัดออก</p>
     <textarea id="deptsTa" class="inp" style="width:100%;height:220px;padding:10px;font-family:ui-monospace,Consolas,monospace;font-size:13px">${esc(DEPTS.list.join('\n'))}</textarea>
     <div class="rqacts" style="margin-top:10px"><button class="btn pri" data-rq="deptssave" ${DEPTS.busy?'disabled':''}>${DEPTS.busy?'กำลังบันทึก...':'บันทึก'}</button></div>`) + '<div style="height:12px"></div>';
 }
 const RQP = { key:'', show:false, busy:false };
 const rqFormUrl = k => APP_URL.replace(/[^/]*$/, '') + 'form.html#k=' + k;
+const rqDeptUrl = k => APP_URL.replace(/[^/]*$/, '') + 'dept.html#k=' + k;
 async function rqPubKey(renew){
   if (!SY.on) return toast('ต้องเชื่อม Google Sheet ก่อน');
   RQP.busy = true; render();
@@ -1455,7 +1456,9 @@ function rqPubBar(){
   return head + panel('QR สำหรับผู้เบิก', `<div class="rqpub"><div class="rqpubqr">${rqQR(url, 44)}</div><div>
       <p style="margin-top:0">พิมพ์ป้ายติดหน้าสโตร์ ผู้เบิกสแกนด้วยกล้องมือถือแล้วจะเปิดหน้าใบเบิกทันที<br><span class="d">หน้านี้แสดงแค่รหัส ชื่อ และหน่วยของอุปกรณ์ ไม่แสดง On Hand</span></p>
       <div class="rqacts"><button class="btn pri" data-rq="pubprint">${SV.print}พิมพ์ป้าย A4</button><button class="btn" data-rq="pubcopy">Copy ลิงก์</button><a class="btn" href="${esc(url)}" target="_blank" rel="noopener">เปิดดู</a><button class="btn" data-rq="pubnew" ${RQP.busy?'disabled':''}>เปลี่ยน QR</button></div>
-      <p class="d" style="margin-bottom:0">ถ้า QR หลุดออกไปนอกบริษัท กด "เปลี่ยน QR" แล้วพิมพ์ป้ายใหม่ QR เก่าจะใช้ไม่ได้ทันที</p></div></div>`) + '<div style="height:12px"></div>';
+      <p class="d" style="margin-bottom:0">ถ้า QR หลุดออกไปนอกบริษัท กด "เปลี่ยน QR" แล้วพิมพ์ป้ายใหม่ QR เก่าจะใช้ไม่ได้ทันที</p>
+      <div style="border-top:1px solid var(--line);margin-top:12px;padding-top:12px"><b>หน้าฝ่าย (สำหรับหัวหน้า)</b><br><span class="d">กรอกใบเบิก ดูใบของฝ่าย และสั่งพิมพ์ใบเบิกเองได้ เลือกฝ่ายครั้งแรกแล้วเครื่องจะจำไว้ · ใบที่ฝ่ายพิมพ์แล้วจะหายจากคิวรอพิมพ์ของสโตร์</span>
+        <div class="rqacts" style="margin-top:8px"><button class="btn" data-rq="deptcopy">Copy ลิงก์หน้าฝ่าย</button><a class="btn" href="${esc(rqDeptUrl(RQP.key))}" target="_blank" rel="noopener">เปิดหน้าฝ่าย</a></div></div></div></div>`) + '<div style="height:12px"></div>';
 }
 function rqPubPrint(){
   const url = rqFormUrl(RQP.key);
@@ -1633,6 +1636,7 @@ document.addEventListener('click', async e => {
   if (a==='pubhide') { RQP.show = false; return render(); }
   if (a==='pubnew') { if (confirm('เปลี่ยน QR? ป้าย QR เดิมที่ติดไว้จะใช้ไม่ได้ทันที ต้องพิมพ์ป้ายใหม่')) rqPubKey(true); return; }
   if (a==='pubcopy') return rqCopy(rqFormUrl(RQP.key), 'ลิงก์หน้าเบิก');
+  if (a==='deptcopy') return rqCopy(rqDeptUrl(RQP.key), 'ลิงก์หน้าฝ่าย');
   if (a==='pubprint') return rqPubPrint();
   if (a==='new') { RQS.done = null; return render(); }
   if (a==='sel') { RQS.sel.has(v) ? RQS.sel.delete(v) : RQS.sel.add(v); return render(); }

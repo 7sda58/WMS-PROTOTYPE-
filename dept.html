@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="config.js?v=20261210"></script>
+<meta charset="utf-8">
+<title>ใบเบิกของฝ่าย</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&family=Sarabun:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* Department head page: the request part of the store's Supervisor page, for one department.
+   Fill a request, print the department's forms (they become "printed" for the store), see all of them. No login, no stock figures. */
+:root{color-scheme:light;--navy:#14284b;--blue:#1f56b8;--bg:#f2f4f7;--line:#dde2ea;--ink:#141d2b;--mut:#5a6577;--g:#1d7a3a;--r:#b3261e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:14.5px/1.5 "IBM Plex Sans Thai","IBM Plex Sans",system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+.top{background:var(--navy);color:#fff;padding:12px 20px;position:sticky;top:0;z-index:20;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.top .t b{display:block;font-size:17px}.top .t span{font-size:12px;color:#b8c5dc}
+.top .sp{flex:1}
+.top select{height:40px;border-radius:8px;border:1px solid #3c5584;background:#fff;color:var(--ink);padding:0 10px;font-weight:700;max-width:100%}
+.top label{display:flex;gap:8px;align-items:center;font-size:13px;color:#cfd9ea;flex-wrap:wrap}
+main{max-width:1180px;margin:0 auto;padding:16px 18px 50px}
+h1{font-size:21px;margin:2px 0 2px}.sub{color:var(--mut);font-size:13px;margin-bottom:12px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:14px;overflow-x:auto}
+.tabs button{border:0;background:none;padding:10px 14px;font-weight:600;color:var(--mut);cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap}
+.tabs button.on{color:var(--navy);border-bottom-color:var(--navy)}
+.tabs .n{display:inline-block;background:#e7eefb;color:var(--blue);border-radius:999px;font-size:12px;padding:0 7px;margin-left:5px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:12px;margin-bottom:14px;overflow:hidden}
+.ph{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid #eef1f5}.ph h3{margin:0;font-size:15px}.ph .sp{flex:1}
+.pb{padding:14px 16px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.fld{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:13px}.fld small{font-weight:400;color:var(--mut)}
+.inp{height:40px;border:1px solid #c9d0db;border-radius:8px;padding:0 10px;font-size:15px;background:#fff;width:100%}
+.inp.sm{height:34px;font-size:13.5px;width:auto}
+.inp:focus{outline:2px solid var(--blue);outline-offset:-1px;border-color:var(--blue)}
+.inp:disabled,.inp[readonly]{background:#f4f6f9;color:var(--mut)}
+.jobin,.part{text-transform:uppercase;font-family:"IBM Plex Mono",ui-monospace,monospace}
+.jobin{border:2px solid var(--blue);font-weight:700}
+.jn{display:block;font-size:12.5px;font-weight:500;margin-top:5px;color:var(--mut)}.jn.ok{color:var(--g)}.jn.bad{color:var(--r)}
+.near{border:1px solid #e3b4b0;background:#fff;border-radius:6px;padding:1px 7px;margin:4px 4px 0 0;color:#8c1d18;font-size:12.5px;cursor:pointer}
+.jok{display:flex;gap:6px;align-items:center;font-weight:600;color:var(--ink);margin-top:6px;font-size:13px}
+.ln{border-top:1px solid #eef1f5;padding:12px 0;display:grid;grid-template-columns:28px minmax(140px,1fr) minmax(0,1.4fr) 100px minmax(150px,1fr) minmax(0,.8fr) 34px;gap:8px 12px;align-items:start}
+.ln:first-of-type{border-top:0;padding-top:0}
+.ln .n{font-weight:700;color:var(--mut);padding-top:27px}.ln small{display:block;color:var(--mut);font-size:12px;margin-bottom:3px}
+.ln .d{font-size:13.5px}.d.bad{color:var(--r)}
+.x{height:40px;width:34px;margin-top:18px;border:1px solid var(--line);border-radius:8px;background:#fff;color:#8a93a3;cursor:pointer}
+.btn{height:38px;border:1px solid #c9d0db;background:#fff;border-radius:8px;padding:0 14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn.sm{height:32px;padding:0 10px;font-size:13px}
+.btn.pri{background:var(--navy);border-color:var(--navy);color:#fff}
+.btn.big{height:48px;font-size:16px;padding:0 26px}
+.btn:disabled{opacity:.45;cursor:default}
+.err{background:#fdecea;color:#8c1d18;border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:14px}
+.send{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:14px}.send span{color:var(--mut);font-size:13.5px}
+#sug{position:fixed;z-index:50;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(15,30,60,.2);max-height:300px;overflow:auto}
+#sug button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #eef1f5;background:#fff;padding:9px 12px;cursor:pointer;font-size:13.5px}
+#sug button.on,#sug button:hover{background:#eaf2fd}#sug b{font-family:"IBM Plex Mono",monospace;margin-right:8px}#sug small{color:var(--mut)}
+table.t{width:100%;border-collapse:collapse;font-size:13.5px}
+.t td,.t th{padding:9px 10px;border-bottom:1px solid #eef1f5;text-align:left;vertical-align:top}.t th{color:var(--mut);font-weight:600;font-size:12px;background:#fafbfc;white-space:nowrap}
+.t tr.open td{background:#f7faff}.t td.num{text-align:right}.t .nw{white-space:nowrap}
+.det td{background:#f7faff;padding:0 10px 12px}.det table{width:100%;border-collapse:collapse;font-size:13px;background:#fff;border:1px solid var(--line);border-radius:8px}
+.det th,.det td.c{padding:6px 8px;border-bottom:1px solid #eef1f5;text-align:left;background:#fff}
+.chip{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600;white-space:nowrap}
+.c-new{background:#fdf1d8;color:#a05f00}.c-printed{background:#e7eefb;color:#1f56b8}.c-keyed{background:#e5f3ea;color:#1d8049}.c-cancelled{background:#eef0f4;color:#5a6577}.c-r{background:#fdecea;color:#b3261e}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}.seg button{border:0;background:#fff;padding:6px 11px;font-size:13px;cursor:pointer;border-right:1px solid var(--line)}.seg button:last-child{border-right:0}.seg button.on{background:var(--navy);color:#fff}
+.d2{color:var(--mut);font-size:12.5px}
+.empty{color:var(--mut);text-align:center;padding:30px 10px}
+.msg{text-align:center;color:var(--mut);padding:60px 16px}
+.pick{max-width:460px;margin:40px auto;text-align:center}.pick select{width:100%;height:48px;font-size:16px;font-weight:700;margin:14px 0}
+.done{text-align:center;padding:26px 18px}.okc{width:64px;height:64px;border-radius:50%;background:#1f9d55;color:#fff;font-size:34px;line-height:64px;margin:0 auto 10px}
+.no{font-size:26px;font-weight:800;color:var(--navy);font-family:"IBM Plex Mono",monospace}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#14284b;color:#fff;padding:10px 16px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:60;max-width:90vw;text-align:center}
+#toast.show{opacity:1}
+#prt{display:none}
+@media (max-width:820px){
+  .grid{grid-template-columns:1fr 1fr}.grid .full{grid-column:1/-1}
+  .ln{grid-template-columns:24px 1fr 1fr;grid-template-areas:"n p p" ". d d" ". q j" ". r r" ". x x";row-gap:6px}
+  .ln .n{grid-area:n}.ln .p{grid-area:p}.ln .d{grid-area:d}.ln .q{grid-area:q}.ln .j{grid-area:j}.ln .r{grid-area:r}.ln .x{grid-area:x;width:100%;height:32px;margin-top:0}
+  .hide-m{display:none}
+}
+/* the paper form HTAL-SHR-001-F4 on A4: same layout as the store prints */
+@media print{
+  @page{size:A4 portrait;margin:0}
+  body.printing>*:not(#prt){display:none!important}
+  body.printing{background:#fff!important}
+  body.printing #prt{display:block}
+  .rqf{width:210mm;height:296mm;padding:11mm 13mm 9mm;box-sizing:border-box;position:relative;page-break-after:always;break-after:page;font-family:"Sarabun","Tahoma","Leelawadee UI",sans-serif;color:#000;font-size:11pt}
+  .rqf:last-child{page-break-after:auto;break-after:auto}
+  .rqf small{display:block;font-size:9.5pt;font-weight:400}
+  .rqf-top{display:grid;grid-template-columns:1fr auto 1fr;align-items:start;font-size:11pt;font-weight:700}
+  .rqf-code{font-weight:400;padding-top:1mm}.rqf-eff{text-align:right}.rqf-eff span{font-weight:400;display:inline-block;margin-top:1mm}
+  .rqf-no{position:absolute;right:13mm;top:26mm;text-align:center;font-family:ui-monospace,Consolas,monospace;font-size:10pt;font-weight:700}
+  .rqf h2{text-align:center;font-size:15pt;margin:7mm 0 6mm;line-height:1.35}.rqf h2 small{font-size:12pt;font-weight:400}
+  .rqf-f{display:flex;align-items:flex-end;gap:3mm;margin-bottom:3mm}
+  .rqf-l{font-weight:700;white-space:nowrap}.rqf-v{border-bottom:1px solid #000;min-width:60mm;padding:0 2mm 1mm;font-size:12pt}
+  .rqf-2{display:grid;grid-template-columns:1fr 1fr}
+  .rqf table{width:100%;border-collapse:collapse;margin-top:4mm;table-layout:fixed}
+  .rqf th,.rqf td{border:1.2px solid #000;padding:0 1.5mm;font-size:10pt;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;vertical-align:middle}
+  .rqf th{height:12mm;text-align:center;font-weight:700;white-space:normal}.rqf td{height:7.1mm}.rqf td.c{text-align:center}
+  .rqf td.rqds{white-space:normal;font-size:10pt;line-height:1.15;word-break:break-word}
+  .rqf .mono{font-family:ui-monospace,Consolas,monospace;font-size:9.5pt}
+  .rqf-sig{display:grid;grid-template-columns:auto 62mm auto 62mm;align-items:end;gap:3mm;margin-top:7mm}
+  .rqf-line{border-bottom:1px solid #000;height:7mm}.rqf-d{padding-left:6mm;font-weight:400}
+  .rqf-note{margin-top:5mm;font-size:9.5pt}
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="t"><b>เบิกอุปกรณ์สิ้นเปลือง · หน้าฝ่าย</b><span>แบบฟอร์ม HTAL-SHR-001-F4 · ข้อมูลกลางเดียวกับสโตร์</span></div><span class="sp"></span><label id="deptBox"></label></header>
+<main id="app"><div class="msg">กำลังโหลด...</div></main>
+<div id="toast" role="status"></div>
+<div id="prt"></div>
+<script>
+'use strict';
+const SHEET = window.DSS_SHEET || '';
+const LS = { get(k, d){ try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch(e) { return d; } }, set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e) {} } };
+/* link: dept.html#k=KEY (the same key as the requester QR). Kept on this computer, then hidden from the address bar. */
+const hp = new URLSearchParams(location.hash.slice(1));
+if (hp.get('k')) { LS.set('rqf-key', hp.get('k')); history.replaceState(null, '', location.pathname); }
+const KEY = LS.get('rqf-key', '');
+const blankLine = prev => ({item:'', desc:'', uom:'', qty:'', rm:'', job: prev && prev.job || '', jobOk: !!(prev && prev.jobOk)});
+const F = Object.assign({name:'', section:'', note:'', date:'', lines:[]}, LS.get('rqd-draft', {}));
+if (!F.lines.length) F.lines.push(blankLine());
+const save = () => LS.set('rqd-draft', F);
+const V = { dept: LS.get('rqd-dept', ''), tab: LS.get('rqd-tab', 'print'), f: '', d1: '', d2: '', sel: new Set(), open: '' };
+const D = { items: null, imap: null, jobs: [], jmap: new Map(), hasJobs: false, secs: [], deptList: LS.get('rqf-depts', []), reqs: null, loadedFor: '', err: '', busy: false, done: null, errs: null, at: 0 };
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let tt; const toast = m => { const t = document.getElementById('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2800); };
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+const ST = {new:['รอพิมพ์','c-new'], printed:['พิมพ์แล้ว · รอสโตร์คีย์ SL8','c-printed'], keyed:['คีย์ SL8 แล้ว','c-keyed'], cancelled:['ยกเลิก','c-cancelled']};
+const chip = r => { const [t, c] = ST[r.status] || [r.status, 'c-cancelled']; return `<span class="chip ${c}">${esc(t)}</span>`; };
+const dt = s => { const d = new Date(s); return isNaN(d) ? '' : `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; };
+const dtFull = s => { const d = new Date(s); return isNaN(d) ? '' : `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; };
+const dateTH = s => { const m = String(s||'').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${String((+m[1]+543)%100).padStart(2,'0')}` : esc(s); };
+const lineJob = (l, r) => String(l[5] || r.job || '');
+const day = r => String(r.date || '').slice(0, 10) || dtFull(r.createdAt).slice(0, 10);
+
+/* ----- data: the department's requests (whole, to print) + item / job lists for the form ----- */
+async function load(quiet){
+  if (!KEY) { D.err = 'nokey'; return render(); }
+  if (!SHEET) { D.err = 'ยังไม่ได้ตั้งค่าการเชื่อมต่อ (config.js)'; return render(); }
+  const cache = LS.get('rqf-items', null), dq = V.dept;
+  const qs = `pub=1&full=1&key=${encodeURIComponent(KEY)}&iv=${encodeURIComponent(cache && cache.iv || '')}&dept=${encodeURIComponent(dq)}&t=${Date.now()}`;
+  try {
+    const j = await (await fetch(SHEET + (SHEET.includes('?') ? '&' : '?') + qs)).json();
+    if (dq !== V.dept) return;                       // department changed while loading
+    if (!j.ok) { D.err = j.error === 'key' ? 'nokey' : (j.msg || j.error || 'โหลดไม่ได้'); return render(); }
+    if (!j.deptList && dq) { D.err = 'ต้องอัปเดต Apps Script (Code.gs) ก่อน'; return render(); }
+    const rows = j.items || (cache && cache.rows) || [];
+    if (j.items) LS.set('rqf-items', {iv: j.iv, rows: j.items});
+    D.items = rows; D.imap = new Map(rows.map(r => [String(r[0]).toUpperCase(), r]));
+    D.jobs = j.jobs || []; D.jmap = new Map(D.jobs.map(r => [r[0], r])); D.hasJobs = !!j.hasJobs;
+    D.secs = j.secs || [];
+    if (j.deptList) { D.deptList = j.deptList; LS.set('rqf-depts', j.deptList); }
+    if (V.dept && D.deptList.length && !D.deptList.includes(V.dept)) { V.dept = ''; LS.set('rqd-dept', ''); D.reqs = null; }
+    else { D.reqs = j.deptFull || null; D.loadedFor = dq; }
+    D.err = ''; D.at = Date.now();
+  } catch(e) { if (!quiet) toast('เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่'); if (!D.items && cache) { D.items = cache.rows; D.imap = new Map(cache.rows.map(r => [String(r[0]).toUpperCase(), r])); } if (!D.items) D.err = 'เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่'; }
+  render();
+}
+
+/* ----- Job check (open jobs from SL8) ----- */
+function lev(a, b){ if (Math.abs(a.length - b.length) > 2) return 9; let p = Array.from({length: b.length + 1}, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) { const c = [i]; for (let j = 1; j <= b.length; j++) c[j] = Math.min(p[j] + 1, c[j-1] + 1, p[j-1] + (a[i-1] === b[j-1] ? 0 : 1)); p = c; } return p[b.length]; }
+function jobCheck(v){
+  v = String(v || '').trim().toUpperCase(); if (!D.hasJobs || !v) return {st:'none'};
+  let r = D.jmap.get(v); if (!r) { const s = v.match(/^(.+)-\d{1,3}$/); if (s) r = D.jmap.get(s[1]); }
+  if (r) return {st:'ok', r};
+  return {st:'unlisted', partial: D.jobs.some(x => x[0].startsWith(v)), near: D.jobs.filter(x => lev(x[0], v) <= 2).slice(0, 3)};
+}
+function jobNote(i){
+  const L = F.lines[i]; if (!L || !D.hasJobs) return '';
+  const v = String(L.job || '').trim(); if (!v) return '';
+  const c = jobCheck(v);
+  if (c.st === 'ok') return `<small class="jn ok">✓ ${esc(c.r[2])}</small>`;
+  if (c.partial) return '<small class="jn">พิมพ์ต่อ หรือเลือกจากรายการ</small>';
+  return `<small class="jn bad">✕ ไม่พบ Job นี้ ตรวจเลขอีกครั้ง${c.near.length ? `<br>หรือหมายถึง ${c.near.map(r => `<button type="button" class="near mono" data-job="${i}|${esc(r[0])}">${esc(r[0])}</button>`).join('')}` : ''}</small>
+    <label class="jok"><input type="checkbox" data-jok="${i}" ${L.jobOk ? 'checked' : ''}> เลขถูกแน่นอน เป็น Job ใหม่</label>`;
+}
+const jobNoteUpd = i => { const el = document.querySelector(`[data-jn="${i}"]`); if (el) el.innerHTML = jobNote(i); };
+
+/* ----- suggestions ----- */
+let SG = {list: [], hi: 0, kind: '', i: -1};
+function partSuggest(q){
+  q = q.trim().toLowerCase(); if (!q || !D.items) return []; const a = [], b = [], c = [];
+  for (const r of D.items) { const k = String(r[0]).toLowerCase(), d = String(r[1]).toLowerCase();
+    if (k.startsWith(q)) a.push(r); else if (k.includes(q)) b.push(r); else if (q.length >= 2 && d.includes(q)) c.push(r); if (a.length >= 8) break; }
+  return [...a.sort((x, y) => String(x[0]).localeCompare(String(y[0]))), ...b, ...c].slice(0, 8);
+}
+function jobSuggest(q){ q = q.trim().toUpperCase(); if (!q) return []; const a = [], b = [], c = [];
+  for (const r of D.jobs) { if (r[0].startsWith(q)) a.push(r); else if (r[0].includes(q)) b.push(r); else if (q.length >= 3 && String(r[2]).toUpperCase().includes(q)) c.push(r); }
+  return [...a, ...b, ...c].slice(0, 8); }
+function sugShow(inp){
+  let box = document.getElementById('sug'); if (!box) { box = document.createElement('div'); box.id = 'sug'; document.body.appendChild(box); }
+  const job = inp.dataset.j !== undefined, list = job ? jobSuggest(inp.value) : partSuggest(inp.value);
+  SG = {list, hi: 0, kind: job ? 'job' : 'part', i: job ? +inp.dataset.j : +inp.dataset.p};
+  if (!list.length) { box.hidden = true; return; }
+  const r = inp.getBoundingClientRect(); box.style.left = r.left + 'px'; box.style.top = (r.bottom + 2) + 'px'; box.style.width = Math.max(r.width, Math.min(460, innerWidth - r.left - 8)) + 'px';
+  box.innerHTML = list.map((x, k) => `<button type="button" class="${k ? '' : 'on'}" data-pick="${k}"><b>${esc(x[0])}</b>${esc(job ? x[2] : x[1])} <small>${esc(job ? (x[1] && x[1] !== '0' ? 'Suffix ' + x[1] : '') : x[2])}</small></button>`).join('');
+  box.hidden = false;
+}
+const sugHide = () => { const b = document.getElementById('sug'); if (b) b.hidden = true; SG.list = []; };
+function pick(row){
+  const L = F.lines[SG.i]; if (!L) return; const i = SG.i;
+  if (SG.kind === 'job') { L.job = row[0]; L.jobOk = false; save(); sugHide(); render(); const r = document.querySelector(`[data-r="${i}"]`); if (r) r.focus(); return; }
+  Object.assign(L, {item: row[0], desc: row[1], uom: row[2]}); save(); sugHide(); render();
+  const q = document.querySelector(`[data-q="${i}"]`); if (q) q.focus();
+}
+
+/* ----- send a request ----- */
+function check(){
+  const err = [], lines = F.lines.filter(l => l.item || l.qty);
+  if (!V.dept) err.push('ฝ่าย');
+  if (!F.name.trim()) err.push('ชื่อผู้เบิก');
+  if (!F.section.trim()) err.push('แผนก');
+  if (!lines.length) err.push('รายการอย่างน้อย 1 รายการ');
+  lines.forEach((l, i) => { if (!l.desc || !D.imap.get(String(l.item).toUpperCase())) err.push(`รายการ ${i+1}: รหัสอุปกรณ์`); if (!(+l.qty > 0)) err.push(`รายการ ${i+1}: จำนวน`);
+    const j = String(l.job || '').trim(), jc = jobCheck(j);
+    if (!/^[A-Z0-9][A-Z0-9\-\/\.]{2,24}$/.test(j)) err.push(`รายการ ${i+1}: Job No.`);
+    else if (jc.st === 'unlisted' && !l.jobOk) err.push(`รายการ ${i+1}: Job ${j} ไม่อยู่ในรายการ Job เปิด (ตรวจเลข หรือติ๊กยืนยัน)`); });
+  if (lines.length > 20) err.push('ไม่เกิน 20 รายการต่อใบ');
+  return {err, lines};
+}
+async function submit(){
+  const {err, lines} = check();
+  if (err.length) { D.errs = err; render(); const e = document.querySelector('.err'); if (e) e.scrollIntoView({block:'center'}); return; }
+  D.errs = null; D.busy = true; render();
+  const req = {date: F.date || today(), name: F.name.trim(), section: F.section.trim(), dept: V.dept, note: F.note.trim(),
+    lines: lines.map(l => [l.item, l.desc, l.uom, +l.qty, String(l.rm || '').trim(), String(l.job || '').trim().toUpperCase()]),
+    jobOk: [...new Set(lines.filter(l => l.jobOk).map(l => String(l.job).trim().toUpperCase()))]};
+  try {
+    const j = await (await fetch(SHEET, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({action:'pubReq', key: KEY, from:'dept', req})})).json();
+    if (!j.ok) throw new Error(j.msg || j.error || 'ส่งไม่สำเร็จ');
+    const jobs = j.job || [...new Set(req.lines.map(l => l[5]))].join(', ');
+    (D.reqs = D.reqs || []).unshift({no: j.no, status: 'new', createdAt: j.createdAt, date: req.date, name: req.name, section: req.section, dept: req.dept, job: jobs, note: req.note, lines: j.lines || req.lines, jobChk: j.jobChk});
+    D.done = {no: j.no, n: req.lines.length, job: jobs};
+    Object.assign(F, {note:'', date:'', lines:[blankLine()]}); save();
+    window.scrollTo(0, 0);
+  } catch(e) { toast(/fetch/i.test(e.message || '') ? 'ส่งไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่' : e.message); }
+  finally { D.busy = false; render(); }
+}
+
+/* ----- print: the paper form, 20 lines per page; new ones become "printed" for the store ----- */
+function page(r, lines, p, pages){
+  const rows = Array.from({length:20}, (_, k) => { const l = lines[k], n = p*20 + k + 1;
+    return `<tr><td class="c">${l ? n : ''}</td><td class="mono">${l ? esc(l[0]) : ''}</td><td class="rqds">${l ? esc(l[1]) : ''}</td><td class="c">${l ? `${esc(l[3])} ${esc(l[2])}` : ''}</td><td>${l ? `Job ${esc(lineJob(l, r))}${l[4] ? ` · ${esc(l[4])}` : ''}` : ''}</td></tr>`; }).join('');
+  return `<section class="rqf">
+    <div class="rqf-top"><div>บริษัท ไฮด์ เทรลเลอร์ เอเชีย จำกัด</div><div class="rqf-code">HTAL-SHR-001-F4 REV : B</div><div class="rqf-eff">วันที่บังคับใช้ 22/11/67<br><span>“Weekly Issue”</span></div></div>
+    <div class="rqf-no">${esc(r.no)}${pages > 1 ? ` · ${p+1}/${pages}` : ''}</div>
+    <h2>แบบฟอร์มการเบิกอุปกรณ์สิ้นเปลือง<small>(Consumable Parts Request)</small></h2>
+    <div class="rqf-f"><div class="rqf-l">วันที่<small>(Date)</small></div><div class="rqf-v">${dateTH(r.date)}</div></div>
+    <div class="rqf-f"><div class="rqf-l">ชื่อผู้เบิก<small>(Requester)</small></div><div class="rqf-v">${esc(r.name)}</div></div>
+    <div class="rqf-2"><div class="rqf-f"><div class="rqf-l">แผนก<small>(Section)</small></div><div class="rqf-v">${esc(r.section)}</div></div><div class="rqf-f"><div class="rqf-l">ฝ่าย<small>(Department)</small></div><div class="rqf-v">${esc(r.dept)}</div></div></div>
+    <table><colgroup><col style="width:9%"><col style="width:20.5%"><col style="width:27.5%"><col style="width:12.5%"><col style="width:30.5%"></colgroup>
+      <thead><tr><th>ลำดับที่<small>(Item)</small></th><th>รหัสอุปกรณ์/ชิ้นส่วน<small>(Part No.)</small></th><th>ชื่ออุปกรณ์/ชิ้นส่วน<small>(Part Description)</small></th><th>จำนวน<small>(Quantity)</small></th><th>หมายเหตุ<small>(Remark)</small></th></tr></thead><tbody>${rows}</tbody></table>
+    <div class="rqf-sig"><div class="rqf-l">ผู้อนุมัติการเบิก<small>(Requested Approval Name)</small></div><div class="rqf-line"></div><div class="rqf-d">Date</div><div class="rqf-line"></div></div>
+    <div class="rqf-sig"><div class="rqf-l">พนักงาน/เจ้าหน้าที่คลังสินค้า<small>(Warehouse Controller)</small></div><div class="rqf-line"></div><div class="rqf-d">Date</div><div class="rqf-line"></div></div>
+    ${r.note ? `<div class="rqf-note">หมายเหตุผู้เบิก: ${esc(r.note)}</div>` : ''}
+  </section>`;
+}
+async function doPrint(nos){
+  const list = nos.map(n => (D.reqs || []).find(r => r.no === n)).filter(r => r && r.status !== 'cancelled');
+  if (!list.length) return toast('เลือกใบที่จะพิมพ์ก่อน');
+  document.getElementById('prt').innerHTML = list.map(r => { const L = r.lines || [], pages = Math.max(1, Math.ceil(L.length / 20)); return Array.from({length: pages}, (_, p) => page(r, L.slice(p*20, p*20+20), p, pages)).join(''); }).join('');
+  document.body.classList.add('printing');
+  const off = () => { document.body.classList.remove('printing'); window.removeEventListener('afterprint', off); };
+  window.addEventListener('afterprint', off);
+  try { window.print(); } catch(e) { toast('สั่งพิมพ์ไม่ได้: ' + (e.message || e)); }
+  const fresh = list.filter(r => r.status === 'new').map(r => r.no);
+  if (fresh.length) {
+    try {
+      const j = await (await fetch(SHEET, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({action:'pubPrint', key: KEY, dept: V.dept, nos: fresh})})).json();
+      if (!j.ok) throw new Error(j.msg || j.error);
+      (j.printed || []).forEach(no => { const r = D.reqs.find(x => x.no === no); if (r) { r.status = 'printed'; r.printedAt = j.at; } });
+      toast(`พิมพ์ ${list.length} ใบ · เปลี่ยนเป็น "พิมพ์แล้ว" ${(j.printed || []).length} ใบ`);
+    } catch(e) { toast(/unknown action/i.test(e.message || '') ? 'พิมพ์แล้ว แต่ต้องอัปเดต Apps Script (Code.gs) ก่อน สถานะจึงจะเปลี่ยน' : 'พิมพ์แล้ว แต่บันทึกสถานะไม่ได้: ' + (e.message || e)); }
+  }
+  V.sel.clear(); render();
+}
+
+/* ----- export: one row per line, like the store's export ----- */
+function exportRows(list){
+  const head = ['เลขที่ใบเบิก','วันที่เบิก','ส่งเมื่อ','สถานะ','ผู้เบิก','แผนก','ฝ่าย','ลำดับ','Part No.','Description','จำนวน','หน่วย','Job No.','หมายเหตุรายการ','หมายเหตุใบ','พิมพ์เมื่อ','คีย์ SL8 เมื่อ'];
+  const rows = []; for (const r of list) (r.lines || []).forEach((l, i) => rows.push([r.no, day(r), dtFull(r.createdAt), (ST[r.status] || [r.status])[0], r.name, r.section, r.dept, i+1, l[0], l[1], +l[3] || 0, l[2], lineJob(l, r), l[4] || '', r.note || '', dtFull(r.printedAt), dtFull(r.keyedAt)]));
+  return [head, ...rows];
+}
+function loadXLSX(){ return window.XLSX ? Promise.resolve(window.XLSX) : new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'; s.onload = () => res(window.XLSX); s.onerror = rej; document.head.appendChild(s); }); }
+async function doExport(){
+  const list = allList(); if (!list.length) return toast('ไม่มีใบเบิกตามที่กรอง');
+  const aoa = exportRows(list), name = `ใบเบิก_${V.dept.replace(/[^\wก-๙]+/g, '_')}_${(V.d1 || '').replace(/-/g, '') || 'ทั้งหมด'}`;
+  try { const X = await loadXLSX(); const ws = X.utils.aoa_to_sheet(aoa); ws['!cols'] = [14,11,16,20,16,12,22,6,16,40,8,7,14,20,20,16,16].map(w => ({wch: w}));
+    ws['!autofilter'] = {ref: X.utils.encode_range({s:{r:0, c:0}, e:{r: aoa.length-1, c: aoa[0].length-1}})};
+    const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, 'รายการเบิก'); X.writeFile(wb, name + '.xlsx'); }
+  catch(e) { const csv = '﻿' + aoa.map(r => r.map(v => { const s = String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(',')).join('\r\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], {type: 'text/csv;charset=utf-8'})); a.download = name + '.csv'; a.click(); }
+  toast(`Export ${list.length} ใบ · ${aoa.length-1} รายการ`);
+}
+const allList = () => (D.reqs || []).filter(r => (!V.f || r.status === V.f) && (!V.d1 || day(r) >= V.d1) && (!V.d2 || day(r) <= V.d2));
+
+/* ----- views ----- */
+function deptBox(){
+  document.getElementById('deptBox').innerHTML = D.deptList.length ? `ฝ่าย <select id="dept"><option value="">— เลือกฝ่าย —</option>${D.deptList.map(v => `<option value="${esc(v)}" ${v === V.dept ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>` : '';
+}
+function detail(r){
+  return `<tr class="det"><td colspan="9"><table><thead><tr><th>#</th><th>Part No.</th><th>ชื่ออุปกรณ์</th><th style="text-align:right">จำนวน</th><th>Job No.</th><th>หมายเหตุ</th></tr></thead><tbody>${(r.lines || []).map((l, i) =>
+    `<tr><td class="c">${i+1}</td><td class="c mono">${esc(l[0])}</td><td class="c">${esc(l[1])}</td><td class="c" style="text-align:right">${esc(l[3])} ${esc(l[2])}</td><td class="c mono">${esc(lineJob(l, r))}${l[6] === 'unlisted' ? ' <span class="chip c-r">ไม่อยู่ในรายการ Job</span>' : ''}</td><td class="c">${esc(l[4] || '')}</td></tr>`).join('')}</tbody></table>
+    ${r.note ? `<div class="d2" style="margin-top:6px">หมายเหตุ: ${esc(r.note)}</div>` : ''}${r.printedAt ? `<div class="d2">พิมพ์เมื่อ ${dt(r.printedAt)}</div>` : ''}</td></tr>`;
+}
+function reqTable(L, withSel){
+  if (!L.length) return '<div class="empty">ไม่มีใบเบิก</div>';
+  const all = withSel && L.every(r => V.sel.has(r.no));
+  return `<div style="overflow-x:auto"><table class="t"><thead><tr>${withSel ? `<th style="width:34px"><input type="checkbox" data-selall ${all ? 'checked' : ''} aria-label="เลือกทั้งหมด"></th>` : ''}<th>เลขที่</th><th>ส่งเมื่อ</th><th>ผู้เบิก</th><th class="hide-m">แผนก</th><th>Job</th><th class="num">รายการ</th><th>สถานะ</th><th></th></tr></thead><tbody>${L.map(r => {
+    const open = V.open === r.no;
+    return `<tr class="${open ? 'open' : ''}">${withSel ? `<td><input type="checkbox" data-sel="${esc(r.no)}" ${V.sel.has(r.no) ? 'checked' : ''} aria-label="เลือก ${esc(r.no)}"></td>` : ''}<td class="mono nw">${esc(r.no)}</td><td class="nw">${dt(r.createdAt)}</td><td>${esc(r.name)}</td><td class="hide-m">${esc(r.section)}</td><td class="mono" style="font-size:12.5px">${esc(r.job)}</td><td class="num">${(r.lines || []).length}</td><td>${chip(r)}</td>
+      <td class="nw"><button class="btn sm" data-a="open:${esc(r.no)}">${open ? 'ปิด' : 'ดู'}</button> ${r.status !== 'cancelled' ? `<button class="btn sm ${r.status === 'new' ? 'pri' : ''}" data-a="print:${esc(r.no)}">${r.status === 'new' ? 'พิมพ์' : 'พิมพ์ซ้ำ'}</button>` : ''}</td></tr>${open ? detail(r) : ''}`; }).join('')}</tbody></table></div>`;
+}
+function vForm(){
+  if (D.done) { const d = D.done;
+    return `<div class="panel done"><div class="okc">✓</div><h2 style="margin:0 0 6px">ส่งคำขอเบิกแล้ว</h2><div class="no">${esc(d.no)}</div><p>${d.n} รายการ · Job ${esc(d.job)}</p>
+      <p class="d2">ใบนี้อยู่ในแท็บ "ใบรอพิมพ์" แล้ว พิมพ์ให้หัวหน้าเซ็นได้เลย</p>
+      <button class="btn pri" data-a="printdone:${esc(d.no)}">พิมพ์ใบนี้</button> <button class="btn" data-a="new">+ เบิกใบใหม่</button></div>`; }
+  const lines = F.lines.map((l, i) => `<div class="ln"><span class="n">${i+1}</span>
+      <label class="p"><small>รหัสอุปกรณ์ (Part No.)</small><input class="inp part" data-p="${i}" value="${esc(l.item)}" placeholder="พิมพ์รหัส หรือชื่อ" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+      <div class="d ${l.item && !l.desc ? 'bad' : ''}" data-dd="${i}"><small>ชื่ออุปกรณ์</small>${l.desc ? esc(l.desc) : (l.item ? 'เลือกรหัสจากรายการ' : '-')}</div>
+      <label class="q"><small>จำนวน${l.uom ? ` (${esc(l.uom)})` : ''}</small><input class="inp" type="number" inputmode="decimal" min="0" step="any" data-q="${i}" value="${esc(l.qty)}"></label>
+      <div class="j"><small>Job No.</small><input class="inp jobin" data-j="${i}" value="${esc(l.job)}" placeholder="${D.hasJobs ? 'เช่น AE1065' : 'เลข Job'}" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Job No. รายการ ${i+1}"><div data-jn="${i}">${jobNote(i)}</div></div>
+      <label class="r"><small>หมายเหตุ</small><input class="inp" data-r="${i}" value="${esc(l.rm)}"></label>
+      <button type="button" class="x" data-a="del:${i}" aria-label="ลบรายการ ${i+1}">✕</button></div>`).join('');
+  return `<div class="panel"><div class="ph"><h3>ผู้เบิก</h3></div><div class="pb"><div class="grid">
+      <label class="fld">ชื่อผู้เบิก <small>(Requester)</small><input class="inp" id="name" value="${esc(F.name)}" autocomplete="name"></label>
+      <label class="fld">แผนก <small>(Section)</small><input class="inp" id="section" value="${esc(F.section)}" list="secs" autocomplete="off"></label>
+      <label class="fld">ฝ่าย <small>(Department)</small><input class="inp" value="${esc(V.dept)}" readonly></label>
+      <label class="fld">วันที่ <small>(Date)</small><input class="inp" type="date" id="date" value="${esc(F.date || today())}"></label>
+      <label class="fld full" style="grid-column:1/-1">หมายเหตุ <small>(ถ้ามี)</small><input class="inp" id="note" value="${esc(F.note)}"></label>
+    </div><datalist id="secs">${D.secs.map(v => `<option value="${esc(v)}">`).join('')}</datalist></div></div>
+    <div class="panel"><div class="ph"><h3>รายการที่ต้องการเบิก</h3><span class="d2">${F.lines.length} รายการ · ใส่ Job ทุกรายการ (รายการใหม่ใช้ Job เดิมให้ แก้ได้)</span></div><div class="pb">${lines}
+      <button type="button" class="btn" data-a="add" style="margin-top:10px">+ เพิ่มรายการ</button></div></div>
+    ${D.errs ? `<div class="err"><b>ยังส่งไม่ได้ กรอกให้ครบ:</b> ${D.errs.map(esc).join(' · ')}</div>` : ''}
+    <div class="send"><button type="button" class="btn pri big" data-a="send" ${D.busy ? 'disabled' : ''}>${D.busy ? 'กำลังส่ง...' : 'ส่งคำขอเบิก'}</button><span>ส่งแล้วใบจะไปอยู่ใน "ใบรอพิมพ์" ของฝ่าย และสโตร์เห็นด้วย</span></div>`;
+}
+function vPrint(){
+  const L = (D.reqs || []).filter(r => r.status === 'new'), n = L.filter(r => V.sel.has(r.no)).length;
+  return `<div class="panel"><div class="ph"><h3>ใบรอพิมพ์ของฝ่าย</h3><span class="d2">${L.length} ใบ · พิมพ์แล้วสถานะเปลี่ยนเป็น "พิมพ์แล้ว" สโตร์ไม่ต้องพิมพ์ซ้ำ</span><span class="sp"></span>
+      <button class="btn" data-a="psel" ${n ? '' : 'disabled'}>พิมพ์ที่เลือก${n ? ` (${n})` : ''}</button><button class="btn pri" data-a="pall" ${L.length ? '' : 'disabled'}>พิมพ์ทั้งหมด</button></div>${reqTable(L, true)}</div>`;
+}
+function vAll(){
+  const L = allList(), A = D.reqs || [], cnt = k => k ? A.filter(r => r.status === k).length : A.length;
+  const seg = `<div class="seg">${[['','ทั้งหมด'],['new','รอพิมพ์'],['printed','พิมพ์แล้ว'],['keyed','คีย์แล้ว'],['cancelled','ยกเลิก']].map(([k, l]) => `<button class="${V.f === k ? 'on' : ''}" data-a="f:${k}">${l} (${cnt(k)})</button>`).join('')}</div>`;
+  return `<div class="panel"><div class="ph"><h3>ใบเบิกทั้งหมดของฝ่าย</h3><span class="d2">60 วันล่าสุด</span></div>
+    <div class="ph">${seg}<label class="d2">วันที่ <input type="date" class="inp sm" id="d1" value="${esc(V.d1)}"></label><label class="d2">ถึง <input type="date" class="inp sm" id="d2" value="${esc(V.d2)}"></label>${V.d1 || V.d2 ? '<button class="btn sm" data-a="dclear">ล้างวันที่</button>' : ''}<span class="sp"></span>
+      <span class="d2">${L.length} ใบ · ${L.reduce((n, r) => n + (r.lines || []).length, 0)} รายการ</span><button class="btn sm" data-a="copy" ${L.length ? '' : 'disabled'}>Copy ตาราง</button><button class="btn sm pri" data-a="exp" ${L.length ? '' : 'disabled'}>Export Excel</button></div>
+    ${reqTable(L, false)}</div>`;
+}
+function render(){
+  deptBox();
+  const app = document.getElementById('app');
+  if (D.err === 'nokey') { app.innerHTML = '<div class="panel msg"><b>ลิงก์นี้ใช้ไม่ได้</b><br>ขอลิงก์หน้าฝ่ายจากสโตร์อีกครั้ง</div>'; return; }
+  if (D.err) { app.innerHTML = `<div class="panel msg">${esc(D.err)}<br><br><button class="btn" data-a="reload">ลองใหม่</button></div>`; return; }
+  if (!D.items) { app.innerHTML = '<div class="msg">กำลังโหลด...</div>'; return; }
+  if (!V.dept) { app.innerHTML = `<div class="panel pb pick"><h2 style="margin:0">เลือกฝ่ายของคุณ</h2><p class="d2">เครื่องนี้จะจำไว้ ครั้งต่อไปเปิดมาเห็นของฝ่ายเลย</p>
+      <select class="inp" id="dept0"><option value="">— เลือกฝ่าย —</option>${D.deptList.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('')}</select></div>`; return; }
+  if (D.loadedFor !== V.dept) { app.innerHTML = '<div class="msg">กำลังโหลดใบเบิกของฝ่าย...</div>'; return; }
+  const nNew = (D.reqs || []).filter(r => r.status === 'new').length;
+  const tabs = [['form','แบบเบิก'],['print','ใบรอพิมพ์', nNew],['all','ทั้งหมด']];
+  const body = V.tab === 'form' ? vForm() : V.tab === 'print' ? vPrint() : vAll();
+  app.innerHTML = `<h1>${esc(V.dept)}</h1><div class="sub">กรอกใบเบิก → พิมพ์ใบตามแบบฟอร์มเดิม → หัวหน้าเซ็น → ยื่นที่สโตร์ · อัปเดตล่าสุด ${dt(D.at)} <button class="btn sm" data-a="reload" style="margin-left:6px">รีเฟรช</button></div>
+    <div class="tabs">${tabs.map(([k, l, n]) => `<button class="${V.tab === k ? 'on' : ''}" data-a="tab:${k}">${l}${n ? `<span class="n">${n}</span>` : ''}</button>`).join('')}</div>${body}`;
+}
+function setDept(v){ V.dept = v; LS.set('rqd-dept', v); V.sel.clear(); V.open = ''; D.done = null; render(); if (v) load(); }
+
+/* ----- events ----- */
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.dataset.p !== undefined) { const L = F.lines[+t.dataset.p]; if (L) { L.item = t.value.toUpperCase(); L.desc = ''; L.uom = ''; save(); const dd = document.querySelector(`[data-dd="${t.dataset.p}"]`); if (dd) dd.innerHTML = '<small>ชื่ออุปกรณ์</small>เลือกรหัสจากรายการ'; } return sugShow(t); }
+  if (t.dataset.q !== undefined) { const L = F.lines[+t.dataset.q]; if (L) { L.qty = t.value; save(); } return; }
+  if (t.dataset.r !== undefined) { const L = F.lines[+t.dataset.r]; if (L) { L.rm = t.value; save(); } return; }
+  if (t.dataset.j !== undefined) { const i = +t.dataset.j, L = F.lines[i]; if (L) { L.job = t.value.toUpperCase(); L.jobOk = false; save(); jobNoteUpd(i); } return sugShow(t); }
+  if (['name', 'section', 'note', 'date'].includes(t.id)) { F[t.id] = t.value; save(); }
+});
+document.addEventListener('change', e => { const t = e.target;
+  if (t.id === 'dept' || t.id === 'dept0') return setDept(t.value);
+  if (t.id === 'd1' || t.id === 'd2') { V[t.id] = t.value; return render(); }
+  if (t.dataset.jok !== undefined) { const L = F.lines[+t.dataset.jok]; if (L) { L.jobOk = t.checked; save(); } return; }
+  if (t.dataset.sel !== undefined) { t.checked ? V.sel.add(t.dataset.sel) : V.sel.delete(t.dataset.sel); return render(); }
+  if (t.dataset.selall !== undefined) { (D.reqs || []).filter(r => r.status === 'new').forEach(r => t.checked ? V.sel.add(r.no) : V.sel.delete(r.no)); return render(); }
+});
+document.addEventListener('keydown', e => {
+  const t = e.target; if (!(t.dataset && (t.dataset.j !== undefined || t.dataset.p !== undefined)) || !SG.list.length) return;
+  const box = document.getElementById('sug');
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); SG.hi = (SG.hi + (e.key === 'ArrowDown' ? 1 : -1) + SG.list.length) % SG.list.length; [...box.children].forEach((c, k) => c.classList.toggle('on', k === SG.hi)); }
+  else if (e.key === 'Enter') { e.preventDefault(); pick(SG.list[SG.hi]); }
+  else if (e.key === 'Escape') sugHide();
+});
+document.addEventListener('mousedown', e => { const b = e.target.closest('[data-pick]'); if (!b) return; e.preventDefault(); const r = SG.list[+b.dataset.pick]; if (r) pick(r); });
+document.addEventListener('focusout', e => {
+  const t = e.target;
+  if (t.dataset && t.dataset.j !== undefined) { const i = +t.dataset.j; return setTimeout(() => { if (SG.kind === 'job') sugHide(); const L = F.lines[i]; if (!L) return; const c = jobCheck(L.job); if (c.st === 'ok' && c.r[0] !== L.job) { L.job = c.r[0]; save(); t.value = L.job; } jobNoteUpd(i); }, 150); }
+  if (!t.dataset || t.dataset.p === undefined) return;
+  setTimeout(() => { if (SG.kind === 'part') sugHide(); const L = F.lines[+t.dataset.p]; if (!L || L.desc || !L.item) return;
+    const m = D.imap.get(L.item.toUpperCase()); if (m) { Object.assign(L, {item: m[0], desc: m[1], uom: m[2]}); save(); render(); }
+    else { const dd = document.querySelector(`[data-dd="${t.dataset.p}"]`); if (dd) { dd.innerHTML = '<small>ชื่ออุปกรณ์</small>ไม่พบรหัสนี้ เลือกจากรายการ'; dd.classList.add('bad'); } } }, 150);
+});
+window.addEventListener('scroll', sugHide, true);
+document.addEventListener('click', e => {
+  const jb = e.target.closest('[data-job]'); if (jb) { const [i, code] = jb.dataset.job.split('|'), L = F.lines[+i]; if (L) { L.job = code; L.jobOk = false; save(); } return render(); }
+  const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a, k = a.indexOf(':'), act = k < 0 ? a : a.slice(0, k), v = k < 0 ? '' : a.slice(k + 1);
+  if (act === 'tab') { V.tab = v; LS.set('rqd-tab', v); D.done = null; return render(); }
+  if (act === 'add') { if (F.lines.length >= 20) return toast('ไม่เกิน 20 รายการต่อใบ'); F.lines.push(blankLine(F.lines[F.lines.length-1])); save(); render(); const p = document.querySelectorAll('[data-p]'); p[p.length-1].focus(); return; }
+  if (act === 'del') { F.lines.splice(+v, 1); if (!F.lines.length) F.lines.push(blankLine()); save(); return render(); }
+  if (act === 'send') return submit();
+  if (act === 'new') { D.done = null; return render(); }
+  if (act === 'printdone') return doPrint([v]);
+  if (act === 'reload') { D.err = ''; render(); return load(); }
+  if (act === 'open') { V.open = V.open === v ? '' : v; return render(); }
+  if (act === 'print') return doPrint([v]);
+  if (act === 'psel') return doPrint([...V.sel]);
+  if (act === 'pall') return doPrint((D.reqs || []).filter(r => r.status === 'new').map(r => r.no));
+  if (act === 'f') { V.f = v; return render(); }
+  if (act === 'dclear') { V.d1 = V.d2 = ''; return render(); }
+  if (act === 'exp') return doExport();
+  if (act === 'copy') { const aoa = exportRows(allList()), txt = aoa.map(x => x.map(c => String(c).replace(/[\t\n]/g, ' ')).join('\t')).join('\n');
+    (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast(`คัดลอก ${aoa.length-1} รายการ วางใน Excel ได้เลย`), () => { const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); toast(`คัดลอก ${aoa.length-1} รายการ`); }); }
+});
+/* keep the lists fresh: every 30 s while the page is in front (not while typing a request) */
+setInterval(() => { if (!document.hidden && V.dept && !D.err && V.tab !== 'form' && !document.body.classList.contains('printing')) load(true); }, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && V.dept && !D.err) load(true); });
+render(); load();
+</script>
+</body>
+</html>
