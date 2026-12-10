@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="config.js?v=20261210"></script>
+<meta charset="utf-8">
+<title>เบิกอุปกรณ์สิ้นเปลือง</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* Requester page opened from the store QR: the consumable request form only, no login, no stock figures. */
+:root{color-scheme:light;--navy:#14284b;--blue:#1f56b8;--bg:#f2f4f7;--line:#dde2ea;--ink:#141d2b;--mut:#5a6577;--g:#1d7a3a;--r:#b3261e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans Thai","IBM Plex Sans",system-ui,sans-serif}
+button,input{font:inherit;color:inherit}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+.top{background:var(--navy);color:#fff;padding:14px 18px calc(14px);position:sticky;top:0;z-index:20}
+.top b{display:block;font-size:18px}.top span{font-size:12.5px;color:#b8c5dc}
+main{max-width:760px;margin:0 auto;padding:14px 14px 40px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+.card h3{margin:0 0 12px;font-size:16px}
+.round{background:#eaf2fd;border:1px solid #c9dbf6;color:#163a75;border-radius:10px;padding:10px 12px;margin-bottom:14px;font-size:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.full{grid-column:1/-1}
+.fld{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:14px}.fld small{font-weight:400;color:var(--mut)}
+.inp{height:46px;border:1px solid #c9d0db;border-radius:8px;padding:0 12px;font-size:16px;background:#fff;width:100%}
+.inp:focus{outline:2px solid var(--blue);outline-offset:-1px;border-color:var(--blue)}
+.inp[readonly]{background:#f4f6f9;color:var(--mut)}
+#job,.part{text-transform:uppercase;font-family:"IBM Plex Mono",ui-monospace,monospace}
+#job{border:2px solid var(--blue);font-weight:700}
+.jn{display:block;font-size:13px;font-weight:500;margin-top:5px;color:var(--mut)}.jn.ok{color:var(--g)}.jn.bad{color:var(--r)}
+.near{border:1px solid #e3b4b0;background:#fff;border-radius:6px;padding:2px 8px;margin:4px 4px 0 0;color:#8c1d18;font-size:13px;cursor:pointer}
+.jok{display:flex;gap:8px;align-items:center;font-weight:600;color:var(--ink);margin-top:6px}.jok input{width:20px;height:20px}
+.ln{border-top:1px solid #eef1f5;padding:12px 0;display:grid;grid-template-columns:26px 1fr 1fr;gap:8px 10px;grid-template-areas:"n p p" ". d d" ". q r" ". x x"}
+.ln:first-of-type{border-top:0;padding-top:0}
+.ln .n{grid-area:n;font-weight:700;color:var(--mut);padding-top:28px}.ln .p{grid-area:p}.ln .d{grid-area:d;font-size:14px}.ln .q{grid-area:q}.ln .r{grid-area:r}.ln .x{grid-area:x}
+.ln small{display:block;color:var(--mut);font-size:12.5px;margin-bottom:3px}
+.d.bad{color:var(--r)}
+.x{height:34px;border:1px solid var(--line);border-radius:8px;background:#fff;color:#8a93a3;cursor:pointer}
+.btn{height:44px;border:1px solid #c9d0db;background:#fff;border-radius:8px;padding:0 16px;font-weight:600;cursor:pointer}
+.btn.pri{background:var(--navy);border-color:var(--navy);color:#fff}
+.btn.big{width:100%;height:52px;font-size:17px}
+.btn:disabled{opacity:.5}
+.err{background:#fdecea;color:#8c1d18;border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:14px}
+#sug{position:fixed;z-index:50;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(15,30,60,.2);max-height:300px;overflow:auto}
+#sug button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #eef1f5;background:#fff;padding:10px 12px;cursor:pointer;font-size:14px}
+#sug button.on,#sug button:hover{background:#eaf2fd}#sug b{font-family:"IBM Plex Mono",monospace;margin-right:8px}#sug small{color:var(--mut)}
+.done{text-align:center;padding:26px 18px}.okc{width:68px;height:68px;border-radius:50%;background:#1f9d55;color:#fff;font-size:36px;line-height:68px;margin:0 auto 10px}
+.no{font-size:28px;font-weight:800;color:var(--navy);font-family:"IBM Plex Mono",monospace}
+.steps{text-align:left;max-width:420px;margin:16px auto 22px;line-height:1.9;padding-left:22px}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;border-bottom:1px solid #eef1f5;text-align:left}th{color:var(--mut);font-weight:600;font-size:12.5px}
+.chip{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.c-new{background:#fdf1d8;color:#a05f00}.c-printed{background:#e7eefb;color:#1f56b8}.c-keyed{background:#e5f3ea;color:#1d8049}.c-cancelled{background:#eef0f4;color:#5a6577}
+.msg{text-align:center;color:var(--mut);padding:40px 16px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#14284b;color:#fff;padding:10px 16px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:60;max-width:90vw;text-align:center}
+#toast.show{opacity:1}
+@media (min-width:640px){.grid{grid-template-columns:1fr 1fr 1fr}.ln{grid-template-columns:26px 1.1fr 1.5fr 110px 1fr 40px;grid-template-areas:"n p d q r x";align-items:end}.ln .n{padding-top:0;align-self:center}.ln .d{align-self:center}.x{height:46px}}
+</style>
+</head>
+<body>
+<header class="top"><b>เบิกอุปกรณ์สิ้นเปลือง</b><span>ขอเบิกกับสโตร์ · แบบฟอร์ม HTAL-SHR-001-F4</span></header>
+<main id="app"><div class="msg">กำลังโหลด...</div></main>
+<div id="toast" role="status"></div>
+<script>
+'use strict';
+const SHEET = window.DSS_SHEET || '';
+const LS = { get(k, d){ try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch(e) { return d; } }, set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e) {} } };
+/* QR link: form.html#k=KEY (&s=section &d=department for a department QR). Kept on the phone, then hidden from the address bar. */
+const hp = new URLSearchParams(location.hash.slice(1));
+if (hp.get('k')) { LS.set('rqf-key', hp.get('k')); LS.set('rqf-fix', {section: hp.get('s')||'', dept: hp.get('d')||''}); history.replaceState(null, '', location.pathname); }
+const KEY = LS.get('rqf-key', ''), FIX = LS.get('rqf-fix', {section:'', dept:''});
+const blankLine = () => ({item:'', desc:'', uom:'', qty:'', rm:''});
+const F = Object.assign({name:'', section:'', dept:'', job:'', jobOk:false, note:'', lines:[]}, LS.get('rqf-draft', {}));
+if (FIX.section) F.section = FIX.section; if (FIX.dept) F.dept = FIX.dept;
+if (!F.lines.length) F.lines.push(blankLine());
+const save = () => LS.set('rqf-draft', F);
+let MINE = LS.get('rqf-mine', []);                 // request numbers sent from this phone
+const D = { items: null, imap: null, jobs: [], jmap: new Map(), hasJobs: false, st: {}, secs: [], depts: [], err: '', busy: false, done: null, errs: null };
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let tt; const toast = m => { const t = document.getElementById('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2600); };
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+const ST = {new:'รอสโตร์พิมพ์', printed:'พิมพ์แล้ว · มารับใบที่สโตร์', keyed:'เสร็จแล้ว', cancelled:'ยกเลิก'};
+
+async function load(){
+  if (!KEY) { D.err = 'nokey'; return render(); }
+  if (!SHEET) { D.err = 'ยังไม่ได้ตั้งค่าการเชื่อมต่อ (config.js)'; return render(); }
+  const cache = LS.get('rqf-items', null);
+  const qs = `pub=1&key=${encodeURIComponent(KEY)}&iv=${encodeURIComponent(cache && cache.iv || '')}&nos=${encodeURIComponent(MINE.slice(0, 20).map(m => m.no).join(','))}&t=${Date.now()}`;
+  try {
+    const j = await (await fetch(SHEET + (SHEET.includes('?') ? '&' : '?') + qs)).json();
+    if (!j.ok) { D.err = j.error === 'key' ? 'nokey' : (j.msg || j.error || 'โหลดไม่ได้'); return render(); }
+    const rows = j.items || (cache && cache.rows) || [];
+    if (j.items) LS.set('rqf-items', {iv: j.iv, rows: j.items});
+    D.items = rows; D.imap = new Map(rows.map(r => [String(r[0]).toUpperCase(), r]));
+    D.jobs = j.jobs || []; D.jmap = new Map(D.jobs.map(r => [r[0], r])); D.hasJobs = !!j.hasJobs;
+    (j.st || []).forEach(([no, s]) => { D.st[no] = s; });
+    D.secs = j.secs || []; D.depts = j.depts || []; D.err = '';
+  } catch(e) { if (!D.items && cache) { D.items = cache.rows; D.imap = new Map(cache.rows.map(r => [String(r[0]).toUpperCase(), r])); } D.err = D.items ? '' : 'เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่'; if (D.items) toast('ออฟไลน์อยู่ ใช้รายการที่จำไว้'); }
+  render();
+}
+
+/* ----- Job check: the open-job list from SL8 (store imports it) ----- */
+function lev(a, b){ if (Math.abs(a.length - b.length) > 2) return 9; let p = Array.from({length: b.length + 1}, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) { const c = [i]; for (let j = 1; j <= b.length; j++) c[j] = Math.min(p[j] + 1, c[j-1] + 1, p[j-1] + (a[i-1] === b[j-1] ? 0 : 1)); p = c; } return p[b.length]; }
+function jobCheck(v){
+  v = String(v || '').trim().toUpperCase(); if (!D.hasJobs || !v) return {st:'none'};
+  let r = D.jmap.get(v); if (!r) { const s = v.match(/^(.+)-\d{1,3}$/); if (s) r = D.jmap.get(s[1]); }
+  if (r) return {st:'ok', r};
+  return {st:'unlisted', partial: D.jobs.some(x => x[0].startsWith(v)), near: D.jobs.filter(x => lev(x[0], v) <= 2).slice(0, 3)};
+}
+function jobNote(){
+  const v = F.job.trim(); if (!D.hasJobs) return '';
+  if (!v) return '<small class="jn">พิมพ์บางส่วนของเลข Job แล้วเลือกจากรายการ</small>';
+  const c = jobCheck(v);
+  if (c.st === 'ok') return `<small class="jn ok">✓ Job เปิดอยู่ · ${esc(c.r[2])}</small>`;
+  if (c.partial) return '<small class="jn">พิมพ์ต่อ หรือเลือกจากรายการ</small>';
+  return `<small class="jn bad">✕ ไม่พบ Job นี้ในรายการ Job เปิด ตรวจเลขอีกครั้ง${c.near.length ? `<br>หรือหมายถึง ${c.near.map(r => `<button type="button" class="near mono" data-job="${esc(r[0])}">${esc(r[0])}</button>`).join('')}` : ''}</small>
+    <label class="jok"><input type="checkbox" id="jobok" ${F.jobOk ? 'checked' : ''}> เลขถูกแน่นอน เป็น Job ใหม่</label>`;
+}
+const jobNoteUpd = () => { const el = document.getElementById('jobst'); if (el) el.innerHTML = jobNote(); };
+
+/* ----- suggestions (part: code first, then description · job: open jobs) ----- */
+let SG = {list: [], hi: 0, kind: '', i: -1};
+function partSuggest(q){
+  q = q.trim().toLowerCase(); if (!q || !D.items) return []; const a = [], b = [], c = [];
+  for (const r of D.items) { const k = String(r[0]).toLowerCase(), d = String(r[1]).toLowerCase();
+    if (k.startsWith(q)) a.push(r); else if (k.includes(q)) b.push(r); else if (q.length >= 2 && d.includes(q)) c.push(r); if (a.length >= 8) break; }
+  return [...a.sort((x, y) => String(x[0]).localeCompare(String(y[0]))), ...b, ...c].slice(0, 8);
+}
+function jobSuggest(q){ q = q.trim().toUpperCase(); if (!q) return []; const a = [], b = [], c = [];
+  for (const r of D.jobs) { if (r[0].startsWith(q)) a.push(r); else if (r[0].includes(q)) b.push(r); else if (q.length >= 3 && String(r[2]).toUpperCase().includes(q)) c.push(r); }
+  return [...a, ...b, ...c].slice(0, 8); }
+function sugShow(inp){
+  let box = document.getElementById('sug'); if (!box) { box = document.createElement('div'); box.id = 'sug'; document.body.appendChild(box); }
+  const job = inp.id === 'job', list = job ? jobSuggest(inp.value) : partSuggest(inp.value);
+  SG = {list, hi: 0, kind: job ? 'job' : 'part', i: job ? -1 : +inp.dataset.p};
+  if (!list.length) { box.hidden = true; return; }
+  const r = inp.getBoundingClientRect(); box.style.left = r.left + 'px'; box.style.top = (r.bottom + 2) + 'px'; box.style.width = Math.max(r.width, Math.min(440, innerWidth - r.left - 8)) + 'px';
+  box.innerHTML = list.map((x, k) => `<button type="button" class="${k ? '' : 'on'}" data-pick="${k}"><b>${esc(x[0])}</b>${esc(job ? x[2] : x[1])} <small>${esc(job ? (x[1] && x[1] !== '0' ? 'Suffix ' + x[1] : '') : x[2])}</small></button>`).join('');
+  box.hidden = false;
+}
+const sugHide = () => { const b = document.getElementById('sug'); if (b) b.hidden = true; SG.list = []; };
+function pick(row){
+  if (SG.kind === 'job') { F.job = row[0]; F.jobOk = false; save(); sugHide(); render(); const p = document.querySelector('[data-p]'); if (p && !p.value) p.focus(); return; }
+  const L = F.lines[SG.i]; if (!L) return;
+  Object.assign(L, {item: row[0], desc: row[1], uom: row[2]}); save(); const i = SG.i; sugHide(); render();
+  const q = document.querySelector(`[data-q="${i}"]`); if (q) q.focus();
+}
+
+function check(){
+  const err = [], lines = F.lines.filter(l => l.item || l.qty);
+  if (!F.name.trim()) err.push('ชื่อผู้เบิก');
+  if (!F.section.trim()) err.push('แผนก');
+  if (!F.dept.trim()) err.push('ฝ่าย');
+  const jc = jobCheck(F.job);
+  if (!/^[A-Z0-9][A-Z0-9\-\/\.]{2,24}$/.test(F.job.trim())) err.push('Job No.');
+  else if (jc.st === 'unlisted' && !F.jobOk) err.push('Job No. ไม่อยู่ในรายการ Job เปิด (ตรวจเลข หรือติ๊กยืนยัน)');
+  if (!lines.length) err.push('รายการอย่างน้อย 1 รายการ');
+  lines.forEach((l, i) => { if (!l.desc || !D.imap.get(String(l.item).toUpperCase())) err.push(`รายการ ${i+1}: รหัสอุปกรณ์`); if (!(+l.qty > 0)) err.push(`รายการ ${i+1}: จำนวน`); });
+  if (lines.length > 20) err.push('ไม่เกิน 20 รายการต่อใบ');
+  return {err, lines};
+}
+async function submit(){
+  const {err, lines} = check();
+  if (err.length) { D.errs = err; render(); document.querySelector('.err').scrollIntoView({block:'center'}); return; }
+  D.errs = null; D.busy = true; render();
+  const req = {date: today(), name: F.name.trim(), section: F.section.trim(), dept: F.dept.trim(), job: F.job.trim(), jobOk: !!F.jobOk, note: F.note.trim(),
+    lines: lines.map(l => [l.item, l.desc, l.uom, +l.qty, String(l.rm || '').trim()])};
+  try {
+    const j = await (await fetch(SHEET, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({action:'pubReq', key: KEY, req})})).json();
+    if (!j.ok) throw new Error(j.msg || j.error || 'ส่งไม่สำเร็จ');
+    MINE.unshift({no: j.no, at: j.createdAt, job: req.job, n: req.lines.length}); MINE = MINE.slice(0, 20); LS.set('rqf-mine', MINE); D.st[j.no] = 'new';
+    D.done = {no: j.no, n: req.lines.length, job: req.job};
+    Object.assign(F, {job:'', jobOk:false, note:'', lines:[blankLine()]}); save();
+    if (navigator.vibrate) try { navigator.vibrate(60); } catch(e) {}
+    window.scrollTo(0, 0);
+  } catch(e) { toast(/fetch/i.test(e.message || '') ? 'ส่งไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่' : e.message); }
+  finally { D.busy = false; render(); }
+}
+
+function render(){
+  const app = document.getElementById('app');
+  if (D.err === 'nokey') { app.innerHTML = '<div class="card msg"><b>QR นี้ใช้ไม่ได้</b><br>ติดต่อสโตร์เพื่อสแกน QR ใหม่</div>'; return; }
+  if (D.err) { app.innerHTML = `<div class="card msg">${esc(D.err)}<br><br><button class="btn" data-a="reload">ลองใหม่</button></div>`; return; }
+  if (!D.items) { app.innerHTML = '<div class="msg">กำลังโหลดรายการอุปกรณ์...</div>'; return; }
+  if (D.done) { const d = D.done;
+    app.innerHTML = `<div class="card done"><div class="okc">✓</div><h2 style="margin:0 0 6px">ส่งคำขอเบิกแล้ว</h2><div class="no">${esc(d.no)}</div><p>${d.n} รายการ · Job ${esc(d.job)}</p>
+      <ol class="steps"><li>สโตร์พิมพ์ใบเบิกให้ <b>มารับใบที่สโตร์</b></li><li>ให้<b>หัวหน้าเซ็นอนุมัติ</b>ในใบ</li><li>ยื่นใบที่สโตร์รอบ <b>8:15–8:30</b> รับของ <b>10:15–10:30</b></li></ol>
+      <button class="btn pri" data-a="new">+ เบิกใบใหม่</button></div>${mine()}`; return; }
+  const fx = k => FIX[k] ? 'readonly' : '';
+  const lines = F.lines.map((l, i) => `<div class="ln"><span class="n">${i+1}</span>
+      <label class="p"><small>รหัสอุปกรณ์ (Part No.)</small><input class="inp part" data-p="${i}" value="${esc(l.item)}" placeholder="พิมพ์รหัส หรือชื่อ" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+      <div class="d ${l.item && !l.desc ? 'bad' : ''}" data-dd="${i}"><small>ชื่ออุปกรณ์</small>${l.desc ? esc(l.desc) : (l.item ? 'เลือกรหัสจากรายการ' : '-')}</div>
+      <label class="q"><small>จำนวน${l.uom ? ` (${esc(l.uom)})` : ''}</small><input class="inp" type="number" inputmode="decimal" min="0" step="any" data-q="${i}" value="${esc(l.qty)}"></label>
+      <label class="r"><small>หมายเหตุ</small><input class="inp" data-r="${i}" value="${esc(l.rm)}"></label>
+      <button type="button" class="x" data-a="del:${i}" aria-label="ลบรายการ ${i+1}">✕ ลบ</button></div>`).join('');
+  app.innerHTML = `<div class="round">ยื่นใบที่สโตร์ <b>8:15–8:30</b> · รับของ <b>10:15–10:30</b> (รอบบ่ายตามที่สโตร์กำหนด)</div>
+    <div class="card"><h3>ผู้เบิก</h3><div class="grid">
+      <label class="fld full">ชื่อผู้เบิก <small>(Requester)</small><input class="inp" id="name" value="${esc(F.name)}" autocomplete="name"></label>
+      <label class="fld">แผนก <small>(Section)</small><input class="inp" id="section" value="${esc(F.section)}" list="secs" autocomplete="off" ${fx('section')}></label>
+      <label class="fld">ฝ่าย <small>(Department)</small><input class="inp" id="dept" value="${esc(F.dept)}" list="depts" autocomplete="off" ${fx('dept')}></label>
+      <div class="fld full"><label for="job">Job No. <small>(สำคัญ)</small></label><input class="inp" id="job" value="${esc(F.job)}" placeholder="${D.hasJobs ? 'พิมพ์เลข Job เช่น AE1065' : 'เลข Job ที่จะเบิกเข้า'}" autocomplete="off" autocapitalize="characters" spellcheck="false"><div id="jobst">${jobNote()}</div></div>
+      <label class="fld full">หมายเหตุ <small>(ถ้ามี)</small><input class="inp" id="note" value="${esc(F.note)}"></label>
+    </div><datalist id="secs">${D.secs.map(v => `<option value="${esc(v)}">`).join('')}</datalist><datalist id="depts">${D.depts.map(v => `<option value="${esc(v)}">`).join('')}</datalist></div>
+    <div class="card"><h3>รายการที่ต้องการเบิก <small style="font-weight:400;color:var(--mut)">ไม่เกิน 20 รายการ</small></h3>${lines}
+      <button type="button" class="btn" data-a="add" style="margin-top:10px">+ เพิ่มรายการ</button></div>
+    ${D.errs ? `<div class="err"><b>ยังส่งไม่ได้ กรอกให้ครบ:</b> ${D.errs.map(esc).join(' · ')}</div>` : ''}
+    <button type="button" class="btn pri big" data-a="send" ${D.busy ? 'disabled' : ''}>${D.busy ? 'กำลังส่ง...' : 'ส่งคำขอเบิก'}</button>
+    <p style="color:var(--mut);font-size:13.5px;text-align:center">สโตร์จะพิมพ์ใบเบิกให้ มารับใบแล้วให้หัวหน้าเซ็น</p>${mine()}`;
+}
+function mine(){
+  if (!MINE.length) return '';
+  return `<div class="card"><h3>ใบเบิกจากเครื่องนี้</h3><table><thead><tr><th>เลขที่</th><th>Job</th><th>สถานะ</th></tr></thead><tbody>${MINE.slice(0, 8).map(m => { const s = D.st[m.no] || '';
+    return `<tr><td class="mono">${esc(m.no)}</td><td class="mono">${esc(m.job)}</td><td>${s ? `<span class="chip c-${esc(s)}">${esc(ST[s] || s)}</span>` : '<span style="color:var(--mut)">-</span>'}</td></tr>`; }).join('')}</tbody></table></div>`;
+}
+
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.dataset.p !== undefined) { const L = F.lines[+t.dataset.p]; if (L) { L.item = t.value.toUpperCase(); L.desc = ''; L.uom = ''; save(); const dd = document.querySelector(`[data-dd="${t.dataset.p}"]`); if (dd) dd.innerHTML = '<small>ชื่ออุปกรณ์</small>เลือกรหัสจากรายการ'; } return sugShow(t); }
+  if (t.dataset.q !== undefined) { const L = F.lines[+t.dataset.q]; if (L) { L.qty = t.value; save(); } return; }
+  if (t.dataset.r !== undefined) { const L = F.lines[+t.dataset.r]; if (L) { L.rm = t.value; save(); } return; }
+  if (t.id === 'job') { F.job = t.value.toUpperCase(); F.jobOk = false; save(); jobNoteUpd(); return sugShow(t); }
+  if (['name', 'section', 'dept', 'note'].includes(t.id)) { F[t.id] = t.value; save(); }
+});
+document.addEventListener('change', e => { if (e.target.id === 'jobok') { F.jobOk = e.target.checked; save(); } });
+document.addEventListener('keydown', e => {
+  const t = e.target; if (!(t.id === 'job' || (t.dataset && t.dataset.p !== undefined)) || !SG.list.length) return;
+  const box = document.getElementById('sug');
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); SG.hi = (SG.hi + (e.key === 'ArrowDown' ? 1 : -1) + SG.list.length) % SG.list.length; [...box.children].forEach((c, k) => c.classList.toggle('on', k === SG.hi)); }
+  else if (e.key === 'Enter') { e.preventDefault(); pick(SG.list[SG.hi]); }
+  else if (e.key === 'Escape') sugHide();
+});
+document.addEventListener('mousedown', e => { const b = e.target.closest('[data-pick]'); if (!b) return; e.preventDefault(); const r = SG.list[+b.dataset.pick]; if (r) pick(r); });
+document.addEventListener('focusout', e => {
+  const t = e.target;
+  if (t.id === 'job') return setTimeout(() => { if (SG.kind === 'job') sugHide(); const c = jobCheck(F.job); if (c.st === 'ok' && c.r[0] !== F.job) { F.job = c.r[0]; save(); t.value = F.job; } jobNoteUpd(); }, 150);
+  if (!t.dataset || t.dataset.p === undefined) return;
+  setTimeout(() => { if (SG.kind === 'part') sugHide(); const L = F.lines[+t.dataset.p]; if (!L || L.desc || !L.item) return;
+    const m = D.imap.get(L.item.toUpperCase()); if (m) { Object.assign(L, {item: m[0], desc: m[1], uom: m[2]}); save(); render(); }
+    else { const dd = document.querySelector(`[data-dd="${t.dataset.p}"]`); if (dd) { dd.innerHTML = '<small>ชื่ออุปกรณ์</small>ไม่พบรหัสนี้ เลือกจากรายการ'; dd.classList.add('bad'); } } }, 150);
+});
+window.addEventListener('scroll', sugHide, true);
+document.addEventListener('click', e => {
+  const j = e.target.closest('[data-job]'); if (j) { F.job = j.dataset.job; F.jobOk = false; save(); return render(); }
+  const b = e.target.closest('[data-a]'); if (!b) return; const [a, v] = b.dataset.a.split(':');
+  if (a === 'add') { if (F.lines.length >= 20) return toast('ไม่เกิน 20 รายการต่อใบ'); F.lines.push(blankLine()); save(); render(); const p = document.querySelectorAll('[data-p]'); p[p.length-1].focus(); }
+  if (a === 'del') { F.lines.splice(+v, 1); if (!F.lines.length) F.lines.push(blankLine()); save(); render(); }
+  if (a === 'send') submit();
+  if (a === 'new') { D.done = null; render(); }
+  if (a === 'reload') { D.err = ''; render(); load(); }
+});
+/* refresh the status of my requests when the page comes back to the front */
+document.addEventListener('visibilitychange', () => { if (!document.hidden && MINE.length && !D.err) load(); });
+render(); load();
+</script>
+</body>
+</html>

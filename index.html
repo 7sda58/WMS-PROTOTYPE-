@@ -457,6 +457,7 @@ body.staff .tlogo{display:block}
 .rqjn{display:block;font-size:12.5px;font-weight:500;margin-top:5px;color:var(--muted);line-height:1.5}.rqjn.ok{color:#1d7a3a}.rqjn.bad{color:#b3261e}
 .rqjnear{border:1px solid #e3b4b0;background:#fff;border-radius:5px;padding:1px 7px;cursor:pointer;color:#8c1d18;font-size:12.5px}.rqjnear:hover{background:#fdecea}
 .rqjok{display:flex;gap:6px;align-items:center;color:var(--ink);font-weight:600;cursor:pointer}
+.rqpub{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap}.rqpubqr{border:1px solid var(--line);border-radius:8px;padding:6px;background:#fff;line-height:0}.rqpub>div:last-child{flex:1;min-width:240px}
 .rqjobbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#f4f7fb;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:13.5px}.rqjobbar .sp{flex:1}
 @media (max-width:760px){
   .rqgrid{grid-template-columns:1fr 1fr}.rqgrid .rqfld:first-child,.rqjob{grid-column:1/-1}
@@ -487,6 +488,11 @@ body.staff .tlogo{display:block}
   .rqf-sig{display:grid;grid-template-columns:auto 62mm auto 62mm;align-items:end;gap:3mm;margin-top:7mm}
   .rqf-line{border-bottom:1px solid #000;height:7mm}.rqf-d{padding-left:6mm;font-weight:400}
   .rqf-note{margin-top:5mm;font-size:9.5pt}
+  .rqposter{text-align:center;padding:14mm 18mm}
+  .rqposter h1{font-size:36pt;margin:16mm 0 3mm;line-height:1.2}.rqp-sub{font-size:17pt;margin:0 0 8mm}
+  .rqp-qr{display:inline-block;border:1.5mm solid #000;border-radius:4mm;padding:3mm;line-height:0}
+  .rqp-steps{text-align:left;font-size:14pt;line-height:1.9;margin:10mm auto 0;max-width:165mm}
+  .rqp-note{font-size:10pt;margin-top:8mm;color:#333}
 }
 .fcmon{width:100%;height:auto;display:block}.fcsp{width:120px;height:30px;display:block}
 .fcm{font-size:12px;font-weight:600}.fcup{color:#b3261e;font-weight:800}.fcdn{color:#1f6fd6;font-weight:800}
@@ -1407,6 +1413,38 @@ document.addEventListener('change', e => {
   if (t.matches && t.matches('[data-rqjobok]')) { RF.jobOk = t.checked; rfSave(); }
   if (t.id === 'jobin' && t.files && t.files[0]) { importJobs(t.files[0]); t.value = ''; }
 });
+/* ----- requester QR: opens form.html on the phone, no login (the key in the QR is checked by Apps Script) ----- */
+const RQP = { key:'', show:false, busy:false };
+const rqFormUrl = k => APP_URL.replace(/[^/]*$/, '') + 'form.html#k=' + k;
+async function rqPubKey(renew){
+  if (!SY.on) return toast('ต้องเชื่อม Google Sheet ก่อน');
+  RQP.busy = true; render();
+  try { const j = await sheetPost({action:'pubKey', renew: !!renew}); RQP.key = j.key; RQP.show = true; if (renew) toast('เปลี่ยน QR แล้ว QR เก่าใช้ไม่ได้ ต้องพิมพ์ป้ายใหม่'); }
+  catch(e) { toast(/unknown action/i.test(e.message||'') ? 'ต้องอัปเดต Apps Script (Code.gs) ก่อน' : 'ขอ QR ไม่ได้: ' + (e.message||e)); }
+  finally { RQP.busy = false; render(); }
+}
+function rqPubBar(){
+  const head = `<div class="rqjobbar"><span>ผู้เบิกสแกน QR แล้วกรอกใบเบิกเองบนมือถือ ไม่ต้องล็อกอิน ใบที่ส่งมาจะขึ้นในรายการด้านล่าง</span><span class="sp"></span><button class="btn sm" data-rq="${RQP.show?'pubhide':'pubshow'}" ${RQP.busy?'disabled':''}>${SV.qr}${RQP.show?'ซ่อน QR':'QR สำหรับผู้เบิก'}</button></div>`;
+  if (!RQP.show || !RQP.key) return head;
+  const url = rqFormUrl(RQP.key);
+  return head + panel('QR สำหรับผู้เบิก', `<div class="rqpub"><div class="rqpubqr">${rqQR(url, 44)}</div><div>
+      <p style="margin-top:0">พิมพ์ป้ายติดหน้าสโตร์ ผู้เบิกสแกนด้วยกล้องมือถือแล้วจะเปิดหน้าใบเบิกทันที<br><span class="d">หน้านี้แสดงแค่รหัส ชื่อ และหน่วยของอุปกรณ์ ไม่แสดง On Hand</span></p>
+      <div class="rqacts"><button class="btn pri" data-rq="pubprint">${SV.print}พิมพ์ป้าย A4</button><button class="btn" data-rq="pubcopy">Copy ลิงก์</button><a class="btn" href="${esc(url)}" target="_blank" rel="noopener">เปิดดู</a><button class="btn" data-rq="pubnew" ${RQP.busy?'disabled':''}>เปลี่ยน QR</button></div>
+      <p class="d" style="margin-bottom:0">ถ้า QR หลุดออกไปนอกบริษัท กด "เปลี่ยน QR" แล้วพิมพ์ป้ายใหม่ QR เก่าจะใช้ไม่ได้ทันที</p></div></div>`) + '<div style="height:12px"></div>';
+}
+function rqPubPrint(){
+  const url = rqFormUrl(RQP.key);
+  let box = document.getElementById('rqPrint'); if (!box) { box = document.createElement('div'); box.id = 'rqPrint'; document.body.appendChild(box); }
+  box.innerHTML = `<section class="rqf rqposter"><div class="rqf-top"><div>บริษัท ไฮด์ เทรลเลอร์ เอเชีย จำกัด</div><div></div><div class="rqf-eff">สโตร์</div></div>
+    <h1>เบิกอุปกรณ์สิ้นเปลือง</h1><p class="rqp-sub">สแกน QR ด้วยกล้องมือถือ แล้วกรอกใบเบิก</p>
+    <div class="rqp-qr">${rqQR(url, 115)}</div>
+    <ol class="rqp-steps"><li>สแกน QR กรอก <b>ชื่อ แผนก ฝ่าย Job No.</b> และรายการที่ต้องการ แล้วกด <b>ส่งคำขอเบิก</b></li><li><b>มารับใบเบิก</b>ที่สโตร์พิมพ์ให้</li><li>ให้<b>หัวหน้าเซ็นอนุมัติ</b>ในใบ</li><li>ยื่นใบที่สโตร์รอบ <b>8:15–8:30</b> · รับของ <b>10:15–10:30</b></li></ol>
+    <p class="rqp-note">QR นี้ใช้ภายในบริษัทเท่านั้น ห้ามส่งต่อออกนอกบริษัท</p></section>`;
+  document.body.classList.add('rqprinting');
+  const done = () => { document.body.classList.remove('rqprinting'); window.removeEventListener('afterprint', done); };
+  window.addEventListener('afterprint', done);
+  try { window.print(); } catch(e) { toast('สั่งพิมพ์ไม่ได้ในหน้านี้'); }
+}
 function rqJobBar(){
   const n = JOBS.rows.length, open = JOBS.rows.filter(jobOpen).length, old = JOBS.at && Date.now() - Date.parse(JOBS.at) > 864e5 * 1.5;
   return `<div class="rqjobbar"><span>Job เปิดจาก SL8: ${n ? `<b>${open}</b> Job · ไฟล์ ${esc(JOBS.file)} · อัปเดต ${rqTime(JOBS.at)}` : '<b>ยังไม่มีรายการ</b> (ตอนนี้ตรวจแค่รูปแบบเลข Job)'}</span>${old?'<span class="chip c-a">ควรอัปเดตไฟล์</span>':''}
@@ -1564,6 +1602,11 @@ document.addEventListener('click', async e => {
   if (a==='del') { RF.lines.splice(+v, 1); if (!RF.lines.length) RF.lines.push({item:'', desc:'', uom:'', qty:'', rm:''}); rfSave(); return render(); }
   if (a==='send') return rqSubmit();
   if (a==='job') { RF.job = v; RF.jobOk = false; rfSave(); return render(); }
+  if (a==='pubshow') return RQP.key ? (RQP.show = true, render()) : rqPubKey(false);
+  if (a==='pubhide') { RQP.show = false; return render(); }
+  if (a==='pubnew') { if (confirm('เปลี่ยน QR? ป้าย QR เดิมที่ติดไว้จะใช้ไม่ได้ทันที ต้องพิมพ์ป้ายใหม่')) rqPubKey(true); return; }
+  if (a==='pubcopy') return rqCopy(rqFormUrl(RQP.key), 'ลิงก์หน้าเบิก');
+  if (a==='pubprint') return rqPubPrint();
   if (a==='new') { RQS.done = null; return render(); }
   if (a==='sel') { RQS.sel.has(v) ? RQS.sel.delete(v) : RQS.sel.add(v); return render(); }
   if (a==='selall') { const w = RQ.list.filter(x=>x.status==='new').map(x=>x.no); const all = w.every(n=>RQS.sel.has(n)); w.forEach(n=>all?RQS.sel.delete(n):RQS.sel.add(n)); return render(); }
@@ -1654,7 +1697,7 @@ P.issuing = () => {
   const nNew = RQ.list.filter(r=>r.status==='new').length, nKey = RQ.list.filter(r=>r.status==='printed').length;
   const h = head('เบิกอุปกรณ์สิ้นเปลือง', 'กรอกใบเบิก → สโตร์พิมพ์ใบตามแบบฟอร์มเดิม → หัวหน้าเซ็น → จ่ายของ → แอดมินสแกน QR แล้ว Copy เข้า SL8');
   const tb_ = tabs('issuing', [['form','แบบเบิก'],['print','ใบรอพิมพ์',nNew],['key','คีย์ SL8',nKey],['all','ทั้งหมด']]);
-  const body = t==='form' ? rqForm() : t==='print' ? rqJobBar() + rqQueue() : t==='key' ? rqKey() : rqAll();
+  const body = t==='form' ? rqForm() : t==='print' ? rqPubBar() + rqJobBar() + rqQueue() : t==='key' ? rqKey() : rqAll();
   return h + tb_ + `<div class="rqv">${body}</div>`;
 };
 
