@@ -1422,6 +1422,23 @@ document.addEventListener('change', e => {
   if (t.id === 'rqd1' || t.id === 'rqd2') { RQS[t.id.slice(2)] = t.value; render(); }
 });
 /* ----- requester QR: opens form.html on the phone, no login (the key in the QR is checked by Apps Script) ----- */
+/* Department list (SL8 departments, Obsolete left out): the same list on this page and on form.html; supervisors edit it */
+const DEPTS = { list: (()=>{ try { return JSON.parse(localStorage.getItem('dss-depts')) || []; } catch(e) { return []; } })(), edit:false, busy:false };
+async function deptsSave(){
+  const list = (document.getElementById('deptsTa')?.value || '').split(/\r?\n/).map(s=>s.trim().replace(/\s+/g,' ')).filter(Boolean).filter(s=>!/obsolete/i.test(s)).sort((a,b)=>a.localeCompare(b,'en',{numeric:true}));
+  if (!list.length) return toast('ต้องมีอย่างน้อย 1 แผนก');
+  DEPTS.busy = true; render();
+  try { const j = await sheetPost({action:'depts', list}); DEPTS.list = j.deptList; localStorage.setItem('dss-depts', JSON.stringify(j.deptList)); DEPTS.edit = false; toast(`บันทึกรายการฝ่ายแล้ว ${j.deptList.length} ฝ่าย`); }
+  catch(e) { toast(/unknown action/i.test(e.message||'') ? 'ต้องอัปเดต Apps Script (Code.gs) ก่อน' : 'บันทึกไม่ได้: ' + (e.message||e)); }
+  finally { DEPTS.busy = false; render(); }
+}
+function deptsBar(){
+  const head = `<div class="rqjobbar"><span><b>รายการฝ่าย</b> ที่ผู้เบิกเลือกได้ ${DEPTS.list.length} ฝ่าย <span class="d">${esc(DEPTS.list.slice(0,4).join(' · '))}${DEPTS.list.length>4?' ...':''}</span></span><span class="sp"></span>${canSup()?`<button class="btn sm" data-rq="${DEPTS.edit?'deptscancel':'deptsedit'}">${DEPTS.edit?'ปิด':'แก้รายการฝ่าย'}</button>`:''}</div>`;
+  if (!DEPTS.edit) return head;
+  return head + panel('แก้รายการฝ่าย', `<p class="d" style="margin-top:0">หนึ่งบรรทัดต่อหนึ่งฝ่าย เช่น <span class="mono">2300 MATERIAL & PLANNING/PURCHASING/STORE</span> · บรรทัดที่มีคำว่า Obsolete จะถูกตัดออกให้</p>
+    <textarea id="deptsTa" class="inp" style="width:100%;height:220px;padding:10px;font-family:ui-monospace,Consolas,monospace;font-size:13px">${esc(DEPTS.list.join('\n'))}</textarea>
+    <div class="rqacts" style="margin-top:10px"><button class="btn pri" data-rq="deptssave" ${DEPTS.busy?'disabled':''}>${DEPTS.busy?'กำลังบันทึก...':'บันทึก'}</button></div>`) + '<div style="height:12px"></div>';
+}
 const RQP = { key:'', show:false, busy:false };
 const rqFormUrl = k => APP_URL.replace(/[^/]*$/, '') + 'form.html#k=' + k;
 async function rqPubKey(renew){
@@ -1566,7 +1583,7 @@ function rqPage(r, lines, p, pages){
     return `<tr><td class="c">${l?n:''}</td><td class="mono">${l?esc(l[0]):''}</td><td class="rqds">${l?esc(l[1]):''}</td><td class="c">${l?`${esc(l[3])} ${esc(l[2])}`:''}</td><td>${l?`Job ${esc(rqLineJob(l, r))}${l[4]?` · ${esc(l[4])}`:''}`:''}</td></tr>`; }).join('');
   return `<section class="rqf">
     <div class="rqf-top"><div>บริษัท ไฮด์ เทรลเลอร์ เอเชีย จำกัด</div><div class="rqf-code">HTAL-SHR-001-F4 REV : B</div><div class="rqf-eff">วันที่บังคับใช้ 22/11/67<br><span>“Weekly Issue”</span></div></div>
-    <div class="rqf-qr">${rqQR(`${APP_URL}#rq-${r.no}`, 19)}<div class="mono">${esc(r.no)}${pages>1?` · ${p+1}/${pages}`:''}</div></div>
+    <div class="rqf-qr"><div class="mono" style="font-size:10pt;font-weight:700">${esc(r.no)}${pages>1?` · ${p+1}/${pages}`:''}</div></div>
     <h2>แบบฟอร์มการเบิกอุปกรณ์สิ้นเปลือง<small>(Consumable Parts Request)</small></h2>
     <div class="rqf-f"><div class="rqf-l">วันที่<small>(Date)</small></div><div class="rqf-v">${rqDateTH(r.date)}</div></div>
     <div class="rqf-f"><div class="rqf-l">ชื่อผู้เบิก<small>(Requester)</small></div><div class="rqf-v">${esc(r.name)}</div></div>
@@ -1628,6 +1645,9 @@ document.addEventListener('click', async e => {
   if (a==='cancel') { if (!confirm(`ยกเลิกใบเบิก ${v}?`)) return; if (await rqSet(v, 'cancelled')) toast(`ยกเลิก ${v} แล้ว`); return render(); }
   if (a==='keyed') { if (await rqSet(v, 'keyed')) { toast(`${v} คีย์ SL8 เสร็จ ปิดใบแล้ว`); RQS.open = ''; } return render(); }
   if (a==='f') { RQS.f = v || ''; return render(); }
+  if (a==='deptsedit') { DEPTS.edit = true; return render(); }
+  if (a==='deptscancel') { DEPTS.edit = false; return render(); }
+  if (a==='deptssave') return deptsSave();
   if (a==='dclear') { RQS.d1 = RQS.d2 = ''; return render(); }
   if (a==='allexp') return rqExport();
   if (a==='allcopy') { const aoa = rqExportRows(rqAllList()); return rqCopy(aoa.map(x=>x.map(c=>String(c).replace(/[\t\n]/g,' ')).join('\t')).join('\n'), `${aoa.length-1} รายการ (วางใน Excel ได้เลย)`); }
@@ -1658,7 +1678,8 @@ function rqForm(){
       <label class="rqrm"><small>หมายเหตุ</small><input class="inp" data-rqr="${i}" value="${esc(l.rm||'')}"></label>
       <button class="rqx" data-rq="del:${i}" title="ลบรายการ" aria-label="ลบรายการ ${i+1}">✕</button></div>`).join('');
   const err = RQS.err && RQS.err.length ? `<div class="rqerr"><b>ยังส่งไม่ได้ กรอกให้ครบ:</b> ${RQS.err.map(esc).join(' · ')}</div>` : '';
-  return `${panel('ผู้เบิก', `<div class="rqgrid">${f('name','ชื่อผู้เบิก','(Requester)')}${f('section','แผนก','(Section)','','')}${f('dept','ฝ่าย','(Department)')}
+  const deptF = DEPTS.list.length ? `<label class="rqfld"><span>ฝ่าย <small>(Department)</small></span><select class="inp" data-rqf="dept"><option value="">— เลือกฝ่าย —</option>${(RF.dept && !DEPTS.list.includes(RF.dept) ? [RF.dept] : []).concat(DEPTS.list).map(v=>`<option value="${esc(v)}" ${v===RF.dept?'selected':''}>${esc(v)}</option>`).join('')}</select></label>` : f('dept','ฝ่าย','(Department)');
+  return `${panel('ผู้เบิก', `<div class="rqgrid">${f('name','ชื่อผู้เบิก','(Requester)')}${f('section','แผนก','(Section)','','')}${deptF}
       <label class="rqfld"><span>วันที่ <small>(Date)</small></span><input class="inp" type="date" data-rqf="date" value="${esc(RF.date || rqToday())}"></label>${f('note','หมายเหตุ','(ถ้ามี)')}</div>
       <datalist id="rqsecs">${known('section')}</datalist><datalist id="rqdepts">${known('dept')}</datalist>`)}
     <div style="height:12px"></div>
@@ -1748,7 +1769,7 @@ P.issuing = () => {
   const nNew = RQ.list.filter(r=>r.status==='new').length, nKey = RQ.list.filter(r=>r.status==='printed').length;
   const h = head('เบิกอุปกรณ์สิ้นเปลือง', 'กรอกใบเบิก → สโตร์พิมพ์ใบตามแบบฟอร์มเดิม → หัวหน้าเซ็น → จ่ายของ → แอดมินสแกน QR แล้ว Copy เข้า SL8');
   const tb_ = tabs('issuing', [['form','แบบเบิก'],['print','ใบรอพิมพ์',nNew],['key','คีย์ SL8',nKey],['all','ทั้งหมด']]);
-  const body = t==='form' ? rqForm() : t==='print' ? rqPubBar() + rqJobBar() + rqQueue() : t==='key' ? rqKey() : rqAll();
+  const body = t==='form' ? rqForm() : t==='print' ? rqPubBar() + deptsBar() + rqJobBar() + rqQueue() : t==='key' ? rqKey() : rqAll();
   return h + tb_ + `<div class="rqv">${body}</div>`;
 };
 
@@ -2604,6 +2625,7 @@ async function syncNow(manual){
     if (applySheetPlan(j.plan)) changed = true; snapSave(j.plan||[]);
     if (Array.isArray(j.reqs) && applyReqs(j.reqs)) changed = true;
     if (j.jobs && Array.isArray(j.jobs.rows)) { jobsApply(j.jobs); changed = true; }
+    if (Array.isArray(j.deptList) && JSON.stringify(j.deptList) !== JSON.stringify(DEPTS.list)) { DEPTS.list = j.deptList; try { localStorage.setItem('dss-depts', JSON.stringify(j.deptList)); } catch(e) {} changed = true; }
     const pendIds = new Set(PEND.filter(p=>p.kind==='scan').flatMap(p=>p.rows.map(x=>x.id)));
     const local = SL.filter(x=>x.id && pendIds.has(x.id));
     const remote = (j.scans||[]).map(x=>({...x, line: x.line==='all'?'all':(x.line===''?'':+x.line), box: x.box===''?'':+x.box, onhand: x.onhand===''?'':+x.onhand}));

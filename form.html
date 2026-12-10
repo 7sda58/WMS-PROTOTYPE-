@@ -13,7 +13,7 @@
 :root{color-scheme:light;--navy:#14284b;--blue:#1f56b8;--bg:#f2f4f7;--line:#dde2ea;--ink:#141d2b;--mut:#5a6577;--g:#1d7a3a;--r:#b3261e}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans Thai","IBM Plex Sans",system-ui,sans-serif}
-button,input{font:inherit;color:inherit}
+button,input,select{font:inherit;color:inherit}
 .mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 .top{background:var(--navy);color:#fff;padding:14px 18px calc(14px);position:sticky;top:0;z-index:20}
 .top b{display:block;font-size:18px}.top span{font-size:12.5px;color:#b8c5dc}
@@ -25,7 +25,8 @@ main{max-width:760px;margin:0 auto;padding:14px 14px 40px}
 .fld{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:14px}.fld small{font-weight:400;color:var(--mut)}
 .inp{height:46px;border:1px solid #c9d0db;border-radius:8px;padding:0 12px;font-size:16px;background:#fff;width:100%}
 .inp:focus{outline:2px solid var(--blue);outline-offset:-1px;border-color:var(--blue)}
-.inp[readonly]{background:#f4f6f9;color:var(--mut)}
+.inp[readonly],.inp:disabled{background:#f4f6f9;color:var(--mut)}
+select.sel{appearance:auto;font-weight:600;color:var(--ink)}
 .jobin,.part{text-transform:uppercase;font-family:"IBM Plex Mono",ui-monospace,monospace}
 .jobin{border:2px solid var(--blue);font-weight:700}
 .jn{display:block;font-size:13px;font-weight:500;margin-top:5px;color:var(--mut)}.jn.ok{color:var(--g)}.jn.bad{color:var(--r)}
@@ -77,7 +78,7 @@ if (!F.lines.length) F.lines.push(blankLine());
 if (F.job) { F.lines.forEach(l => { if (!l.job) l.job = F.job; }); delete F.job; delete F.jobOk; }
 const save = () => LS.set('rqf-draft', F);
 let MINE = LS.get('rqf-mine', []);                 // request numbers sent from this phone
-const D = { items: null, imap: null, jobs: [], jmap: new Map(), hasJobs: false, st: {}, secs: [], depts: [], err: '', busy: false, done: null, errs: null };
+const D = { items: null, imap: null, jobs: [], jmap: new Map(), hasJobs: false, st: {}, secs: [], depts: [], deptList: LS.get('rqf-depts', []), deptReqs: null, err: '', busy: false, done: null, errs: null };
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let tt; const toast = m => { const t = document.getElementById('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2600); };
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
@@ -87,9 +88,10 @@ async function load(){
   if (!KEY) { D.err = 'nokey'; return render(); }
   if (!SHEET) { D.err = 'ยังไม่ได้ตั้งค่าการเชื่อมต่อ (config.js)'; return render(); }
   const cache = LS.get('rqf-items', null);
-  const qs = `pub=1&key=${encodeURIComponent(KEY)}&iv=${encodeURIComponent(cache && cache.iv || '')}&nos=${encodeURIComponent(MINE.slice(0, 20).map(m => m.no).join(','))}&t=${Date.now()}`;
+  const qs = `pub=1&key=${encodeURIComponent(KEY)}&iv=${encodeURIComponent(cache && cache.iv || '')}&nos=${encodeURIComponent(MINE.slice(0, 20).map(m => m.no).join(','))}&dept=${encodeURIComponent(F.dept || '')}&t=${Date.now()}`;
   try {
-    const j = await (await fetch(SHEET + (SHEET.includes('?') ? '&' : '?') + qs)).json();
+    const dq = F.dept, j = await (await fetch(SHEET + (SHEET.includes('?') ? '&' : '?') + qs)).json();
+    if (dq !== F.dept) return;   /* department changed while loading: the newer load will draw it */
     if (!j.ok) { D.err = j.error === 'key' ? 'nokey' : (j.msg || j.error || 'โหลดไม่ได้'); return render(); }
     const rows = j.items || (cache && cache.rows) || [];
     if (j.items) LS.set('rqf-items', {iv: j.iv, rows: j.items});
@@ -97,6 +99,9 @@ async function load(){
     D.jobs = j.jobs || []; D.jmap = new Map(D.jobs.map(r => [r[0], r])); D.hasJobs = !!j.hasJobs;
     (j.st || []).forEach(([no, s]) => { D.st[no] = s; });
     D.secs = j.secs || []; D.depts = j.depts || []; D.err = '';
+    if (j.deptList) { D.deptList = j.deptList; LS.set('rqf-depts', j.deptList); }
+    if (F.dept && !FIX.dept && D.deptList.length && !D.deptList.includes(F.dept)) { F.dept = ''; save(); j.deptReqs = null; }   /* old typed-in value: pick from the list */
+    D.deptReqs = j.deptReqs || null; (D.deptReqs || []).forEach(r => { D.st[r[0]] = r[5]; });
   } catch(e) { if (!D.items && cache) { D.items = cache.rows; D.imap = new Map(cache.rows.map(r => [String(r[0]).toUpperCase(), r])); } D.err = D.items ? '' : 'เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่'; if (D.items) toast('ออฟไลน์อยู่ ใช้รายการที่จำไว้'); }
   render();
 }
@@ -153,7 +158,7 @@ function check(){
   const err = [], lines = F.lines.filter(l => l.item || l.qty);
   if (!F.name.trim()) err.push('ชื่อผู้เบิก');
   if (!F.section.trim()) err.push('แผนก');
-  if (!F.dept.trim()) err.push('ฝ่าย');
+  if (!F.dept.trim() || (D.deptList.length && !D.deptList.includes(F.dept))) err.push('ฝ่าย (เลือกจากรายการ)');
   if (!lines.length) err.push('รายการอย่างน้อย 1 รายการ');
   lines.forEach((l, i) => { if (!l.desc || !D.imap.get(String(l.item).toUpperCase())) err.push(`รายการ ${i+1}: รหัสอุปกรณ์`); if (!(+l.qty > 0)) err.push(`รายการ ${i+1}: จำนวน`);
     const j = String(l.job || '').trim(), jc = jobCheck(j);
@@ -174,6 +179,7 @@ async function submit(){
     if (!j.ok) throw new Error(j.msg || j.error || 'ส่งไม่สำเร็จ');
     const jobs = j.job || [...new Set(req.lines.map(l => l[5]))].join(', ');
     MINE.unshift({no: j.no, at: j.createdAt, job: jobs, n: req.lines.length}); MINE = MINE.slice(0, 20); LS.set('rqf-mine', MINE); D.st[j.no] = 'new';
+    if (D.deptReqs) D.deptReqs.unshift([j.no, req.date, req.name, jobs, req.lines.length, 'new', req.section]);
     D.done = {no: j.no, n: req.lines.length, job: jobs};
     Object.assign(F, {note:'', lines:[blankLine()]}); save();
     if (navigator.vibrate) try { navigator.vibrate(60); } catch(e) {}
@@ -201,9 +207,9 @@ function render(){
       <button type="button" class="x" data-a="del:${i}" aria-label="ลบรายการ ${i+1}">✕ ลบ</button></div>`).join('');
   app.innerHTML = `<div class="round">ยื่นใบที่สโตร์ <b>8:15–8:30</b> · รับของ <b>10:15–10:30</b> (รอบบ่ายตามที่สโตร์กำหนด)</div>
     <div class="card"><h3>ผู้เบิก</h3><div class="grid">
-      <label class="fld full">ชื่อผู้เบิก <small>(Requester)</small><input class="inp" id="name" value="${esc(F.name)}" autocomplete="name"></label>
+      <label class="fld full">ฝ่าย <small>(Department)</small>${deptSel()}</label>
+      <label class="fld">ชื่อผู้เบิก <small>(Requester)</small><input class="inp" id="name" value="${esc(F.name)}" autocomplete="name"></label>
       <label class="fld">แผนก <small>(Section)</small><input class="inp" id="section" value="${esc(F.section)}" list="secs" autocomplete="off" ${fx('section')}></label>
-      <label class="fld">ฝ่าย <small>(Department)</small><input class="inp" id="dept" value="${esc(F.dept)}" list="depts" autocomplete="off" ${fx('dept')}></label>
       <label class="fld full">หมายเหตุ <small>(ถ้ามี)</small><input class="inp" id="note" value="${esc(F.note)}"></label>
     </div><datalist id="secs">${D.secs.map(v => `<option value="${esc(v)}">`).join('')}</datalist><datalist id="depts">${D.depts.map(v => `<option value="${esc(v)}">`).join('')}</datalist></div>
     <div class="card"><h3>รายการที่ต้องการเบิก <small style="font-weight:400;color:var(--mut)">ใส่ Job ทุกรายการ · ไม่เกิน 20 รายการ</small></h3>${lines}
@@ -212,7 +218,18 @@ function render(){
     <button type="button" class="btn pri big" data-a="send" ${D.busy ? 'disabled' : ''}>${D.busy ? 'กำลังส่ง...' : 'ส่งคำขอเบิก'}</button>
     <p style="color:var(--mut);font-size:13.5px;text-align:center">สโตร์จะพิมพ์ใบเบิกให้ มารับใบแล้วให้หัวหน้าเซ็น</p>${mine()}`;
 }
+/* Department: picked from the store's list (a native scrolling list on phones) */
+function deptSel(){
+  const L = D.deptList.slice(); if (F.dept && !L.includes(F.dept) && FIX.dept) L.unshift(F.dept);
+  return `<select class="inp sel" id="dept" ${FIX.dept ? 'disabled' : ''}><option value="">— เลือกฝ่าย —</option>${L.map(v => `<option value="${esc(v)}" ${v === F.dept ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>`;
+}
+/* Requests of the chosen department (falls back to the ones sent from this phone before a department is picked) */
 function mine(){
+  if (F.dept && D.deptReqs) {
+    const R = D.deptReqs;
+    return `<div class="card"><h3>ใบเบิกของฝ่าย ${esc(F.dept)} <small style="font-weight:400;color:var(--mut)">60 วันล่าสุด · ${R.length} ใบ</small></h3>${R.length ? `<div style="overflow-x:auto"><table><thead><tr><th>เลขที่ / วันที่</th><th>ผู้เบิก</th><th>Job</th><th>สถานะ</th></tr></thead><tbody>${R.map(r =>
+      `<tr><td><span class="mono">${esc(r[0])}</span><br><small style="color:var(--mut)">${esc(String(r[1]).split('-').reverse().join('/'))} · ${r[4]} รายการ</small></td><td>${esc(r[2])}${r[6] ? `<br><small style="color:var(--mut)">${esc(r[6])}</small>` : ''}</td><td class="mono" style="font-size:13px">${esc(r[3])}</td><td><span class="chip c-${esc(r[5])}">${esc(ST[r[5]] || r[5])}</span></td></tr>`).join('')}</tbody></table></div>` : '<p style="color:var(--mut);margin:0">ยังไม่มีใบเบิกของฝ่ายนี้</p>'}</div>`;
+  }
   if (!MINE.length) return '';
   return `<div class="card"><h3>ใบเบิกจากเครื่องนี้</h3><table><thead><tr><th>เลขที่</th><th>Job</th><th>สถานะ</th></tr></thead><tbody>${MINE.slice(0, 8).map(m => { const s = D.st[m.no] || '';
     return `<tr><td class="mono">${esc(m.no)}</td><td class="mono">${esc(m.job)}</td><td>${s ? `<span class="chip c-${esc(s)}">${esc(ST[s] || s)}</span>` : '<span style="color:var(--mut)">-</span>'}</td></tr>`; }).join('')}</tbody></table></div>`;
@@ -224,9 +241,11 @@ document.addEventListener('input', e => {
   if (t.dataset.q !== undefined) { const L = F.lines[+t.dataset.q]; if (L) { L.qty = t.value; save(); } return; }
   if (t.dataset.r !== undefined) { const L = F.lines[+t.dataset.r]; if (L) { L.rm = t.value; save(); } return; }
   if (t.dataset.j !== undefined) { const i = +t.dataset.j, L = F.lines[i]; if (L) { L.job = t.value.toUpperCase(); L.jobOk = false; save(); jobNoteUpd(i); } return sugShow(t); }
-  if (['name', 'section', 'dept', 'note'].includes(t.id)) { F[t.id] = t.value; save(); }
+  if (['name', 'section', 'note'].includes(t.id)) { F[t.id] = t.value; save(); }
 });
-document.addEventListener('change', e => { const t = e.target; if (t.dataset && t.dataset.jok !== undefined) { const L = F.lines[+t.dataset.jok]; if (L) { L.jobOk = t.checked; save(); } } });
+document.addEventListener('change', e => { const t = e.target;
+  if (t.id === 'dept') { F.dept = t.value; save(); D.deptReqs = null; render(); if (F.dept) load(); return; }
+  if (t.dataset && t.dataset.jok !== undefined) { const L = F.lines[+t.dataset.jok]; if (L) { L.jobOk = t.checked; save(); } } });
 document.addEventListener('keydown', e => {
   const t = e.target; if (!(t.dataset && (t.dataset.j !== undefined || t.dataset.p !== undefined)) || !SG.list.length) return;
   const box = document.getElementById('sug');
@@ -254,7 +273,7 @@ document.addEventListener('click', e => {
   if (a === 'reload') { D.err = ''; render(); load(); }
 });
 /* refresh the status of my requests when the page comes back to the front */
-document.addEventListener('visibilitychange', () => { if (!document.hidden && MINE.length && !D.err) load(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && (MINE.length || F.dept) && !D.err) load(); });
 render(); load();
 </script>
 </body>
