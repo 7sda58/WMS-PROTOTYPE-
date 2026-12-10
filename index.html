@@ -1603,11 +1603,49 @@ function rqPage(r, lines, p, pages){
     ${r.note?`<div class="rqf-note">หมายเหตุผู้เบิก: ${esc(r.note)}</div>`:''}
   </section>`;
 }
+/* signatures drawn on the department page: fetched only when printing / exporting */
+async function rqSigs(list){
+  const need = list.filter(r=>r.apvSig && !RQSIG[r.no]).map(r=>r.no);
+  if (need.length && SY.on) { try { const j = await sheetGet('sigs=' + encodeURIComponent(need.join(','))); Object.assign(RQSIG, j.sigs || {}); } catch(e) { toast('โหลดลายเซ็นไม่ได้ ใบจะออกมาช่องเซ็นว่าง'); } }
+}
+/* Export the paper form (with the signature) as a PDF file: the same pages as the print, drawn to A4 images */
+function loadJS(src){ return new Promise((res, rej)=>{ if (document.querySelector(`script[src="${src}"]`)) return res(); const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = ()=>rej(new Error('โหลดตัวสร้าง PDF ไม่ได้')); document.head.appendChild(s); }); }
+async function rqPdf(no){
+  const r = RQ.list.find(x=>x.no===no); if (!r) return;
+  RQS.pdf = no; render();
+  let host;
+  try {
+    await Promise.all([loadJS('https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js'), loadJS('https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js'), rqSigs([r])]);
+    if (!document.getElementById('rqPdfCss')) {   // the form's print rules, also for this off-screen copy
+      const css = [...document.styleSheets].flatMap(s=>{ try { return [...s.cssRules]; } catch(e) { return []; } })
+        .filter(x=>x.media && /print/.test(x.media.mediaText)).flatMap(x=>[...x.cssRules]).filter(x=>x.selectorText && /\.rqf/.test(x.selectorText))
+        .map(x=>x.cssText.replace(x.selectorText, x.selectorText.split(',').map(s=>'#rqPdfHost '+s.trim()).join(','))).join('\n');
+      const st = document.createElement('style'); st.id = 'rqPdfCss'; st.textContent = css; document.head.appendChild(st);
+    }
+    host = document.createElement('div'); host.id = 'rqPdfHost'; host.style.cssText = 'position:fixed;left:-12000px;top:0;width:210mm;background:#fff;color:#000';
+    const L = rqLines(r), pages = Math.max(1, Math.ceil(L.length/20));
+    host.innerHTML = Array.from({length:pages}, (_,p)=>rqPage(r, L.slice(p*20, p*20+20), p, pages)).join('');
+    document.body.appendChild(host);
+    await Promise.all([...host.querySelectorAll('img')].map(im=>im.decode ? im.decode().catch(()=>{}) : null));
+    if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    const pdf = new window.jspdf.jsPDF({unit:'mm', format:'a4', orientation:'portrait', compress:true});
+    const secs = [...host.querySelectorAll('.rqf')];
+    for (let i = 0; i < secs.length; i++) {
+      const c = await window.html2canvas(secs[i], {scale:2, backgroundColor:'#ffffff', useCORS:true, logging:false});
+      if (i) pdf.addPage();
+      pdf.addImage(c.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, 296);
+    }
+    pdf.setProperties({title: `ใบเบิก ${r.no}`});
+    pdf.save(`${r.no}${r.apvSig ? '_signed' : ''}.pdf`);
+    toast(`Export ${r.no}.pdf แล้ว${r.apvSig ? (RQSIG[r.no] ? ' (มีลายเซ็น)' : ' แต่ไม่มีลายเซ็น (โหลดไม่ได้)') : ' (ยังไม่มีลายเซ็นบนมือถือ)'}`);
+  } catch(e) {
+    toast('สร้าง PDF ไม่ได้ (' + (e.message||e) + ') ใช้ "พิมพ์ซ้ำ" แล้วเลือก Save as PDF แทน');
+  } finally { if (host) host.remove(); RQS.pdf = ''; render(); }
+}
 async function rqPrint(nos){
   const list = nos.map(n=>RQ.list.find(r=>r.no===n)).filter(r=>r && r.status!=='cancelled');
   if (!list.length) return toast('เลือกใบที่จะพิมพ์ก่อน');
-  const need = list.filter(r=>r.apvSig && !RQSIG[r.no]).map(r=>r.no);   // signatures drawn on the department page: fetched only when printing
-  if (need.length && SY.on) { try { const j = await sheetGet('sigs=' + encodeURIComponent(need.join(','))); Object.assign(RQSIG, j.sigs || {}); } catch(e) { toast('โหลดลายเซ็นไม่ได้ ใบจะพิมพ์ช่องเซ็นว่าง'); } }
+  await rqSigs(list);
   let box = document.getElementById('rqPrint'); if (!box) { box = document.createElement('div'); box.id = 'rqPrint'; document.body.appendChild(box); }
   box.innerHTML = list.map(r=>{ const L = rqLines(r), pages = Math.max(1, Math.ceil(L.length/20)); return Array.from({length:pages}, (_,p)=>rqPage(r, L.slice(p*20, p*20+20), p, pages)).join(''); }).join('');
   await Promise.all([...box.querySelectorAll('img')].map(im=>im.decode ? im.decode().catch(()=>{}) : null));
@@ -1657,6 +1695,7 @@ document.addEventListener('click', async e => {
   if (a==='cancel') { if (!confirm(`ยกเลิกใบเบิก ${v}?`)) return; if (await rqSet(v, 'cancelled')) toast(`ยกเลิก ${v} แล้ว`); return render(); }
   if (a==='keyed') { if (await rqSet(v, 'keyed')) { toast(`${v} คีย์ SL8 เสร็จ ปิดใบแล้ว`); RQS.open = ''; } return render(); }
   if (a==='f') { RQS.f = v || ''; return render(); }
+  if (a==='pdf') return rqPdf(v);
   if (a==='deptsedit') { DEPTS.edit = true; return render(); }
   if (a==='deptscancel') { DEPTS.edit = false; return render(); }
   if (a==='deptssave') return deptsSave();
@@ -1739,7 +1778,7 @@ function rqKey(){
       ${r.note?`<p class="d" style="margin:10px 0 0">หมายเหตุ: ${esc(r.note)}</p>`:''}`, {r:`<button class="btn sm" data-rq="close">✕ ปิด</button>`}) +
     '<div style="height:12px"></div>' + panel('รายการ (กดที่ช่องเพื่อ Copy ทีละค่า)', table([{h:'#',f:(l,i)=>i+1,c:'num'},{h:'Part No.',f:l=>cell(l[0],'mono')},{h:'Description',f:l=>esc(l[1])},{h:'Qty',f:l=>cell(String(l[3])),c:'num'},{h:'UOM',f:l=>esc(l[2])},{h:'Job',f:l=>jobCellL(rqLineJob(l, r))},{h:'หมายเหตุ',f:l=>esc(l[4]||'')}], L),
       {flush:true, tb:tb(`<button class="btn pri" data-rq="cpall:${r.no}">Copy ทั้งหมด (Part · Qty · Job)</button><button class="btn" data-rq="cppart:${r.no}">Copy Part No.</button><button class="btn" data-rq="cpqty:${r.no}">Copy จำนวน</button><button class="btn" data-rq="cpjob:${r.no}">Copy Job</button><button class="btn" data-rq="cpdetail:${r.no}">Copy รายละเอียดทั้งหมด</button>`)}) +
-    `<div class="rqsend">${r.status==='keyed'||r.status==='cancelled' ? '' : `<button class="btn ok big" data-rq="keyed:${r.no}">${SV.ok}คีย์ SL8 เสร็จแล้ว · ปิดใบ</button>`}<button class="btn" data-rq="print:${r.no}">${SV.print}พิมพ์ซ้ำ</button></div>`;
+    `<div class="rqsend">${r.status==='keyed'||r.status==='cancelled' ? '' : `<button class="btn ok big" data-rq="keyed:${r.no}">${SV.ok}คีย์ SL8 เสร็จแล้ว · ปิดใบ</button>`}<button class="btn" data-rq="print:${r.no}">${SV.print}พิมพ์ซ้ำ</button><button class="btn" data-rq="pdf:${r.no}" ${RQS.pdf?'disabled':''}>${SV.dl}${RQS.pdf===r.no?'กำลังสร้าง PDF...':'Export PDF ใบเบิก'}${r.apvSig?' (มีลายเซ็น)':''}</button></div>`;
 }
 /* ----- export: one row per line with every detail, for Excel (filtered like the list on screen) ----- */
 const rqDay = r => String(r.date || '').slice(0, 10) || String(rqDT(r.createdAt)).slice(0, 10);
