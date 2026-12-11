@@ -1190,7 +1190,7 @@ function fcAll(){
   const key = SLOT.at + '|' + (IM.rows ? IM.rows.length + ':' + (SY.itemsAt||'') : '-');   /* redo when the data or SL8 On Hand changes */
   if (FC.cache && FC.key === key) return FC.cache; FC.key = key;
   const out = SLOT.rows.map(r=>{ const y = String(r[10]||'').split('|').filter(s=>s!=='').map(Number); const s = fcSeries(y); if (!s) return null;
-    const m = master(r[0]), oh = m ? +m[3]||0 : null, ord = m ? +m[4]||0 : 0, n1 = s.f[0];
+    const m = masterSL(r[0]), oh = m ? +m[3]||0 : null, ord = m ? +m[4]||0 : 0, n1 = s.f[0];
     const cover = oh==null || n1<=0 ? null : oh/n1, prev3 = y.slice(-3).reduce((a,b)=>a+b,0), before = y.slice(0,-3).reduce((a,b)=>a+b,0);
     return {r, ...s, oh, ord, cover, up: s.mean6>0 && n1 > s.mean6*1.15, down: s.mean6>0 && n1 < s.mean6*0.85, stop: prev3===0 && before>0}; }).filter(Boolean);
   return FC.cache = {items: out, total: fcSeries(SLOT.mt||[])};
@@ -1334,7 +1334,7 @@ P.issuingDemo = () => {   /* old mock page, kept for reference; the live page is
       <div class="vsum"><div class="c-g"><div class="l">Verified</div><div class="v">${ver}</div></div><div class="c-a"><div class="l">Pending</div><div class="v">${pk.lines.length-ver}</div></div><div class="c-r"><div class="l">Qty short</div><div class="v">${pk.lines.filter(l=>l.iss<l.req).length}</div></div></div>`)}
       ${panel('Confirm issuing', `<p style="margin:0 0 10px;font-size:13px">All lines must pass item and QR verification before confirming.</p><div style="display:flex;gap:8px;flex-wrap:wrap">${btn('Confirm Issuing','ok dis',SV.ok)}${btn('Issue partial (needs reason)')}</div><div class="foot">Confirmed issues appear in SL8 Monitoring as pending issuing postings (concept).</div>`)}</div></div>` + mockNote();
   }
-  if (t==='search') body = panel('Item search', `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><input class="inp wide mono" id="isq" value="${esc(S.isq)}" placeholder="Type item number or description"><span class="foot" style="margin:0;align-self:center">Searches the real SL8 item list (${nf(window.ITEM_META.unique)} items)</span></div><div id="isRes">${isRes()}</div>
+  if (t==='search') body = panel('Item search', `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><input class="inp wide mono" id="isq" value="${esc(S.isq)}" placeholder="Type item number or description"><span class="foot" style="margin:0;align-self:center">Searches the SL8 item list + Master all part (73,000+ items)</span></div><div id="isRes">${isRes()}</div>
     <div class="foot">SL8 remains the official stock. Location is assumed for now.</div>`) + mockNote('Item data is real. Locations are assumed.');
   if (t==='history') body = panel('Issuing history', table([{h:'Time',k:'time',c:'nw'},{h:'MR Number',f:r=>`<span class="mono">${r.mr}</span>`},{h:'Department',k:'dept'},{h:'Lines issued',k:'lines',c:'num'},{h:'Issued by',k:'by'},{h:'Verification',k:'verify'},{h:'SL8 posting',f:r=>chip(r.sl8)},{h:'Result',f:r=>chip(r.st)}], M.issuingHistory),
     {flush:true, tb:tb(`${search('Search MR or item')}${sel(['Last 7 days','Today'])}<span class="sp"></span>${btn('Export','sm',SV.dl)}`)}) + mockNote();
@@ -1344,8 +1344,9 @@ P.issuingDemo = () => {   /* old mock page, kept for reference; the live page is
 function isRes(){
   if (!IM.rows) return imLoading();
   const q = S.isq.trim().toLowerCase(); if (q.length<2) return '<div class="foot">Type at least 2 characters.</div>';
-  const L = IM.rows.filter(r=>r[0].toLowerCase().includes(q)||r[1].toLowerCase().includes(q));
-  return table([{h:'Item Number',f:r=>`<span class="mono">${esc(r[0])}</span>`},{h:'Description',f:r=>esc(r[1])},{h:'Unit',f:r=>esc(r[2])},{h:'Storage Location',f:r=>`<span class="mono">${esc(r[5])}</span>`},{h:'SL8 On Hand',c:'num',f:r=>nf(r[3])},{h:'Ordered',c:'num',f:r=>nf(r[4])}], L.slice(0,25)) + `<div class="foot">${L.length>25?`Showing 25 of ${nf(L.length)} matches`:`${L.length} match${L.length===1?'':'es'}`}</div>`;
+  const has = r => r[0].toLowerCase().includes(q)||r[1].toLowerCase().includes(q), L = IM.rows.filter(has);
+  MA.map.forEach((r,k)=>{ if (has(r) && !masterSL(k)) L.push(r); });   /* items that are only in Master */
+  return table([{h:'Item Number',f:r=>`<span class="mono">${esc(r[0])}</span>`},{h:'Description',f:r=>esc(r[1])},{h:'Unit',f:r=>esc(r[2])},{h:'Storage Location',f:r=>`<span class="mono">${esc(r[5])}</span>${chkTag(r[0], r[5])}`},{h:'SL8 On Hand',c:'num',f:r=>r[7]==='Master'?'<span class="chip c-b">Master only</span>':nf(r[3])},{h:'Ordered',c:'num',f:r=>r[7]==='Master'?'-':nf(r[4])}], L.slice(0,25)) + `<div class="foot">${L.length>25?`Showing 25 of ${nf(L.length)} matches`:`${L.length} match${L.length===1?'':'es'}`}</div>`;
 }
 
 /* ================= เบิกอุปกรณ์สิ้นเปลือง (form HTAL-SHR-001-F4) =================
@@ -1512,6 +1513,9 @@ function rqSuggest(q){
   for (const r of IM.rows) { const k = r[0].toLowerCase(), d = String(r[1]).toLowerCase();
     if (k.startsWith(q)) a.push(r); else if (k.includes(q)) b.push(r); else if (q.length>=2 && d.includes(q)) c.push(r);
     if (a.length >= 8) break; }
+  if (a.length+b.length+c.length < 8) for (const [k, r] of MA.map) { if (masterSL(k)) continue;   /* then items that are only in Master */
+    if (k.startsWith(q)) a.push(r); else if (k.includes(q)) b.push(r); else if (q.length>=2 && r[1].toLowerCase().includes(q)) c.push(r);
+    if (a.length+b.length+c.length >= 40) break; }
   return [...a.sort((x,y)=>x[0].localeCompare(y[0])), ...b, ...c].slice(0, 8);
 }
 let RQSUG = {i:-1, list:[], hi:0};
@@ -1952,6 +1956,7 @@ async function loadItems(){
     else txt = await r.text();
     IM.rows = JSON.parse(txt); buildLocs(); applyLocs(); if (typeof SY!=='undefined' && SY.on) setTimeout(()=>syncNow(), 50);
   } catch(e) { IM.err = String(e.message||e); }
+  if (IM.rows) setTimeout(loadMA, 1500);   /* in the background, after the first screen is up */
   if (IM.rows && loadWait.length) { loadWait.splice(0).forEach(f=>f()); return; }
   if (S.page==='data' || S.page==='issuing' || S.mode==='staff') render();
 }
@@ -2064,9 +2069,9 @@ function addPlan(list, src, fromSheet){
   const keys = new Set(M.incomingPlan.map(planKey)); let added = 0, skipped = 0; const fresh = [];
   list.forEach(o=>{
     const k = planKey(o); if (keys.has(k)) { skipped++; return; } keys.add(k);
-    const m = o.item && IM.rows ? IM.rows.find(r=>r[0]===o.item) : null;
+    const m = o.item && IM.rows ? master(o.item) : null;
     const rq = +o.rqty||0, q = +o.ordered||0;
-    M.incomingPlan.push({...o, po:String(o.po).trim(), line:+o.line||0, ordered:q, plan:q, received:rq, loc:m?m[5]:'', inMaster:o.item?(IM.rows?!!m:undefined):undefined, cat:'-', st:rq&&rq>=q?'Received':rq?'Short':'Pending', src: src || o.src || 'Sheet', flag:'New'});
+    M.incomingPlan.push({...o, po:String(o.po).trim(), line:+o.line||0, ordered:q, plan:q, received:rq, loc:m?m[5]:'', inMaster:o.item&&IM.rows?(m?true:MA.rows?false:undefined):undefined, cat:'-', st:rq&&rq>=q?'Received':rq?'Short':'Pending', src: src || o.src || 'Sheet', flag:'New'});
     added++; fresh.push(o);
   });
   if (!fromSheet && typeof queue==='function') queue('addPlan', fresh.map(o=>({po:String(o.po).trim(), line:+o.line||0, item:o.item||'', desc:o.desc||'', ordered:o.ordered??'', uom:o.uom||'', vendor:o.vendor||'', supplier:o.supplier||'', due:o.due||'', promise:o.promise||'', remark:o.remark||'', rqty:o.rqty??'', src:src||''})));
@@ -2127,7 +2132,7 @@ P.data = () => {
     } else if (S.ds==='loc') {
       const zones = IM.locs ? [...new Set(IM.locs.map(l=>l.zone))].sort() : [];
       right = panel('Location Master', `<div class="kvrow" style="margin-bottom:12px"><div><div class="l">Source</div><div class="v">Data.xlsx (real) + Sheet</div></div><div><div class="l">Total locations</div><div class="v">${IM.locs?nf(IM.locs.length):'-'}</div></div><div><div class="l">Zones</div><div class="v">${zones.join(', ')||'-'}</div></div><div><div class="l">Format</div><div class="v mono">Zone-Rack-Level</div></div></div>
-        <div class="note-bar" style="margin:0"><b>Note</b><span>Real locations. Items marked #N/A in the file have no location yet and show "ไม่มี Location". To update, press Import Excel and pick the file with columns Item and Loc (sheet "Master data"). Everyone sees it within 15 seconds.</span></div>`, {r:`<button class="btn pri sm" data-add="loc">+ Add location</button><label class="btn sm" style="cursor:pointer">${SV.up}Import Excel<input type="file" id="locin" accept=".xls,.xlsx,.csv" hidden></label>`}) +
+        <div class="note-bar" style="margin:0"><b>Note</b><span>Real locations. Items marked #N/A in the file have no location yet and show "ไม่มี Location". To update, press Import Excel and pick the file with columns Item and Loc (sheet "Master data"). Import only adds and updates: no row is removed, and a blank or "STOCK" never replaces a real location. You see a summary before anything is saved.</span></div>`, {r:`<button class="btn pri sm" data-add="loc">+ Add location</button><label class="btn sm" style="cursor:pointer">${SV.up}Import Excel<input type="file" id="locin" accept=".xls,.xlsx,.csv" hidden></label>`}) +
       `<section class="panel" style="margin-top:14px"><div class="ph"><h3>Location list</h3><span class="sub">${IM.changes?`${IM.changes} change(s) this session, not saved permanently`:'Search, filter, add or edit'}</span></div>
         <div class="tb"><input class="inp wide mono" id="locq" value="${esc(IM.lq)}" placeholder="Search location"><select class="inp" id="loczone">${['All',...zones].map(z=>`<option ${z===IM.lzone?'selected':''} value="${z}">${z==='All'?'All zones':'Zone '+z}</option>`).join('')}</select></div>
         <div id="locTable">${IM.locs?locTable():imLoading()}</div></section>`;
@@ -2245,7 +2250,7 @@ function staffHome(){
   const sundry = pl.filter(r=>!r.item).length;
   const nLate = [...new Set(pl.map(r=>r.po))].map(poInfo).filter(x=>x.open && x.late>0).length;
   const T = [['receive','รับของเข้า','Receive',`${todo} รายการรอรับวันนี้`,'#1f56b8',IC.receiving],['backlog','ค้างรับ','Overdue POs',`${nLate} PO ค้างจากวันก่อน`,'#b3261e','<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'],['putaway','จัดเก็บ','Put away',`${M.waitingPutaway.length} กล่องรอจัดเก็บ`,'#14284b',IC.putaway],
-    /* Issue (เบิกจ่าย) is hidden for staff until it runs on real data */ ['find','ค้นหาของ','Find item',`ค้นหาจาก ${nf(window.ITEM_META.unique)} รายการ`,'#5a6577','<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>']];
+    /* Issue (เบิกจ่าย) is hidden for staff until it runs on real data */ ['find','ค้นหาของ','Find item','ค้นจาก Data + Master กว่า 73,000 รายการ','#5a6577','<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>']];
   return `<div class="swrap"><div class="shello"><h2>วันนี้ทำอะไร?</h2><p>เลือกงานที่ต้องการ ระบบจะพาทำทีละขั้นตอน</p></div>
   <button class="stile wide" data-s="cont" style="--c:#1f8a4c"><svg viewBox="0 0 24 24"><path d="M3 8h3l2-3h8l2 3h3v12H3z"/><circle cx="12" cy="13" r="4"/></svg><b>รับของต่อเนื่อง</b><span class="en">กล้องเปิดค้าง เล็ง QR ทีละกล่อง ติ๊ด! บันทึกรับทันที</span></button>
   <button class="stile wide" data-s="go:scan" style="--c:#b4530a"><svg viewBox="0 0 24 24"><path d="M3 7V3h4M17 3h4v4M21 17v4h-4M7 21H3v-4M7 12h10"/></svg><b>สแกนป้าย</b><span class="en">Scan label: ดูตำแหน่ง, On Hand และบันทึกสถานะ</span><span class="ct">สแกนแล้ววันนี้ ${scanToday} ครั้ง</span></button>
@@ -2313,6 +2318,7 @@ function stReceive(){
 /* ---------- Put away: one screen. Scan (or type) the label -> system location -> actual location + note -> confirm ---------- */
 function putFromLabel(v){
   const r = decode(v);
+  if (r && r.wait && MA.p) { toast('กำลังค้นใน Master ทั้งหมด รอสักครู่'); MA.p.then(()=>{ if (MA.rows && W.flow==='putaway' && !W.pkItem) putFromLabel(v); }); return; }
   if (!r || r.err) return toast(r ? r.err : 'ไม่พบป้ายนี้');
   if (r.type==='PO' && r.lines && r.lines.length>1) return toast('นี่คือเลข PO กรุณาสแกนป้ายกล่อง (PKG-...)');
   const w = M.waitingPutaway.find(x=>String(x.label).toUpperCase()===String(r.code).toUpperCase());
@@ -2368,7 +2374,7 @@ function stPut(){
       <span class="stag">ป้ายกล่อง</span>
       <b class="big">${esc(p.desc)}</b>
       <span class="mono">${p.item?esc(p.item):'ไม่มีรหัส Item'} · PO ${esc(p.po)} Line ${esc(p.line)}${p.box?` · กล่อง ${esc(p.box)}`:''} · ${esc(p.qty)} ${esc(p.uom)}</span>
-      <div class="sgrid"><div><span>Location ในระบบ</span><b class="mono" ${p.plan?'':'style="color:#b3261e;font-size:18px"'}>${esc(p.plan||'ไม่มี Location')}</b></div><div><span>คงเหลือ On Hand (SL8)</span><b>${m?nf(m[3]):'-'} <small>${esc(p.uom||'')}</small></b></div></div>
+      <div class="sgrid"><div><span>Location ในระบบ</span><b class="mono" ${p.plan?'':'style="color:#b3261e;font-size:18px"'}>${esc(p.plan||'ไม่มี Location')}</b>${chkTag(p.item, p.plan)}</div><div><span>${esc(ohLabel(m))}</span><b>${ohText(m)} <small>${esc(p.uom||'')}</small></b></div></div>
       ${slotHint(p.item)}
     </div>
     <label class="sscan"><span>ตำแหน่งที่วางจริง (สแกน QR ชั้นวาง หรือพิมพ์)</span><span class="camrow"><input id="wploc" class="mono" value="${esc(W.ploc||'')}" placeholder="เช่น F06-1-2" autocomplete="off"><button type="button" class="scam" data-cam="wploc" aria-label="สแกนด้วยกล้อง">📷</button></span></label>
@@ -2459,14 +2465,37 @@ function stFind(){
     <label class="sscan"><span>จำนวนป้ายที่จะพิมพ์ต่อ 1 สินค้า (กดปุ่ม "พิมพ์ QR" ที่รายการด้านล่าง)</span><input id="wiqn" type="number" inputmode="numeric" min="1" max="50" value="${IQ.n}"></label>
     <div id="wfres">${stFindRes()}</div></div>`;
 }
-/* Big item master (Master all part, ~68k items) for Find item. Loaded only when Find is opened. */
-const MA = { rows:null, at:'', p:null, err:'' };
+/* Big item master (Master all part ~68k items + Part Data LOC). Loaded in the background after start, then every page knows these items too. */
+const MA = { rows:null, map:new Map(), chk:new Map(), at:'', p:null, err:'' };
+const isReal = l => { const s = String(l||'').trim(); return s!=='' && !/^stock$/i.test(s); };
+const normLoc = l => String(l||'').replace(/\s+/g,' ').trim().toUpperCase();
+const splitLoc = s => String(s||'').split(' / ').map(normLoc).filter(Boolean);
+/* Locations per item: the Sheet wins; an item with no location or only "STOCK" takes the real one from the master files */
+function linkMaster(){
+  if (!MA.rows || !IM.rows) return;
+  const sh = new Map(); (SY.locs||[]).forEach(l=>{ const k = String(l.item||'').trim().toLowerCase(), v = normLoc(l.location); if (k && v) sh.set(k, v); });
+  MA.map.forEach((r,k)=>{ const s = sh.get(k), f = splitLoc(r.all); r[5] = isReal(s) ? s : f.find(isReal) || s || f[0] || ''; });
+  IM.rows.forEach(r=>{ if (isReal(r[5]) || r[7]==='Edited' || r[7]==='New') return; const x = MA.map.get(r[0].trim().toLowerCase()); if (x && isReal(x[5])) r[5] = x[5]; });
+}
+/* Two files disagree about this item: returns the other location until the store fixes it in the Sheet */
+const chkLoc = (item, cur) => { const c = MA.chk.get(String(item||'').trim().toLowerCase()); return c && splitLoc(c[0]).includes(normLoc(cur)) ? c[1] : ''; };
+const chkTag = (item, cur) => { const o = chkLoc(item, cur); return o ? `<small class="chkloc" style="color:#8a4b00;font-weight:600;display:block">รอตรวจ: อีกไฟล์ระบุ ${esc(o)}</small>` : ''; };
+const ohLabel = r => r && r[7]==='Master' ? `คงเหลือ (Master ${MA.at})` : 'คงเหลือ On Hand (SL8)';
+const ohText = r => !r ? '-' : r[7]==='Master' ? (r.oh==null ? '-' : nf(r.oh)) : nf(r[3]);
 function loadMA(){
   if (MA.rows || MA.p) return MA.p;
-  MA.p = fetch('master-all.json').then(r=>{ if (!r.ok) throw new Error('HTTP '+r.status); return r.json(); }).then(j=>{
+  MA.p = Promise.all([fetch('master-all.json').then(r=>{ if (!r.ok) throw new Error('HTTP '+r.status); return r.json(); }), fetch('loc-extra.json').then(r=>r.ok?r.json():{rows:[]}).catch(()=>({rows:[]}))]).then(([j, x])=>{
     MA.rows = j.rows.map(r=>({it:r[0], d:r[1], u:r[2], oh:r[3], loc:r[4], s:(r[0]+' '+r[1]).toLowerCase()})); MA.at = j.at||'';
+    /* extra real locations (Part Data LOC): only items without one in Data / Master */
+    const mk = new Map(MA.rows.map(r=>[r.it.toLowerCase(), r]));
+    x.rows.forEach(([it,d,u,loc])=>{ const r = mk.get(String(it).toLowerCase()); if (r) r.loc = [loc, r.loc].filter(Boolean).join(' / '); else MA.rows.push({it, d, u, oh:null, loc, s:(it+' '+d).toLowerCase()}); });
+    MA.chk = new Map((x.check||[]).map(([it,cur,alt])=>[String(it).trim().toLowerCase(), [cur, alt]]));
+    MA.map = new Map(); MA.rows.forEach(r=>{ const k = String(r.it).trim().toLowerCase(); if (k && !MA.map.has(k)) MA.map.set(k, Object.assign([r.it, r.d||'', r.u||'', '', '', '', '', 'Master'], {all:r.loc, oh:r.oh})); });
+    MA.err = ''; applyLocs();
+    if (W.flow==='scan' && SC.res && SC.res.wait) scanDo(SC.res.raw);   /* a code scanned while Master was still loading */
+    else { const a = document.activeElement; if (W.flow!=='find' && !(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.id!=='wsc') && !document.querySelector('.modal:not([hidden])')) render(); }
     if (W.flow==='find') { const b = document.getElementById('wfres'); if (b) b.innerHTML = stFindRes(); }
-  }).catch(e=>{ MA.err = e.message||String(e); MA.p = null; });
+  }).catch(e=>{ MA.err = e.message||String(e); MA.p = null; if (W.flow==='scan' && SC.res && SC.res.wait) { SC.res = {err:'โหลดรายการ Master ไม่ได้ ตรวจอินเทอร์เน็ตแล้วสแกนใหม่'}; render(); } });
   return MA.p;
 }
 function stFindRes(){
@@ -2475,11 +2504,11 @@ function stFindRes(){
   const q = W.q.trim().toLowerCase(); if (q.length<2) return `<p class="sfoot">พิมพ์อย่างน้อย 2 ตัวอักษร${MA.rows?` · ค้นจาก Master ${nf(MA.rows.length)} รายการ`:''}</p>`;
   const words = q.split(/\s+/).filter(Boolean), hit = s => words.every(w=>s.includes(w));
   const out = [], seen = new Set();
-  if (MA.rows) for (const m of MA.rows) { if (!hit(m.s)) continue; const k = m.it.toLowerCase(); seen.add(k); const sl = master(m.it);
-    out.push({it:m.it, d:m.d, u:m.u||(sl&&sl[2])||'', oh: sl ? sl[3] : m.oh, ohSrc: sl ? 'SL8' : 'Master', loc: [sl&&sl[5], ...String(m.loc||'').split(' / ')].filter((x,i,a)=>x && a.indexOf(x)===i).join(' / ')}); }
-  if (IM.rows) for (const r of IM.rows) { const k = r[0].toLowerCase(); if (seen.has(k) || !hit((r[0]+' '+r[1]).toLowerCase())) continue; out.push({it:r[0], d:r[1], u:r[2], oh:r[3], ohSrc:'SL8', loc:r[5]||''}); }
+  if (MA.rows) for (const m of MA.rows) { if (!hit(m.s)) continue; const k = m.it.toLowerCase(); seen.add(k); const sl = masterSL(m.it), mr = MA.map.get(k.trim()), cur = sl ? sl[5] : mr ? mr[5] : '';
+    out.push({it:m.it, d:m.d, u:m.u||(sl&&sl[2])||'', oh: sl ? sl[3] : m.oh, ohSrc: sl ? 'SL8' : 'Master', cur, loc: [normLoc(cur), ...splitLoc(m.loc)].filter((x,i,a)=>x && a.indexOf(x)===i).filter((x,i,a)=>!/^stock$/i.test(x) || a.every(y=>/^stock$/i.test(y))).join(' / ')}); }
+  if (IM.rows) for (const r of IM.rows) { const k = r[0].toLowerCase(); if (seen.has(k) || !hit((r[0]+' '+r[1]).toLowerCase())) continue; out.push({it:r[0], d:r[1], u:r[2], oh:r[3], ohSrc:'SL8', cur:r[5]||'', loc:r[5]||''}); }
   out.sort((a,b)=>{ const ea = a.it.toLowerCase()===q ? 0 : a.it.toLowerCase().startsWith(q) ? 1 : 2, eb = b.it.toLowerCase()===q ? 0 : b.it.toLowerCase().startsWith(q) ? 1 : 2; return ea-eb || (b.oh>0)-(a.oh>0); });
-  return `<div class="slist">${out.slice(0,30).map(r=>`<div class="srow"><div><b>${esc(r.d||'-')}</b><span class="mono">${esc(r.it)} · คงเหลือ ${nf(r.oh)} ${esc(r.u)} <small>(${r.ohSrc})</small></span></div><div class="sr"><b class="mono" ${r.loc?'':'style="color:#b3261e"'}>${esc(r.loc||'ไม่มี Location')}</b><span>ตำแหน่ง</span>${master(r.it)?`<button type="button" class="btn sm" style="margin-top:8px" data-s="itemqr:${esc(r.it)}">พิมพ์ QR</button>`:""}</div></div>`).join('')}</div>
+  return `<div class="slist">${out.slice(0,30).map(r=>`<div class="srow"><div><b>${esc(r.d||'-')}</b><span class="mono">${esc(r.it)} · คงเหลือ ${r.oh==null?'-':nf(r.oh)} ${esc(r.u)} <small>(${r.ohSrc})</small></span></div><div class="sr"><b class="mono" ${r.loc?'':'style="color:#b3261e"'}>${esc(r.loc||'ไม่มี Location')}</b><span>ตำแหน่ง</span>${chkTag(r.it, r.cur)}${master(r.it)?`<button type="button" class="btn sm" style="margin-top:8px" data-s="itemqr:${esc(r.it)}">พิมพ์ QR</button>`:""}</div></div>`).join('')}</div>
     <p class="sfoot">${out.length ? (out.length>30?`แสดง 30 จาก ${nf(out.length)} รายการ พิมพ์เพิ่มเพื่อให้แคบลง`:`พบ ${nf(out.length)} รายการ`) : 'ไม่พบรายการ'}${MA.rows?` · Master ${nf(MA.rows.length)} รายการ (${esc(MA.at)})`:' · กำลังโหลด Master...'}</p>`;
 }
 function staffView(){ return !W.flow ? staffHome() : {receive:stReceive, putaway:stPut, issue:stIssue, find:stFind, findqr:stFindQR, scan:stScan, addpo:stAddPO}[W.flow](); }
@@ -2829,10 +2858,11 @@ async function flush(){
   finally { SY.flushing = false; syncPill(); }
 }
 function applyLocs(){
-  if (!SY.locs || !IM.rows) return;
+  if (!IM.rows) return;
   const idx = new Map(IM.rows.map((r,i)=>[r[0].toLowerCase(), i])); SY.real = new Set();
-  SY.locs.forEach(l=>{ const i = idx.get(String(l.item||'').trim().toLowerCase()); const loc = String(l.location||'').trim().toUpperCase(); if (i!==undefined && loc) { IM.rows[i][5] = loc; SY.real.add(IM.rows[i][0].toLowerCase()); } });
-  M.incomingPlan.forEach(p=>{ const m = p.item ? master(p.item) : null; if (m) p.loc = m[5]; });
+  (SY.locs||[]).forEach(l=>{ const i = idx.get(String(l.item||'').trim().toLowerCase()); const loc = String(l.location||'').trim().toUpperCase(); if (i!==undefined && loc) { IM.rows[i][5] = loc; SY.real.add(IM.rows[i][0].toLowerCase()); } });
+  linkMaster();
+  M.incomingPlan.forEach(p=>{ if (!p.item) return; const m = master(p.item); p.inMaster = m ? true : MA.rows ? false : undefined; if (m) p.loc = m[5]; });
   buildLocs();
 }
 async function syncNow(manual){
@@ -2894,21 +2924,32 @@ async function importLocs(file){
       const hi = a.findIndex(r=>r && r.some(c=>nk(c)==='item') && r.some(c=>['loc','location'].includes(nk(c))));
       if (hi<0) continue;
       const h = a[hi].map(nk), ci = h.indexOf('item'), cl = h.findIndex(c=>c==='loc'||c==='location');
-      map = new Map();
-      a.slice(hi+1).forEach(r=>{ const it = String(r[ci]??'').trim(); if (!it) return; const k = it.toLowerCase();
-        const v = String(r[cl]??'').trim().replace(/\s+/g,' '); const na = LOC_NA.has(v.toUpperCase());
-        if (!map.has(k) || (map.get(k)===null && !na)) map.set(k, na ? null : v.toUpperCase()); });
+      map = new Map();   /* same item on several rows: first real location, else STOCK, else blank */
+      a.slice(hi+1).forEach(r=>{ const it = String(r[ci]??'').trim(); if (!it) return; const k = it.toLowerCase(), raw = normLoc(r[cl]), v = LOC_NA.has(raw) ? '' : raw, o = map.get(k);
+        if (!o || (isReal(v) && !isReal(o.v)) || (v && !o.v)) map.set(k, {it: o ? o.it : it, v}); });
       break;
     }
     if (!map) throw new Error('ไม่พบหัวคอลัมน์ Item และ Loc ในไฟล์');
-    let has = 0, none = 0; const rows = [];
-    IM.rows.forEach(r=>{ const k = r[0].toLowerCase(); if (!map.has(k)) return; const v = map.get(k); r[5] = v || ''; if (v) { has++; rows.push([r[0], v]); } else none++; });
-    SY.locs = rows.map(([item,location])=>({item,location})); buildLocs();
-    M.incomingPlan.forEach(p=>{ const m = p.item ? master(p.item) : null; if (m) p.loc = m[5]; });
-    render();
-    const msg = `มี Location ${nf(has)} รายการ · ยังไม่มี ${nf(none)} รายการ`;
-    if (SY.on) { await sheetPost({action:'locs', rows, file: file.name}); SY.lk = ''; SY.lh = ''; toast(`อัปเดตแล้ว ${msg} ทุกเครื่องจะเห็นภายใน 15 วินาที`); }
-    else toast(`อัปเดตแล้ว ${msg} (เฉพาะเครื่องนี้)`);
+    /* Add and update only. Nothing is removed; a blank or STOCK never replaces a real location. */
+    const cur = new Map(); (SY.locs||[]).forEach(l=>{ const k = String(l.item||'').trim().toLowerCase(), v = normLoc(l.location); if (k && v) cur.set(k, v); });
+    const rows = [], n = {move:0, fill:0, stock:0, blank:0, keep:0, same:0, out:0};
+    map.forEach((o,k)=>{ const c = cur.get(k) || '', sl = masterSL(k), it = sl ? sl[0] : o.it;
+      if (c && o.v===c) { n.same++; return; }
+      if (isReal(o.v)) { if (isReal(c)) n.move++; else n.fill++; rows.push([it, o.v]); return; }
+      if (c) { n.keep++; return; }
+      if (!sl) { n.out++; return; }
+      if (o.v) n.stock++; else n.blank++; rows.push([it, o.v]); });
+    const msg = [`ไฟล์มี ${nf(map.size)} รหัส`, '', `ได้ตำแหน่งจริงเพิ่ม ${nf(n.fill)} รายการ`, `เปลี่ยนตำแหน่งเดิมเป็นที่ใหม่ ${nf(n.move)} รายการ`, `ระบุแค่ STOCK ${nf(n.stock)} รายการ`, `ยังไม่มีตำแหน่ง (ใส่แถวไว้ให้กรอก) ${nf(n.blank)} รายการ`,
+      `ตรงกับของเดิม ${nf(n.same)} รายการ`, `ในไฟล์ว่างหรือเป็น STOCK จึงใช้ตำแหน่งเดิมต่อ ${nf(n.keep)} รายการ`, ...(n.out ? [`อยู่นอกรายการ SL8 และไม่มีตำแหน่งจริง จึงไม่ส่งขึ้นชีต ${nf(n.out)} รายการ`] : []), '', 'ไม่มีแถวใดถูกลบ'].join('\n');
+    if (!rows.length) { alert(msg + '\n\nไม่มีอะไรต้องอัปเดต'); return; }
+    if (!confirm(msg + '\n\nบันทึกเลยไหม?')) { toast('ยกเลิกแล้ว ยังไม่ได้แก้อะไร'); return; }
+    let done = `อัปเดตแล้ว ${nf(rows.length)} รายการ (เฉพาะเครื่องนี้)`;
+    if (SY.on) { let j; toast('กำลังบันทึกลงชีต...');
+      try { j = await sheetPost({action:'locsUp', rows, file: file.name}); }
+      catch(e) { if (/unknown action/i.test(e.message||'')) { alert('ต้องอัปเดตโค้ด Apps Script (Code.gs) ก่อน แล้ว Deploy เป็น New version\n\nยังไม่ได้แก้อะไรในชีต'); return; } throw e; }
+      done = `บันทึกแล้ว: เพิ่ม ${nf(j.added||0)} แถว แก้ ${nf(j.updated||0)} แถว ไม่มีแถวถูกลบ`; SY.lk = ''; SY.lh = ''; }
+    SY.locs = [...(SY.locs||[]), ...rows.filter(r=>r[1]).map(([item,location])=>({item,location}))];
+    applyLocs(); render(); toast(done);
   } catch(e) { toast('นำเข้า Location ไม่สำเร็จ: ' + (e.message||e)); }
 }
 /* ---------- Daily SL8 item list (Item / On Hand / Ordered) ---------- */
@@ -2932,7 +2973,7 @@ function applyItems(rows, meta){
   const old = new Map((IM.rows||[]).map(r=>[r[0].toLowerCase(), r[5]]));
   IM.rows = rows.map(r=>[String(r[0]), String(r[1]||''), String(r[2]||''), +r[3]||0, +r[4]||0, old.get(String(r[0]).toLowerCase()) || '']);
   IM.meta = meta; applyLocs(); buildLocs();
-  M.incomingPlan.forEach(p=>{ if (p.item) { const m = master(p.item); p.inMaster = !!m; if (m) p.loc = m[5]; } });
+
 }
 async function importSL8(file, pre){
   toast('กำลังอ่านไฟล์ SL8...');
@@ -2964,7 +3005,12 @@ const ST_SUN = [['waitpick','รอผู้ใช้มารับ','Waiting f
 const stName = k => ({stored:'Stored',waiting:'Waiting for put-away',other:'Other',waitpick:'Waiting for pickup',picked:'Picked up'}[k]||k);
 const stTh = k => ({stored:'จัดเก็บแล้ว',waiting:'รอจัดเก็บ',other:'อื่นๆ',waitpick:'รอผู้ใช้มารับ',picked:'ผู้ใช้รับแล้ว'}[k]||k);
 const stTone = k => ({stored:'g',picked:'g',waiting:'a',waitpick:'a',other:'n'}[k]||'n');
-const master = code => IM.rows ? IM.rows.find(r=>r[0].toLowerCase()===String(code).toLowerCase()) : null;
+/* Item lookup for every page: the SL8 list first, then Master all part + Part Data (LOC). A Master row has r[7]='Master' and no SL8 On Hand. */
+let IDX = {src:null, n:-1, m:new Map()};
+const masterSL = code => { if (!IM.rows) return null;
+  if (IDX.src!==IM.rows || IDX.n!==IM.rows.length) { const m = new Map(); for (const r of IM.rows) { const k = r[0].trim().toLowerCase(); if (!m.has(k)) m.set(k, r); } IDX = {src:IM.rows, n:IM.rows.length, m}; }
+  return IDX.m.get(String(code).trim().toLowerCase()) || null; };
+const master = code => IM.rows ? masterSL(code) || MA.map.get(String(code).trim().toLowerCase()) || null : null;
 const lineKey = (po,line) => `${po}|${line}`;
 function lastStatus(po, line){ for (let i=SL.length-1;i>=0;i--) if (SL[i].po===String(po) && (SL[i].line==line || SL[i].line==='all')) return SL[i]; return null; }
 function decode(raw){
@@ -2976,12 +3022,13 @@ function decode(raw){
     if (!r && SY.on && !SY.ok) return {err:'กำลังโหลดแผนรับเข้าจาก Google Sheet รอสักครู่ ระบบจะแสดงข้อมูลให้เอง'};
     if (!r) return {err:`ไม่พบ Package ${v} ในแผนรับเข้า (PO ลงท้าย ${m[2]} Line ${+m[3]})`};
     const mm = r.item ? master(r.item) : null;
-    return {type:'Package', code:v, po:r.po, line:r.line, box:+m[4], item:r.item, desc:r.desc, qty:r.received||r.plan, uom:r.uom, loc:mm?mm[5]:r.loc, onhand:mm?mm[3]:null, ordered:mm?mm[4]:null, sundry:!r.item, vendor:r.supplier};
+    return {type:'Package', code:v, po:r.po, line:r.line, box:+m[4], item:r.item, desc:r.desc, qty:r.received||r.plan, uom:r.uom, loc:mm?mm[5]:r.loc, onhand:mm?mm[3]:null, ordered:mm?mm[4]:null, mr:mm, sundry:!r.item, vendor:r.supplier};
   }
   const ls = pl.filter(x=>x.po===v);
   if (ls.length) { const sundry = ls.every(x=>!x.item); return {type:'PO', code:v, po:v, line:'all', box:'', item:ls.length===1?ls[0].item:'', desc:ls.length===1?ls[0].desc:`${ls.length} รายการ: `+ls.map(x=>x.desc).join(', '), qty:ls.length===1?(ls[0].received||ls[0].plan):'', uom:ls.length===1?ls[0].uom:'', loc:sundry?'Pickup area':'', onhand:null, sundry, vendor:ls[0].supplier, lines:ls}; }
   const mm = master(v);
-  if (mm) return {type:'Item', code:v, po:'', line:'', box:'', item:mm[0], desc:mm[1], qty:'', uom:mm[2], loc:mm[5], onhand:mm[3], ordered:mm[4], sundry:false};
+  if (mm) return {type:'Item', code:v, po:'', line:'', box:'', item:mm[0], desc:mm[1], qty:'', uom:mm[2], loc:mm[5], onhand:mm[3], ordered:mm[4], mr:mm, sundry:false};
+  if (IM.rows && !MA.rows) { loadMA(); return {err:'กำลังค้นใน Master ทั้งหมด รอสักครู่ ระบบจะแสดงข้อมูลให้เอง', wait:true, raw:v}; }
   return {err: IM.rows ? `ไม่พบ "${v}" ในแผนรับเข้า หรือ Item Master` : 'กำลังโหลด Item Master กรุณาลองใหม่อีกครั้ง'};
 }
 const lastOfCode = code => { const c = String(code||'').toUpperCase(); for (let i=SL.length-1;i>=0;i--) if (String(SL[i].code||'').toUpperCase()===c) return SL[i]; return null; };
@@ -3018,7 +3065,7 @@ function stScan(){
   const r = SC.res, ex1 = M.incomingPlan.find(x=>x.item), ex2 = M.incomingPlan.find(x=>!x.item);
   const cnt = k => SL.filter(x=>x.status===k).length;
   let res = '';
-  if (r && r.err) res = `<div class="sres bad"><b>ไม่พบข้อมูล</b><span>${esc(r.err)}</span></div>`;
+  if (r && r.err) res = `<div class="sres${r.wait?'':' bad'}"><b>${r.wait?'กำลังค้นหา...':'ไม่พบข้อมูล'}</b><span>${esc(r.err)}</span></div>`;
   else if (r && r.type==='PO' && r.lines && r.lines.length>1) {
     res = `<div class="sres"><b>PO ${esc(r.po)} มี ${r.lines.length} รายการ</b><span>1 ป้าย = 1 รายการ เลือกรายการที่จะบันทึก (ป้ายใหม่จะมี QR แยกทุกรายการ)</span></div>
     <div class="slist">${r.lines.map(l=>`<button class="srow" style="width:100%;text-align:left;cursor:pointer" data-s="scex:${pkgId(l,1)}"><div><b>${esc(l.desc)}</b><span class="mono">Line ${esc(l.line)} · ${l.item?esc(l.item):'ไม่มีรหัสไอเทม'} · ${esc(l.received||l.plan)} ${esc(l.uom||'')}</span></div>${(()=>{ const p = lastStatus(l.po, l.line); return p?`<div class="sr"><span class="chip c-${stTone(p.status)}">${esc(stTh(p.status))}</span></div>`:''; })()}</button>`).join('')}</div>`;
@@ -3029,7 +3076,7 @@ function stScan(){
       <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><span class="stag">${r.type==='Package'?'ป้ายกล่อง':r.type==='PO'?'เลข PO':'รหัสสินค้า'}${r.sundry?' · ไม่มีรหัสไอเทม':''}</span>${prev?`<span>สถานะล่าสุด: <b class="chip c-${stTone(prev.status)}">${esc(stTh(prev.status))}</b> (${esc(prev.time)})</span>`:''}</div>
       <b class="big">${esc(r.desc)}</b>
       <span class="mono">${r.item?esc(r.item):'ไม่มีรหัส Item'}${r.po?` · PO ${esc(r.po)}${r.line!=='all'?` Line ${esc(r.line)}`:''}${r.box?` · กล่อง ${esc(r.box)}`:''}`:''}</span>
-      <div class="sgrid"><div><span>ตำแหน่ง Location</span><b class="mono">${esc(r.loc||'-')}</b>${r.sundry?'':locTag(r.item, r.loc)}</div><div><span>คงเหลือ On Hand (SL8)</span><b>${r.onhand==null?'-':nf(r.onhand)} <small>${esc(r.uom||'')}</small></b></div><div><span>จำนวนรับ Qty</span><b>${r.qty===''?'-':esc(r.qty)} <small>${esc(r.uom||'')}</small></b></div></div>
+      <div class="sgrid"><div><span>ตำแหน่ง Location</span><b class="mono">${esc(r.loc||'-')}</b>${r.sundry?'':locTag(r.item, r.loc)+chkTag(r.item, r.loc)}</div><div><span>${esc(ohLabel(r.mr))}</span><b>${ohText(r.mr)} <small>${esc(r.uom||'')}</small></b></div><div><span>จำนวนรับ Qty</span><b>${r.qty===''?'-':esc(r.qty)} <small>${esc(r.uom||'')}</small></b></div></div>
       ${r.sundry ? '' : slotHint(r.item)}
     </div>
     <h3 class="sh3">เลือกสถานะ</h3>
@@ -3127,7 +3174,7 @@ function apLine(l, i){
   return `<div class="scard apline" style="text-align:left;align-items:stretch">
     <div class="sbar"><b>รายการที่ ${i+1}</b>${AP.lines.length>1?`<button class="sball" data-s="apdel:${i}">ลบ</button>`:''}</div>
     <label class="sscan"><span>รหัส Item (สแกนหรือพิมพ์ ถ้าไม่มีรหัสให้เว้นว่าง)</span><input class="mono" data-ap="item:${i}" value="${esc(l.item)}" placeholder="เช่น FST-0291"></label>
-    ${l.item?(m?`<div class="sok">✓ ${esc(m[1])} · ${esc(m[2])} · Location ${esc(m[5]||'-')}</div>`:'<div class="swarn">ไม่พบรหัสนี้ใน Item Master (บันทึกได้ แต่จะไม่มี Location)</div>'):''}
+    ${l.item?(m?`<div class="sok">✓ ${esc(m[1])} · ${esc(m[2])} · Location ${esc(m[5]||'-')}</div>`:MA.rows?'<div class="swarn">ไม่พบรหัสนี้ใน Item Master (บันทึกได้ แต่จะไม่มี Location)</div>':'<div class="swarn">กำลังโหลด Master ทั้งหมด รอสักครู่แล้วตรวจรหัสอีกครั้ง</div>'):''}
     ${!l.item||!m?`<label class="sscan"><span>ชื่อสินค้า *</span><input data-ap="desc:${i}" value="${esc(l.desc)}" placeholder="${l.item?'':'เช่น ดอกสว่าน 3 mm (ของไม่มีรหัสไอเทม)'}"></label>`:''}
     <div class="sqty"><button data-s="apq:${i}:-1">−</button><input type="number" min="1" data-ap="qty:${i}" value="${esc(l.qty)}"><button data-s="apq:${i}:1">+</button></div><p class="sunit">${esc(m?m[2]:l.uom)}</p>
   </div>`;

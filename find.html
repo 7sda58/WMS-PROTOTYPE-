@@ -30,6 +30,7 @@ input:focus-visible,button:focus-visible{outline:3px solid #7fa8ea;outline-offse
 .loc b{font:700 25px/1.3 ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
 .loc i{font-style:normal;display:block;font-size:15px;margin-top:2px}
 .loc.no{background:#fff4dc;color:#7a3a05}.loc.no b{font-family:inherit;font-size:18px;line-height:1.4}
+.loc i.chk{color:#8a4b00;font-weight:600}
 mark{background:#ffe9a8;color:inherit;border-radius:3px}
 </style>
 </head>
@@ -46,14 +47,16 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const nf = n => n.toLocaleString('en-US');
 const flat = s => s.replace(/[\s\-_.\/]/g, '');        /* 94890191 also finds 9489-0191-T */
 const isStock = l => /^stock$/i.test(l);
+const CHK = new Map();                                  /* lower-case code -> [location shown now, location in the other file] */
+const norm = l => String(l || '').replace(/\s+/g, ' ').trim();
 const DB = new Map();                                   /* lower-case code -> {it, d, u, locs, s, f} */
-const D = {main:false, all:false, errMain:false, errAll:false, at:''};
+const D = {main:false, all:false, extra:false, errMain:false, errAll:false, errExtra:false, at:''};
 
 function add(it, d, u, locs){
   it = String(it || '').trim(); if (!it) return;
   const k = it.toLowerCase(), o = DB.get(k) || {it, d:'', u:'', locs:[]};
   o.d = o.d || String(d || '').trim(); o.u = o.u || String(u || '').trim();
-  for (let l of locs) { l = String(l || '').trim(); if (l && !o.locs.some(x => x.toLowerCase() === l.toLowerCase())) o.locs.push(l); }
+  for (let l of locs) { l = norm(l); if (l && !o.locs.some(x => x.toLowerCase() === l.toLowerCase())) o.locs.push(l); }
   o.s = (o.it + ' ' + o.d).toLowerCase(); o.f = flat(k); DB.set(k, o);
 }
 /* A device that is logged in to the main app keeps the latest Locations tab: use it first when it is there */
@@ -65,9 +68,12 @@ function sheetLocs(){
 }
 async function getJSON(f){ const r = await fetch(f); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }
 async function load(){
-  D.errMain = D.errAll = false; draw();
+  D.errMain = D.errAll = D.errExtra = false; draw();
   const sl = sheetLocs();
   if (!D.main) try { (await getJSON('item-master.json')).forEach(r => add(r[0], r[1], r[2], [sl.get(String(r[0]).trim().toLowerCase()), r[5]])); D.main = true; } catch(e) { D.errMain = true; }
+  /* extra real locations (Part Data LOC) for items that have none in the two files above, and the items where the files disagree */
+  if (!D.extra) try { const x = await getJSON('loc-extra.json'); x.rows.forEach(r => add(r[0], r[1], r[2], String(r[3] || '').split(' / ')));
+    (x.check || []).forEach(c => CHK.set(String(c[0]).trim().toLowerCase(), [c[1], c[2]])); D.extra = true; } catch(e) { D.errExtra = true; }
   draw();
   if (!D.all) try { const j = await getJSON('master-all.json'); j.rows.forEach(r => add(r[0], r[1], r[2], [sl.get(String(r[0]).trim().toLowerCase()), ...String(r[4] || '').split(' / ')])); D.all = true; D.at = j.at || ''; } catch(e) { D.errAll = true; }
   draw();
@@ -82,7 +88,8 @@ function search(q){
 }
 function locBox(o){
   const real = o.locs.filter(l => !isStock(l));
-  if (real.length) return `<div class="loc"><small>ตำแหน่ง</small><b>${esc(real[0])}</b>${real.length > 1 ? `<i>ที่อื่นด้วย: ${esc(real.slice(1).join(' , '))}</i>` : ''}</div>`;
+  const c = CHK.get(o.it.toLowerCase()), chk = c && real.length && c[0].split(' / ').some(l => norm(l).toUpperCase() === real[0].toUpperCase()) ? `<i class="chk">รอตรวจ: อีกไฟล์ระบุ ${esc(c[1])}</i>` : '';
+  if (real.length) return `<div class="loc"><small>ตำแหน่ง</small><b>${esc(real[0])}</b>${real.length > 1 ? `<i>ที่อื่นด้วย: ${esc(real.slice(1).join(' , '))}</i>` : ''}${chk}</div>`;
   return `<div class="loc no"><small>ตำแหน่ง</small><b>${o.locs.length ? 'ยังไม่ระบุชั้นวาง (STOCK)' : 'ยังไม่มีข้อมูลตำแหน่ง'}</b><i>สอบถามที่สโตร์</i></div>`;
 }
 function draw(){
@@ -92,7 +99,7 @@ function draw(){
   if (!DB.size) { out.innerHTML = `<div class="msg">${busy ? 'กำลังโหลดรายการสินค้า...' : 'โหลดข้อมูลไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่' + retry}</div>`; return; }
   if (flat(q).length < 2) { out.innerHTML = `<div class="msg">พิมพ์อย่างน้อย 2 ตัวอักษร ไม่ต้องใส่ขีดก็ได้<br>ค้นจาก ${nf(DB.size)} รายการ${busy ? ' (กำลังโหลดเพิ่ม)' : D.at ? '<br>ข้อมูล Master ณ ' + esc(D.at) : ''}</div>`; return; }
   const L = search(q);
-  const tail = busy ? '<div class="msg">กำลังโหลดรายการเพิ่ม...</div>' : D.errMain || D.errAll ? `<div class="msg">โหลดรายการได้ไม่ครบ ผลค้นหาอาจไม่ครบ${retry}</div>` : '';
+  const tail = busy ? '<div class="msg">กำลังโหลดรายการเพิ่ม...</div>' : D.errMain || D.errAll || D.errExtra ? `<div class="msg">โหลดรายการได้ไม่ครบ ผลค้นหาอาจไม่ครบ${retry}</div>` : '';
   out.innerHTML = (L.length ? `<p class="n">${L.length > 30 ? `แสดง 30 จาก ${nf(L.length)} รายการ พิมพ์เพิ่มเพื่อให้แคบลง` : `พบ ${nf(L.length)} รายการ`}</p>` + L.slice(0, 30).map(o => `<div class="it"><div class="code">${esc(o.it)}</div><div class="name">${esc(o.d || '-')}${o.u ? ` <small>(${esc(o.u)})</small>` : ''}</div>${locBox(o)}</div>`).join('')
     : busy ? '' : `<div class="msg">ไม่พบ "${esc(q)}"<br>ตรวจรหัสอีกครั้ง หรือสอบถามที่สโตร์</div>`) + tail;
 }
