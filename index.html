@@ -499,6 +499,9 @@ body.staff .tlogo{display:block}
   .rqp-qr{display:inline-block;border:1.5mm solid #000;border-radius:4mm;padding:3mm;line-height:0}
   .rqp-steps{text-align:left;font-size:14pt;line-height:1.9;margin:10mm auto 0;max-width:165mm}
   .rqp-note{font-size:10pt;margin-top:8mm;color:#333}
+  .fqs{width:210mm;height:296mm;box-sizing:border-box;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(4,1fr);font-family:"Sarabun","Tahoma","Leelawadee UI",sans-serif;color:#000}
+  .fqs>div{border:.2mm dashed #888;display:flex;align-items:center;gap:4mm;padding:6mm}.fqs>div>span:first-child{flex:none;line-height:0}
+  .fqs b{display:block;font-size:20pt;line-height:1.3}.fqs small{display:block;font-size:12pt;line-height:1.5;margin-top:2mm}
 }
 .fcmon{width:100%;height:auto;display:block}.fcsp{width:120px;height:30px;display:block}
 .fcm{font-size:12px;font-weight:600}.fcup{color:#b3261e;font-weight:800}.fcdn{color:#1f6fd6;font-weight:800}
@@ -2248,6 +2251,7 @@ function staffHome(){
   <button class="stile wide" data-s="cont" style="--c:#1f8a4c"><svg viewBox="0 0 24 24"><path d="M3 8h3l2-3h8l2 3h3v12H3z"/><circle cx="12" cy="13" r="4"/></svg><b>รับของต่อเนื่อง</b><span class="en">กล้องเปิดค้าง เล็ง QR ทีละกล่อง ติ๊ด! บันทึกรับทันที</span></button>
   <button class="stile wide" data-s="go:scan" style="--c:#b4530a"><svg viewBox="0 0 24 24"><path d="M3 7V3h4M17 3h4v4M21 17v4h-4M7 21H3v-4M7 12h10"/></svg><b>สแกนป้าย</b><span class="en">Scan label: ดูตำแหน่ง, On Hand และบันทึกสถานะ</span><span class="ct">สแกนแล้ววันนี้ ${scanToday} ครั้ง</span></button>
   <div class="stiles">${T.map(t=>`<button class="stile" data-s="go:${t[0]}" style="--c:${t[4]}"><svg viewBox="0 0 24 24">${t[5]}</svg><b>${t[1]}</b><span class="en">${t[2]}</span><span class="ct">${t[3]}</span></button>`).join('')}</div>
+  <button class="stile wide" data-s="go:findqr" style="--c:#0f6b6b"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM18 18h3v3h-3z"/></svg><b>QR ค้นหาไอเทม</b><span class="en">พิมพ์ QR ไปแปะตามจุด ใครสแกนก็ค้นหาชื่อและตำแหน่งได้</span></button>
   ${sundry?`<div class="snote">📦 มีของไม่มีรหัสไอเทม ${sundry} รายการ ที่ไม่ต้องจัดเก็บ ให้วางไว้ที่จุดรอรับ (Pickup area)</div>`:''}
   <p class="sfoot">${SY.on ? 'ข้อมูลบันทึกลง Google Sheet จริง · ของจะนับว่ารับแล้วเมื่อสแกนป้ายครั้งแรก' : 'โหมดพนักงาน: ยังไม่ได้เชื่อม Google Sheet ข้อมูลอยู่ในเครื่องนี้เท่านั้น'}</p></div>`;
 }
@@ -2402,6 +2406,27 @@ function stIssue(){
   return `<div class="swrap">${sTop('เสร็จแล้ว','Done')}${sSteps(S3,3)}<div class="sbigok">✓<b>จ่ายของเรียบร้อย</b><span>${esc(pk.mr)} · ${esc(pk.dept)}</span></div>${sBtn('home','กลับหน้าหลัก','Back to home','pri')}</div>`;
 }
 
+/* QR that opens find.html: anyone scans it, types an item code or name, sees name + location. No login, no key, nothing secret in it. */
+const finderUrl = () => APP_URL.replace(/[^/]*$/, '') + 'find.html';
+function stFindQR(){
+  return `<div class="swrap">${sTop('QR ค้นหาไอเทม','QR for finding items')}
+    <div class="scard" style="text-align:center;align-items:center"><div class="rqpubqr">${rqQR(finderUrl(), 55)}</div><b class="big">สแกนแล้วพิมพ์รหัสไอเทม</b><span>เห็นชื่อและตำแหน่งทันที ไม่ต้องล็อกอิน</span></div>
+    ${sBtn('fqprint:small','🖨 พิมพ์ดวงเล็ก (8 ดวงต่อ A4)','Small, 8 per A4: cut and stick','pri')}
+    ${sBtn('fqprint:big','🖨 พิมพ์ดวงใหญ่ (A4 เต็มแผ่น)','One large A4 poster')}
+    <a class="sbtn" href="${esc(finderUrl())}" target="_blank" rel="noopener" style="text-decoration:none"><b>เปิดหน้าค้นหา</b><span>Open the page</span></a>
+    <p class="sfoot">ทุกดวงเป็น QR เดียวกัน แปะกี่จุดก็ได้</p></div>`;
+}
+function findQrPrint(kind){
+  const url = finderUrl();
+  let box = document.getElementById('rqPrint'); if (!box) { box = document.createElement('div'); box.id = 'rqPrint'; document.body.appendChild(box); }
+  box.innerHTML = kind==='small'
+    ? `<section class="fqs">${`<div><span>${rqQR(url, 50)}</span><span><b>ค้นหา<br>ไอเทม</b><small>สแกนแล้วพิมพ์รหัส<br>ดูชื่อและตำแหน่ง</small></span></div>`.repeat(8)}</section>`
+    : `<section class="rqf rqposter"><h1>ค้นหาไอเทม</h1><p class="rqp-sub">ดูชื่อและตำแหน่งสินค้า ไม่ต้องล็อกอิน</p><div class="rqp-qr">${rqQR(url, 115)}</div><ol class="rqp-steps"><li>เปิดกล้องมือถือ สแกน QR</li><li>พิมพ์รหัสไอเทม หรือชื่อสินค้า</li><li>ดูตำแหน่งในกรอบสีเขียว</li></ol></section>`;
+  document.body.classList.add('rqprinting');
+  const done = () => { document.body.classList.remove('rqprinting'); window.removeEventListener('afterprint', done); };
+  window.addEventListener('afterprint', done);
+  try { window.print(); } catch(e) { toast('สั่งพิมพ์ไม่ได้ในหน้านี้'); }
+}
 const IQ = { n:1 };   /* item label: copies per item */
 function stFind(){
   return `<div class="swrap">${sTop('ค้นหาของ','Find item')}
@@ -2432,7 +2457,7 @@ function stFindRes(){
   return `<div class="slist">${out.slice(0,30).map(r=>`<div class="srow"><div><b>${esc(r.d||'-')}</b><span class="mono">${esc(r.it)} · คงเหลือ ${nf(r.oh)} ${esc(r.u)} <small>(${r.ohSrc})</small></span></div><div class="sr"><b class="mono" ${r.loc?'':'style="color:#b3261e"'}>${esc(r.loc||'ไม่มี Location')}</b><span>ตำแหน่ง</span>${master(r.it)?`<button type="button" class="btn sm" style="margin-top:8px" data-s="itemqr:${esc(r.it)}">พิมพ์ QR</button>`:""}</div></div>`).join('')}</div>
     <p class="sfoot">${out.length ? (out.length>30?`แสดง 30 จาก ${nf(out.length)} รายการ พิมพ์เพิ่มเพื่อให้แคบลง`:`พบ ${nf(out.length)} รายการ`) : 'ไม่พบรายการ'}${MA.rows?` · Master ${nf(MA.rows.length)} รายการ (${esc(MA.at)})`:' · กำลังโหลด Master...'}</p>`;
 }
-function staffView(){ return !W.flow ? staffHome() : {receive:stReceive, putaway:stPut, issue:stIssue, find:stFind, scan:stScan, addpo:stAddPO}[W.flow](); }
+function staffView(){ return !W.flow ? staffHome() : {receive:stReceive, putaway:stPut, issue:stIssue, find:stFind, findqr:stFindQR, scan:stScan, addpo:stAddPO}[W.flow](); }
 
 function sAct(cmd){
   const [c, a] = [cmd.split(':')[0], cmd.slice(cmd.indexOf(':')+1)];
@@ -2461,6 +2486,7 @@ function sAct(cmd){
   else if (c==='delyes') { W.delAsk = false; deletePO(W.po); return; }
   else if (c==='tickall') { const pos = sPOs().map(x=>x.po); const all = pos.every(p=>W.pos.has(p)); pos.forEach(p=>all?W.pos.delete(p):W.pos.add(p)); render(); return; }
   else if (c==='printpos') { const rows = M.incomingPlan.filter(r=>W.pos.has(r.po)); printLabels(rows.map(r=>({l:sLbl(r, r.received||r.plan), boxes:1})), 'PO-x'+W.pos.size); markPrinted(rows); rows.forEach(r=>logPrint(r, r.received||r.plan, 1)); render(); return; }
+  else if (c==='fqprint') { findQrPrint(a); return; }
   else if (c==='itemqr') { const r = master(a); if (!r) return toast('ไม่พบรหัสนี้ใน Item Master'); printLabels([{l:{itemOnly:true, item:r[0], desc:r[1], uom:r[2]}, boxes:IQ.n}], 'ITEM-'+r[0].replace(/[^\w.-]+/g,'_')); return; }
   else if (c==='printall') { const ls = sPlanLines(W.po); printLabels(ls.map(r=>({l:sLbl(r, r.received||r.ordered||r.plan), boxes:1})), 'PO-'+W.po); markPrinted(ls); ls.forEach(r=>logPrint(r, r.received||r.ordered||r.plan, 1)); render(); return; }
   else if (c==='item') { W.li = +a; W.qty = sPlanLines(W.po)[W.li].ordered; W.box = 1; W.step = 2; }
