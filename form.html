@@ -126,12 +126,29 @@ function jobNote(i){
 }
 const jobNoteUpd = i => { const el = document.querySelector(`[data-jn="${i}"]`); if (el) el.innerHTML = jobNote(i); };
 
+/* ----- Master all part + Part Data (LOC): items that are not in the store's SL8 list. Loaded after the form is up; only code, name and unit are used ----- */
+const MX = { map: null, p: null };
+function loadMX(){
+  if (MX.map) return Promise.resolve(); if (MX.p) return MX.p;
+  const get = f => fetch(f).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+  return MX.p = Promise.all([get('master-all.json'), get('loc-extra.json').catch(() => ({rows: []}))]).then(([m, x]) => {
+    const M = new Map(); [...m.rows, ...x.rows].forEach(r => { const c = String(r[0] || '').trim(), k = c.toUpperCase(); if (k && !M.has(k)) M.set(k, [c, String(r[1] || '').trim(), String(r[2] || '').trim()]); });
+    MX.map = M;
+    F.lines.forEach((L, i) => { if (!L.item || L.desc) return; const el = document.querySelector(`[data-p="${i}"]`); if (el && el === document.activeElement) { sugShow(el); return; }   /* typed while it was loading */
+      const r = part(L.item); if (r) { Object.assign(L, {item: r[0], desc: r[1], uom: r[2]}); save(); const dd = document.querySelector(`[data-dd="${i}"]`); if (dd) { dd.innerHTML = '<small>ชื่ออุปกรณ์</small>' + esc(r[1]); dd.classList.remove('bad'); } } else partBad(i); });
+  }).catch(() => {}).finally(() => { MX.p = null; if (!MX.map) F.lines.forEach((L, i) => { if (L.item && !part(L.item)) partBad(i); }); });
+}
+const part = code => { const k = String(code || '').trim().toUpperCase(); return (D.imap && D.imap.get(k)) || (MX.map && MX.map.get(k)) || null; };
+function partBad(i){ const dd = document.querySelector(`[data-dd="${i}"]`); if (!dd) return;
+  dd.innerHTML = '<small>ชื่ออุปกรณ์</small>' + (MX.map ? 'ไม่พบรหัสนี้ เลือกจากรายการ' : MX.p ? 'กำลังค้นใน Master รอสักครู่...' : 'โหลด Master ไม่ได้ ตรวจอินเทอร์เน็ตแล้วพิมพ์รหัสใหม่'); dd.classList.toggle('bad', !MX.p); }
 /* ----- suggestions (part: code first, then description · job: open jobs) ----- */
 let SG = {list: [], hi: 0, kind: '', i: -1};
 function partSuggest(q){
   q = q.trim().toLowerCase(); if (!q || !D.items) return []; const a = [], b = [], c = [];
   for (const r of D.items) { const k = String(r[0]).toLowerCase(), d = String(r[1]).toLowerCase();
     if (k.startsWith(q)) a.push(r); else if (k.includes(q)) b.push(r); else if (q.length >= 2 && d.includes(q)) c.push(r); if (a.length >= 8) break; }
+  if (MX.map && a.length + b.length + c.length < 8) for (const [u, r] of MX.map) { if (D.imap.has(u)) continue; const k = u.toLowerCase();   /* then items that are only in Master */
+    if (k.startsWith(q)) a.push(r); else if (k.includes(q)) b.push(r); else if (q.length >= 2 && r[1].toLowerCase().includes(q)) c.push(r); if (a.length + b.length + c.length >= 40) break; }
   return [...a.sort((x, y) => String(x[0]).localeCompare(String(y[0]))), ...b, ...c].slice(0, 8);
 }
 function jobSuggest(q){ q = q.trim().toUpperCase(); if (!q) return []; const a = [], b = [], c = [];
@@ -160,7 +177,7 @@ function check(){
   if (!F.section.trim()) err.push('แผนก');
   if (!F.dept.trim() || (D.deptList.length && !D.deptList.includes(F.dept))) err.push('ฝ่าย (เลือกจากรายการ)');
   if (!lines.length) err.push('รายการอย่างน้อย 1 รายการ');
-  lines.forEach((l, i) => { if (!l.desc || !D.imap.get(String(l.item).toUpperCase())) err.push(`รายการ ${i+1}: รหัสอุปกรณ์`); if (!(+l.qty > 0)) err.push(`รายการ ${i+1}: จำนวน`);
+  lines.forEach((l, i) => { if (!l.desc || !part(l.item)) err.push(`รายการ ${i+1}: รหัสอุปกรณ์`); if (!(+l.qty > 0)) err.push(`รายการ ${i+1}: จำนวน`);
     const j = String(l.job || '').trim(), jc = jobCheck(j);
     if (!/^[A-Z0-9][A-Z0-9\-\/\.]{2,24}$/.test(j)) err.push(`รายการ ${i+1}: Job No.`);
     else if (jc.st === 'unlisted' && !l.jobOk) err.push(`รายการ ${i+1}: Job ${j} ไม่อยู่ในรายการ Job เปิด (ตรวจเลข หรือติ๊กยืนยัน)`); });
@@ -168,6 +185,7 @@ function check(){
   return {err, lines};
 }
 async function submit(){
+  if (!MX.map && F.lines.some(l => l.item && !part(l.item))) { toast('กำลังค้นรหัสใน Master รอสักครู่'); await loadMX(); }
   const {err, lines} = check();
   if (err.length) { D.errs = err; render(); document.querySelector('.err').scrollIntoView({block:'center'}); return; }
   D.errs = null; D.busy = true; render();
@@ -259,8 +277,8 @@ document.addEventListener('focusout', e => {
   if (t.dataset && t.dataset.j !== undefined) { const i = +t.dataset.j; return setTimeout(() => { if (SG.kind === 'job') sugHide(); const L = F.lines[i]; if (!L) return; const c = jobCheck(L.job); if (c.st === 'ok' && c.r[0] !== L.job) { L.job = c.r[0]; save(); t.value = L.job; } jobNoteUpd(i); }, 150); }
   if (!t.dataset || t.dataset.p === undefined) return;
   setTimeout(() => { if (SG.kind === 'part') sugHide(); const L = F.lines[+t.dataset.p]; if (!L || L.desc || !L.item) return;
-    const m = D.imap.get(L.item.toUpperCase()); if (m) { Object.assign(L, {item: m[0], desc: m[1], uom: m[2]}); save(); render(); }
-    else { const dd = document.querySelector(`[data-dd="${t.dataset.p}"]`); if (dd) { dd.innerHTML = '<small>ชื่ออุปกรณ์</small>ไม่พบรหัสนี้ เลือกจากรายการ'; dd.classList.add('bad'); } } }, 150);
+    const m = part(L.item); if (!m && !MX.map) loadMX(); if (m) { Object.assign(L, {item: m[0], desc: m[1], uom: m[2]}); save(); render(); }
+    else partBad(+t.dataset.p); }, 150);
 });
 window.addEventListener('scroll', sugHide, true);
 document.addEventListener('click', e => {
@@ -274,7 +292,7 @@ document.addEventListener('click', e => {
 });
 /* refresh the status of my requests when the page comes back to the front */
 document.addEventListener('visibilitychange', () => { if (!document.hidden && (MINE.length || F.dept) && !D.err) load(); });
-render(); load();
+render(); load().then(() => { if (!D.err) setTimeout(loadMX, 800); });
 </script>
 </body>
 </html>
