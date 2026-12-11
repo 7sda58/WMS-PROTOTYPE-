@@ -331,6 +331,7 @@ div.srow{cursor:default}
 body.staff .tlogo{display:block}
 .brand .blogo{width:96px;height:auto;background:#fff;border-radius:5px;padding:3px 4px;flex:none}
 .stile.wide{min-height:120px}
+.sbtn[data-s="scsave"]{position:sticky;bottom:10px;z-index:5;box-shadow:0 6px 18px rgba(20,40,75,.35)}
 .sgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
 .sgrid div{background:#f4f6f9;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
 .sgrid span{font-size:13px;color:var(--mut)}.sgrid b{font-size:24px}.sgrid b.mono{font-size:26px;color:var(--navy)}.sgrid small{font-size:13px;color:var(--mut);font-weight:500}
@@ -380,6 +381,16 @@ body.staff .tlogo{display:block}
 #camOv[class*="hit-"] .camFrame:after{display:none}
 #camOv.cont .camCont{display:block;position:absolute;inset:0;pointer-events:none}
 .camCont>*>*{pointer-events:auto}
+#camOv.put #camNcBtn{display:none}.camStat.bad{white-space:normal;border-radius:16px}
+#putSh{position:fixed;inset:0;z-index:10010;background:rgba(10,20,40,.55);display:flex;align-items:flex-end;justify-content:center}#putSh[hidden]{display:none}#putSh.edit{align-items:flex-start}
+.psh{background:#fff;width:min(560px,100%);max-height:100%;overflow:auto;box-sizing:border-box;border-radius:20px 20px 0 0;padding:18px 16px max(16px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}#putSh.edit .psh{border-radius:0 0 20px 20px}
+.psh-it{display:flex;flex-direction:column;gap:2px}.psh-it b{font-size:20px;line-height:1.25}.psh-it span{font-size:15px;color:#4b5565}
+.psh-n{background:#fff4dc;color:#7a4300;border-radius:10px;padding:10px 12px;font-size:15px;font-weight:600}.psh-n.bad{background:#fde4e2;color:#8f1c14}
+.psh-loc{background:#eaf6ee;border:2px solid #1f8a4c;border-radius:14px;padding:12px;text-align:center}.psh-loc span{display:block;font-size:14px;color:#3d5a48}.psh-loc b{font-size:38px;line-height:1.15;color:#0f4d28;overflow-wrap:anywhere}
+.psh-op{display:flex;flex-wrap:wrap;gap:8px}.psh-op button{min-height:44px;padding:0 14px;border-radius:10px;border:1.5px solid #b9c4d6;background:#fff;color:inherit;font:600 16px 'IBM Plex Mono',monospace;cursor:pointer}.psh-op button.on{border-color:#1f8a4c;background:#eaf6ee}
+.psh input{width:100%;box-sizing:border-box;min-height:56px;font-size:24px;font-weight:700;border:2px solid #1f56b8;border-radius:12px;padding:0 14px;text-transform:uppercase}
+.psh-lk{border:0;background:none;color:#1f56b8;font:600 16px inherit;font-family:inherit;min-height:44px;cursor:pointer;text-decoration:underline}
+.psh-h{font-size:14px;color:#4b5565;min-height:18px}.psh-h.bad{color:#b3261e;font-weight:600}
 .ctop{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:max(12px,env(safe-area-inset-top)) 14px 12px}
 .ccnt{background:rgba(0,0,0,.55);color:#fff;border-radius:999px;padding:6px 16px;display:flex;align-items:baseline;gap:6px}.ccnt b{font-size:26px;line-height:1}.ccnt span{font-size:14px;opacity:.85}
 #camDoneBtn{border:0;background:#fff;color:#0f1d38;border-radius:999px;height:44px;padding:0 22px;font:700 16px inherit;font-family:inherit;cursor:pointer}
@@ -2193,7 +2204,7 @@ P.kpi = () => {
 
 /* ================= STAFF MODE (simple, step-by-step, Thai first) ================= */
 const W = { pos:new Set(), flow:null, step:0, po:null, li:0, qty:0, done:{}, pk:0, scan:null, ml:0, mq:{}, mscan:{}, q:'' };
-const sReset = () => (DONE.row = null, Object.assign(W, { flow:null, step:0, po:null, li:0, qty:0, pk:0, scan:null, ml:0, mq:{}, mscan:{}, delAsk:false, pkItem:null, ploc:'', pnote:'' }));
+const sReset = () => (DONE.row = null, Q.code = '', putClose(), Object.assign(W, { flow:null, step:0, po:null, li:0, qty:0, pk:0, scan:null, ml:0, mq:{}, mscan:{}, delAsk:false, pkItem:null, ploc:'', pnote:'' }));
 const sBtn = (cmd, th, en, cls='') => `<button class="sbtn ${cls}" data-s="${esc(cmd)}"><b>${th}</b>${en?`<span>${en}</span>`:''}</button>`;
 const sSteps = (labels, cur) => `<div class="ssteps">${labels.map((l,i)=>`<div class="${i<cur?'done':i===cur?'cur':''}"><i>${i<cur?'✓':i+1}</i><span>${l}</span></div>`).join('')}</div>`;
 const sTop = (th, en, back='home') => `<div class="stop"><button class="sback" data-s="${back}">‹ กลับ</button><div><h2>${th}</h2><p>${en}</p></div></div>`;
@@ -2249,13 +2260,13 @@ function staffHome(){
   const scanToday = SL.filter(r=>dKey(parseD(r.time))===tdKey).length;
   const sundry = pl.filter(r=>!r.item).length;
   const nLate = [...new Set(pl.map(r=>r.po))].map(poInfo).filter(x=>x.open && x.late>0).length;
-  const T = [['receive','รับของเข้า','Receive',`${todo} รายการรอรับวันนี้`,'#1f56b8',IC.receiving],['backlog','ค้างรับ','Overdue POs',`${nLate} PO ค้างจากวันก่อน`,'#b3261e','<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'],['putaway','จัดเก็บ','Put away',`${M.waitingPutaway.length} กล่องรอจัดเก็บ`,'#14284b',IC.putaway],
-    /* Issue (เบิกจ่าย) is hidden for staff until it runs on real data */ ['find','ค้นหาของ','Find item','ค้นจาก Data + Master กว่า 73,000 รายการ','#5a6577','<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>']];
+  /* Put away and Find item have no tile: put away has its own link (#store, see stStore), opened from a QR on the wall. The old pages still exist (go:putaway, go:find). Issue stays hidden until it runs on real data. */
+  const T = [['receive','รับของเข้า','Receive',`${todo} รายการรอรับวันนี้`,'#1f56b8',IC.receiving],['backlog','ค้างรับ','Overdue POs',`${nLate} PO ค้างจากวันก่อน`,'#b3261e','<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>']];
   return `<div class="swrap"><div class="shello"><h2>วันนี้ทำอะไร?</h2><p>เลือกงานที่ต้องการ ระบบจะพาทำทีละขั้นตอน</p></div>
   <button class="stile wide" data-s="cont" style="--c:#1f8a4c"><svg viewBox="0 0 24 24"><path d="M3 8h3l2-3h8l2 3h3v12H3z"/><circle cx="12" cy="13" r="4"/></svg><b>รับของต่อเนื่อง</b><span class="en">กล้องเปิดค้าง เล็ง QR ทีละกล่อง ติ๊ด! บันทึกรับทันที</span></button>
-  <button class="stile wide" data-s="go:scan" style="--c:#b4530a"><svg viewBox="0 0 24 24"><path d="M3 7V3h4M17 3h4v4M21 17v4h-4M7 21H3v-4M7 12h10"/></svg><b>สแกนป้าย</b><span class="en">Scan label: ดูตำแหน่ง, On Hand และบันทึกสถานะ</span><span class="ct">สแกนแล้ววันนี้ ${scanToday} ครั้ง</span></button>
+  <button class="stile wide" data-s="go:scan" style="--c:#b4530a"><svg viewBox="0 0 24 24"><path d="M3 7V3h4M17 3h4v4M21 17v4h-4M7 21H3v-4M7 12h10"/></svg><b>สแกนป้าย</b><span class="en">ดูตำแหน่ง On Hand แก้จำนวน หรือแจ้งของผิดปกติ</span><span class="ct">สแกนแล้ววันนี้ ${scanToday} ครั้ง</span></button>
   <div class="stiles">${T.map(t=>`<button class="stile" data-s="go:${t[0]}" style="--c:${t[4]}"><svg viewBox="0 0 24 24">${t[5]}</svg><b>${t[1]}</b><span class="en">${t[2]}</span><span class="ct">${t[3]}</span></button>`).join('')}</div>
-  <button class="stile wide" data-s="go:findqr" style="--c:#0f6b6b"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM18 18h3v3h-3z"/></svg><b>QR ค้นหาไอเทม</b><span class="en">พิมพ์ QR ไปแปะตามจุด ใครสแกนก็ค้นหาชื่อและตำแหน่งได้</span></button>
+  <button class="stile wide" data-s="go:findqr" style="--c:#0f6b6b"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM18 18h3v3h-3z"/></svg><b>QR ค้นหา / เก็บของ</b><span class="en">พิมพ์ QR ไปแปะตามจุด: ค้นหาไอเทม และเปิดหน้าเก็บของ</span></button>
   ${sundry?`<div class="snote">📦 มีของไม่มีรหัสไอเทม ${sundry} รายการ ที่ไม่ต้องจัดเก็บ ให้วางไว้ที่จุดรอรับ (Pickup area)</div>`:''}
   <p class="sfoot">${SY.on ? 'ข้อมูลบันทึกลง Google Sheet จริง · ของจะนับว่ารับแล้วเมื่อสแกนป้ายครั้งแรก' : 'โหมดพนักงาน: ยังไม่ได้เชื่อม Google Sheet ข้อมูลอยู่ในเครื่องนี้เท่านั้น'}</p></div>`;
 }
@@ -2415,29 +2426,30 @@ function stIssue(){
 const finderUrl = () => APP_URL.replace(/[^/]*$/, '') + 'find.html';
 /* Poster drawn as one SVG (1000 x 1414, A-series ratio) so every print size is the same picture */
 let FPN = 0;
-function findPoster(){
-  const m = qrMatrix(finderUrl()); if (!m) return `<p>${esc(finderUrl())}</p>`;
-  const id = 'fp' + (++FPN), B = '#0b48ad', R = '#e2142d', q = 520, u = q / m.n, qx = (1000 - q) / 2, qy = 286;
+const storeUrl = () => APP_URL.replace(/#.*$/, '') + '#store';
+function findPoster(store){
+  const url = store ? storeUrl() : finderUrl(), m = qrMatrix(url); if (!m) return `<p>${esc(url)}</p>`;
+  const id = 'fp' + (++FPN), B = store ? '#14703d' : '#0b48ad', R = '#e2142d', q = 520, u = q / m.n, qx = (1000 - q) / 2, qy = 286;
   let d = ''; for (let r=0;r<m.n;r++) for (let c=0;c<m.n;c++) if (m.dark(r,c)) d += `M${c} ${r}h1v1h-1z`;
   const ray = (x1,y1,x2,y2) => `<path d="M${x1} ${y1}L${x2} ${y2}" stroke="${R}" stroke-width="15" stroke-linecap="round"/>`;
   const step = (x,n,a,b) => `<circle cx="${x}" cy="1212" r="38" fill="${R}"/><text x="${x}" y="1228" text-anchor="middle" font-size="44" font-weight="700" fill="#fff">${n}</text><text x="${x+52}" y="1205" font-size="32" font-weight="700">${a}</text><text x="${x+52}" y="1245" font-size="32">${b}</text>`;
-  return `<svg class="fposter" viewBox="0 0 1000 1414" role="img" aria-label="ป้าย QR ค้นหาไอเทมในคลัง" font-family="'Noto Sans Thai','IBM Plex Sans','Leelawadee UI',Tahoma,sans-serif" fill="#14202f">
+  return `<svg class="fposter" viewBox="0 0 1000 1414" role="img" aria-label="${store?'ป้าย QR เปิดหน้าเก็บของ':'ป้าย QR ค้นหาไอเทมในคลัง'}" font-family="'Noto Sans Thai','IBM Plex Sans','Leelawadee UI',Tahoma,sans-serif" fill="#14202f">
     <defs><clipPath id="${id}"><rect width="1000" height="1414" rx="38"/></clipPath></defs>
     <g clip-path="url(#${id})"><rect width="1000" height="1414" fill="#fff"/>
       <path d="M0 150V272C150 196 350 164 680 146Z" fill="${R}"/><path d="M0 0H1000V128C800 176 560 134 340 160C200 176 90 196 0 222Z" fill="${B}"/>
       <path d="M0 1350C260 1318 620 1376 1000 1326V1414H0Z" fill="${R}"/><path d="M0 1364C280 1334 640 1388 1000 1342V1414H0Z" fill="${B}"/></g>
     <g fill="none" stroke="#fff" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"><path d="M92 134V66L156 28L220 66V134"/></g>
     <g fill="#fff"><path d="M138 70h14v9h8v-9h14v28h-36z"/><path d="M116 104h14v9h8v-9h14v28h-36zM160 104h14v9h8v-9h14v28h-36z"/><rect x="250" y="28" width="4" height="106"/></g>
-    <text x="284" y="106" font-size="66" font-weight="700" fill="#fff" textLength="560" lengthAdjust="spacingAndGlyphs">ค้นหาไอเทมในคลัง</text>
+    <text x="284" y="106" font-size="66" font-weight="700" fill="#fff" textLength="${store?440:560}" lengthAdjust="spacingAndGlyphs">${store?'เก็บของขึ้นชั้น':'ค้นหาไอเทมในคลัง'}</text>
     <path d="M878 108L898 56H918L898 108ZM914 108L934 56H954L934 108Z" fill="${R}"/>
     <rect x="186" y="242" width="628" height="628" rx="46" fill="#dbe3f0"/><rect x="190" y="236" width="620" height="620" rx="44" fill="#fff" stroke="#c9d5e8" stroke-width="3"/>
     <path transform="translate(${qx} ${qy}) scale(${u})" d="${d}" fill="#000" shape-rendering="crispEdges"/>
     ${ray(836,262,858,222)}${ray(858,292,900,262)}${ray(866,328,912,330)}${ray(164,800,118,792)}${ray(160,832,116,856)}${ray(176,860,152,900)}
     <path d="M150 920H884Q912 920 904 946L884 1014Q876 1040 850 1040H116Q88 1040 96 1014L116 946Q124 920 150 920Z" fill="${B}"/>
     <path d="M62 932H88L58 1028H32ZM942 932H968L938 1028H912Z" fill="${R}"/>
-    <text x="500" y="1000" font-size="58" font-weight="700" fill="#fff" text-anchor="middle" textLength="690" lengthAdjust="spacingAndGlyphs">สแกน QR เพื่อค้นหารหัสไอเทม</text>
-    <text x="500" y="1112" font-size="38" text-anchor="middle">เห็นชื่อและตำแหน่งจัดเก็บได้ทันที <tspan fill="${R}" font-weight="700">•</tspan> ไม่ต้องล็อกอิน</text>
-    ${step(66,1,'เปิดกล้องมือถือ','สแกน QR')}${step(392,2,'พิมพ์รหัสไอเทม','หรือชื่อสินค้า')}${step(722,3,'ดูชื่อและ','ตำแหน่งจัดเก็บ')}
+    <text x="500" y="1000" font-size="58" font-weight="700" fill="#fff" text-anchor="middle" textLength="690" lengthAdjust="spacingAndGlyphs">${store?'สแกน QR เพื่อเปิดหน้าเก็บของ':'สแกน QR เพื่อค้นหารหัสไอเทม'}</text>
+    <text x="500" y="1112" font-size="38" text-anchor="middle">${store?'เปิดครั้งเดียว สแกนได้ทุกกล่อง':'เห็นชื่อและตำแหน่งจัดเก็บได้ทันที'} <tspan fill="${R}" font-weight="700">•</tspan> ${store?'สำหรับพนักงานสโตร์':'ไม่ต้องล็อกอิน'}</text>
+    ${store ? step(66,1,'เปิดกล้องมือถือ','สแกน QR นี้')+step(392,2,'กดเปิดกล้อง','สแกนป้ายกล่อง')+step(722,3,'ดูตำแหน่ง','กดยืนยัน') : step(66,1,'เปิดกล้องมือถือ','สแกน QR')+step(392,2,'พิมพ์รหัสไอเทม','หรือชื่อสินค้า')+step(722,3,'ดูชื่อและ','ตำแหน่งจัดเก็บ')}
   </svg>`;
 }
 function stFindQR(){
@@ -2446,13 +2458,19 @@ function stFindQR(){
     ${sBtn('fqprint:3','🖨 พิมพ์ดวงเล็ก (9 ดวงต่อ A4)','About 7 x 10 cm each','pri')}
     ${sBtn('fqprint:2','🖨 พิมพ์ดวงกลาง (4 ดวงต่อ A4)','About 10 x 15 cm each')}
     ${sBtn('fqprint:1','🖨 พิมพ์ดวงใหญ่ (A4 เต็มแผ่น)','One per A4')}
-    <a class="sbtn" href="${esc(finderUrl())}" target="_blank" rel="noopener" style="text-decoration:none"><b>เปิดหน้าค้นหา</b><span>Open the page</span></a>
-    <p class="sfoot">ทุกดวงเป็น QR เดียวกัน แปะกี่จุดก็ได้</p></div>`;
+    <a class="sbtn" href="${esc(finderUrl())}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><b>เปิดหน้าค้นหา</b><span>Open the page</span></a>
+    ${sBtn('go:find','พิมพ์ QR ของไอเทม (ไม่มี PO)','Find an item and print its own QR')}
+    <p class="sfoot">ทุกดวงเป็น QR เดียวกัน แปะกี่จุดก็ได้</p>
+    <h3 class="sh3">QR หน้าเก็บของ (สำหรับพนักงานสโตร์)</h3>
+    <div style="width:min(360px,100%);margin:0 auto;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff;line-height:0">${findPoster(true)}</div>
+    ${sBtn('sqprint:3','🖨 พิมพ์ดวงเล็ก (9 ดวงต่อ A4)','About 7 x 10 cm each','pri')}
+    ${sBtn('sqprint:1','🖨 พิมพ์ดวงใหญ่ (A4 เต็มแผ่น)','One per A4')}
+    ${sBtn('go:store','เปิดหน้าเก็บของ','Open the put-away page')}</div>`;
 }
-function findQrPrint(k){
+function findQrPrint(k, store){
   const n = Math.min(3, Math.max(1, +k||1));
   let box = document.getElementById('rqPrint'); if (!box) { box = document.createElement('div'); box.id = 'rqPrint'; document.body.appendChild(box); }
-  box.innerHTML = `<section class="fqs" style="grid-template-columns:repeat(${n},1fr);grid-template-rows:repeat(${n},1fr)">${Array.from({length:n*n}, ()=>`<div ${n===1?'style="border:0;padding:8mm"':''}>${findPoster()}</div>`).join('')}</section>`;
+  box.innerHTML = `<section class="fqs" style="grid-template-columns:repeat(${n},1fr);grid-template-rows:repeat(${n},1fr)">${Array.from({length:n*n}, ()=>`<div ${n===1?'style="border:0;padding:8mm"':''}>${findPoster(store)}</div>`).join('')}</section>`;
   document.body.classList.add('rqprinting');
   const done = () => { document.body.classList.remove('rqprinting'); window.removeEventListener('afterprint', done); };
   window.addEventListener('afterprint', done);
@@ -2495,7 +2513,8 @@ function loadMA(){
     if (W.flow==='scan' && SC.res && SC.res.wait) scanDo(SC.res.raw);   /* a code scanned while Master was still loading */
     else { const a = document.activeElement; if (W.flow!=='find' && !(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.id!=='wsc') && !document.querySelector('.modal:not([hidden])')) render(); }
     if (W.flow==='find') { const b = document.getElementById('wfres'); if (b) b.innerHTML = stFindRes(); }
-  }).catch(e=>{ MA.err = e.message||String(e); MA.p = null; if (W.flow==='scan' && SC.res && SC.res.wait) { SC.res = {err:'โหลดรายการ Master ไม่ได้ ตรวจอินเทอร์เน็ตแล้วสแกนใหม่'}; render(); } });
+    qStep();
+  }).catch(e=>{ MA.err = e.message||String(e); MA.p = null; qStep(); if (W.flow==='scan' && SC.res && SC.res.wait) { SC.res = {err:'โหลดรายการ Master ไม่ได้ ตรวจอินเทอร์เน็ตแล้วสแกนใหม่'}; render(); } });
   return MA.p;
 }
 function stFindRes(){
@@ -2511,12 +2530,12 @@ function stFindRes(){
   return `<div class="slist">${out.slice(0,30).map(r=>`<div class="srow"><div><b>${esc(r.d||'-')}</b><span class="mono">${esc(r.it)} · คงเหลือ ${r.oh==null?'-':nf(r.oh)} ${esc(r.u)} <small>(${r.ohSrc})</small></span></div><div class="sr"><b class="mono" ${r.loc?'':'style="color:#b3261e"'}>${esc(r.loc||'ไม่มี Location')}</b><span>ตำแหน่ง</span>${chkTag(r.it, r.cur)}${master(r.it)?`<button type="button" class="btn sm" style="margin-top:8px" data-s="itemqr:${esc(r.it)}">พิมพ์ QR</button>`:""}</div></div>`).join('')}</div>
     <p class="sfoot">${out.length ? (out.length>30?`แสดง 30 จาก ${nf(out.length)} รายการ พิมพ์เพิ่มเพื่อให้แคบลง`:`พบ ${nf(out.length)} รายการ`) : 'ไม่พบรายการ'}${MA.rows?` · Master ${nf(MA.rows.length)} รายการ (${esc(MA.at)})`:' · กำลังโหลด Master...'}</p>`;
 }
-function staffView(){ return !W.flow ? staffHome() : {receive:stReceive, putaway:stPut, issue:stIssue, find:stFind, findqr:stFindQR, scan:stScan, addpo:stAddPO}[W.flow](); }
+function staffView(){ return !W.flow ? staffHome() : {receive:stReceive, putaway:stPut, issue:stIssue, find:stFind, findqr:stFindQR, scan:stScan, store:stStore, addpo:stAddPO}[W.flow](); }
 
 function sAct(cmd){
   const [c, a] = [cmd.split(':')[0], cmd.slice(cmd.indexOf(':')+1)];
-  if (c==='home') { sReset(); }
-  else if (c==='go') { sReset(); W.flow = a==='backlog' ? 'receive' : a; if (a==='backlog') W.rf = 'late'; else if (a==='receive') W.rf = 'open'; SC.res = null; if (a==='scan') setTimeout(()=>{ if (document.getElementById('wsc')) camOpen('wsc'); }, 60); }
+  if (c==='home') { sReset(); if (location.hash==='#store') history.replaceState(null, '', '#staff'); }
+  else if (c==='go') { sReset(); W.flow = a==='backlog' ? 'receive' : a; if (a==='store') history.replaceState(null, '', '#store'); if (a==='backlog') W.rf = 'late'; else if (a==='receive') W.rf = 'open'; SC.res = null; if (a==='scan') setTimeout(()=>{ if (document.getElementById('wsc')) camOpen('wsc'); }, 60); }
   else if (c==='apadd') { AP.lines.push({item:'',desc:'',qty:1,uom:'EA'}); }
   else if (c==='apdel') { AP.lines.splice(+a,1); }
   else if (c==='apq') { const [i,dd] = a.split(':'); AP.lines[+i].qty = Math.max(1,(+AP.lines[+i].qty||1)+(+dd)); }
@@ -2541,6 +2560,19 @@ function sAct(cmd){
   else if (c==='tickall') { const pos = sPOs().map(x=>x.po); const all = pos.every(p=>W.pos.has(p)); pos.forEach(p=>all?W.pos.delete(p):W.pos.add(p)); render(); return; }
   else if (c==='printpos') { const rows = M.incomingPlan.filter(r=>W.pos.has(r.po)); printLabels(rows.map(r=>({l:sLbl(r, r.received||r.plan), boxes:1})), 'PO-x'+W.pos.size); markPrinted(rows); rows.forEach(r=>logPrint(r, r.received||r.plan, 1)); render(); return; }
   else if (c==='fqprint') { findQrPrint(a); return; }
+  else if (c==='sqprint') { findQrPrint(a, true); return; }
+  else if (c==='putcam') { contOpen('put'); return; }
+  else if (c==='putok') { return putSave(); }
+  else if (c==='putedit') { PUT.edit = true; PUT.msg = ''; putDraw(); return; }
+  else if (c==='putopt') { PUT.loc = PUT.opts[+a]; PUT.edit = false; PUT.msg = ''; putDraw(); return; }
+  else if (c==='putsug') { const i = document.getElementById('putLoc'); if (i) i.value = a; PUT.loc = a; putHint(); return; }
+  else if (c==='putnext') { return putNext(); }
+  else if (c==='qnext') { putNext(); if (document.getElementById('wsc')) camOpen('wsc'); return; }
+  else if (c==='qrecv') { return qRecv(); }
+  else if (c==='qstore') { putTake(Q.code, true); PUT.ask = PUT.recv = false; PUT.note = ''; PUT.edit = !PUT.opts.length; putDraw(); return; }
+  else if (c==='qpick') { return qPick(); }
+  else if (c==='qshelf') { PUT.pick = false; putDraw(); return; }
+  else if (c==='qfull') { const v = Q.code; Q.code = ''; putClose(); return scanDo(v, true); }
   else if (c==='itemqr') { const r = master(a); if (!r) return toast('ไม่พบรหัสนี้ใน Item Master'); printLabels([{l:{itemOnly:true, item:r[0], desc:r[1], uom:r[2]}, boxes:IQ.n}], 'ITEM-'+r[0].replace(/[^\w.-]+/g,'_')); return; }
   else if (c==='printall') { const ls = sPlanLines(W.po); printLabels(ls.map(r=>({l:sLbl(r, r.received||r.ordered||r.plan), boxes:1})), 'PO-'+W.po); markPrinted(ls); ls.forEach(r=>logPrint(r, r.received||r.ordered||r.plan, 1)); render(); return; }
   else if (c==='item') { W.li = +a; W.qty = sPlanLines(W.po)[W.li].ordered; W.box = 1; W.step = 2; }
@@ -2583,7 +2615,7 @@ function waitList(){
 Object.defineProperty(M, 'waitingPutaway', {get: waitList, configurable: true});
 /* ---------- Google Sheet sync (shared data for all devices) ---------- */
 const SHEET_URL = window.DSS_SHEET || (()=>{ try { return localStorage.getItem('dss-sheet') || ''; } catch(e) { return ''; } })() || '';
-const SY = { on: !!SHEET_URL, ok: false, busy: false, last: '', err: '', locs: null, scanIds: new Set() };
+const SY = { on: !!SHEET_URL, ok: false, busy: false, last: '', at: 0, err: '', locs: null, scanIds: new Set() };
 let PEND = []; try { PEND = JSON.parse(localStorage.getItem('dss-pending')||'[]'); if (!Array.isArray(PEND)) PEND = []; } catch(e) {}
 const pendSave = () => { try { localStorage.setItem('dss-pending', JSON.stringify(PEND)); } catch(e) {} };
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -2641,7 +2673,7 @@ function gateShow(msg){
       } finally { b.disabled = false; }
     });
   }
-  g.hidden = false; document.body.classList.add('locked'); camClose();
+  g.hidden = false; document.body.classList.add('locked'); putClose(); camClose();
   g.querySelector('#gmsg').textContent = msg || ''; setTimeout(()=>g.querySelector(g.querySelector('#gus').value ? '#gpw' : '#gus').focus(), 50);
 }
 async function logout(){
@@ -2701,7 +2733,7 @@ function camUI(){
 }
 /* ---------- Continuous receiving: camera stays open, every new box label is saved at once with a beep ----------
    Item -> รอจัดเก็บ. No item code -> รอผู้ใช้มารับ or รอจัดเก็บ (staff picks). The last save can be undone for 5 s before it is sent. */
-const CONT = { on:false, n:0, list:[], hold:null, seen:new Map(), nc: (()=>{ try { return localStorage.getItem('dss-contnc') || 'waitpick'; } catch(e) { return 'waitpick'; } })() };
+const CONT = { on:false, mode:'recv', n:0, list:[], hold:null, seen:new Map(), nc: (()=>{ try { return localStorage.getItem('dss-contnc') || 'waitpick'; } catch(e) { return 'waitpick'; } })() };
 function beep(kind){
   try {
     const A = window.AudioContext || window.webkitAudioContext; if (!A) return; const a = beep.ac || (beep.ac = new A()); if (a.state==='suspended') a.resume();
@@ -2732,10 +2764,12 @@ function contCommit(){ const h = CONT.hold; if (!h) return; clearTimeout(h.t); C
 function contUndo(){
   const h = CONT.hold; if (!h) return; clearTimeout(h.t); CONT.hold = null;
   const i = SL.findIndex(x=>x.id===h.row.id); if (i>=0) SL.splice(i,1); slSave();
+  PUT.list = PUT.list.filter(x=>x.id!==h.row.id); PUT.key = '';
   CONT.list = CONT.list.filter(x=>x.id!==h.row.id); CONT.n = Math.max(0, CONT.n-1); CONT.seen.delete(String(h.row.code).toUpperCase());
   contUI(`↶ ยกเลิกแล้ว · ${esc(h.row.item||'ไม่มีรหัสไอเทม')} กล่อง ${esc(h.row.box||'-')}`, 'warn');
 }
 function contHit(text){
+  if (CONT.mode==='put') return putHit(text);
   const raw = String(text).trim(), now = Date.now(), r = decode(raw), key = (r && r.code ? r.code : raw).toUpperCase();
   const last = CONT.seen.get(key); if (last && now - last < 4000) return; /* same label still in front of the camera */
   CONT.seen.set(key, now);
@@ -2750,10 +2784,121 @@ function contHit(text){
   beep('ok'); contFlash('ok', stTh(status));
   contUI(`✓ ${esc(r.item||'ไม่มีรหัสไอเทม')} · กล่อง ${esc(r.box||'-')} · ${esc(stTh(status))}`, 'ok');
 }
-function contOpen(){
-  Object.assign(CONT, {on:true, n:0, list:[], hold:null, seen:new Map()});
+function contOpen(mode='recv'){
+  contCommit(); PUT.key = '';
+  Object.assign(CONT, {on:true, mode, n:0, list:[], hold:null, seen:new Map()});
   beep.ac && beep.ac.state==='suspended' && beep.ac.resume();
   camOpen('__cont'); contUI('เล็ง QR ให้อยู่ในกรอบ', '');
+}
+document.addEventListener('visibilitychange', ()=>{ if (document.hidden) contCommit(); }); window.addEventListener('pagehide', contCommit);   /* leaving within the 5 s undo time must not lose the last box */
+/* ---------- Put away on its own link (#store): camera stays open, scan -> beep -> confirm or correct the location -> next box. No status to choose ----------
+   The location typed here goes to the scan log only; the main Locations list is not changed. */
+const PUT = { r:null, prev:null, opts:[], loc:'', edit:false, stop:false, note:'', msg:'', key:'', at:0, list:[], recv:false, ask:false, pick:false, wait:false, by:'' };
+/* One box label scanned with the phone's own camera (or on the scan page): no status to choose. The shared log decides the step:
+   never scanned -> confirm receipt, รอจัดเก็บ -> confirm location, รอผู้ใช้มารับ -> who collects it. The Sheet must be read first (at most 60 s old), otherwise a received box could look new. */
+const Q = { code:'', off:false, t:0 };
+const qFresh = () => !SY.on || Date.now() - SY.at < 60000;
+function quick(code){ SC.pend = ''; putClose(); Object.assign(Q, {code, off:false}); clearTimeout(Q.t); Q.t = setTimeout(()=>{ if (Q.code===code) { Q.off = true; qStep(); } }, 12000); qStep(); }
+function qStep(){
+  if (!Q.code || W.flow!=='scan' || document.body.classList.contains('locked') || (PUT.r && !PUT.wait && !PUT.recv && !PUT.ask) || (PUT.recv && lastOfCode(Q.code))) return;   /* never swap the button under the finger */
+  const r = decode(Q.code); if (!r || r.err) { Q.code = ''; putClose(); SC.res = r; return render(); }
+  const ok = qFresh(); let wait = !ok && !Q.off ? 'กำลังเช็กกับชีต รอสักครู่...' : '';
+  if (wait && !SY.busy) syncNow();
+  if (!wait) { const x = putTake(Q.code, true); if (x && x.wait) wait = 'กำลังหาตำแหน่ง รอสักครู่...'; }
+  if (wait) { Object.assign(PUT, {r, prev:null, opts:[], loc:'', edit:false, stop:false, note:'', msg:'', recv:false, ask:false, pick:false, wait:true}); putDraw(wait); }
+}
+function qRecv(){
+  const r = PUT.r; if (!r) return;
+  if (lastOfCode(r.code)) { toast('กล่องนี้รับไปแล้ว'); PUT.r = null; return qStep(); }   /* someone else saved it while this screen was open */
+  Q.code = ''; putClose(); Object.assign(SC, {res:r, status:r.sundry?'waitpick':'waiting', note:'', loc:r.loc||'', qty:r.qty!=null?String(r.qty):''}); scanSave();
+}
+function qPick(){
+  const r = PUT.r, by = String(PUT.by||'').trim(); if (!r) return;
+  if (!by) { const h = document.getElementById('putHt'), i = document.getElementById('putBy'); if (h) { h.className = 'psh-h bad'; h.textContent = 'ใส่ชื่อหรือแผนกของผู้มารับ'; } if (i) i.focus(); return; }
+  Q.code = ''; putClose(); Object.assign(SC, {res:r, status:'picked', note:'', loc:r.loc||'', by, qty:r.qty!=null?String(r.qty):''}); scanSave();
+}
+const putLocs = l => [...new Set(splitLoc(l))].filter(x=>isReal(x) && x!=='PICKUP AREA');
+function stStore(){
+  const n = M.waitingPutaway.length;
+  return `<div class="swrap">${sTop('เก็บของ','Put away')}
+    <button class="stile wide" data-s="putcam" style="--c:#1f8a4c;min-height:190px"><svg viewBox="0 0 24 24"><path d="M3 8h3l2-3h8l2 3h3v12H3z"/><circle cx="12" cy="13" r="4"/></svg><b>เปิดกล้องสแกน</b><span class="ct">${n} กล่องรอจัดเก็บ</span></button>
+    <label class="sscan"><span>กล้องใช้ไม่ได้ พิมพ์เลขบนป้าย แล้วกด Enter</span><input id="wput" class="mono" placeholder="PKG-..." autocomplete="off" autocapitalize="characters" enterkeyhint="go"></label>
+    ${PUT.list.length?`<h3 class="sh3">เก็บแล้วรอบนี้ ${PUT.list.length} กล่อง</h3><div class="slist">${PUT.list.slice(-20).reverse().map(x=>`<div class="srow"><div><b>${esc(x.desc||'')}</b><span class="mono">${esc(x.item||'ไม่มีรหัสไอเทม')}${x.box?` · กล่อง ${esc(x.box)}`:''}</span></div><div class="sr"><b class="mono">${esc(x.loc)}</b></div></div>`).join('')}</div>`:''}</div>`;
+}
+/* Returns a message when the label cannot be put away now ({wait:true} = data still loading, scan again in a moment) */
+function putTake(raw, quick){
+  const r = decode(raw);
+  if (!IM.rows) return {wait:true};
+  if (!r) return {bad:'อ่านป้ายไม่ได้'};
+  if (r.err) return /^กำลัง/.test(r.err) ? (r.wait && MA.err ? {bad:'ไม่พบในระบบ'} : {wait:true}) : {bad:'ไม่พบในระบบ'};
+  if (r.type==='PO') return {bad:'นี่คือเลข PO ให้สแกนป้ายกล่อง'};
+  const prev = r.type==='Package' ? lastOfCode(r.code) : null, st = prev ? prev.status : '', opts = putLocs(r.loc);
+  if (r.item && !isReal(r.loc) && !MA.rows && !MA.err && !(quick && (Q.off || !prev))) { loadMA(); return {wait:true}; }
+  if (opts.length) putLocs(chkLoc(r.item, opts[0])).forEach(x=>{ if (!opts.includes(x)) opts.push(x); });
+  Object.assign(PUT, {r, prev, opts, loc:opts[0]||'', edit:!opts.length, stop:false, note:'', msg:'', recv:false, ask:false, pick:false, wait:false, by:''});
+  if (quick && !prev) { if (qFresh()) { PUT.recv = true; PUT.edit = false; if (!opts.length && r.item && !MA.rows && !MA.err) loadMA(); } else { PUT.ask = true; PUT.note = 'เชื่อมชีตไม่ได้ จึงเช็กไม่ได้ว่ากล่องนี้รับแล้วหรือยัง เลือกงานที่กำลังทำ'; } }
+  else if (quick && st==='waitpick') PUT.pick = true;
+  else if (st==='stored') { PUT.loc = normLoc(prev.loc); PUT.edit = false; PUT.stop = true; PUT.note = `กล่องนี้เก็บแล้ว (${prev.time||''}) ถ้าย้ายที่ให้กด "ย้ายที่"`; }
+  else if (st==='picked') { PUT.edit = false; PUT.stop = true; PUT.note = 'ผู้ใช้รับของกล่องนี้ไปแล้ว ไม่ต้องเก็บ'; }
+  else if (st==='other') { PUT.edit = false; PUT.stop = true; PUT.note = `กล่องนี้แจ้งผิดปกติไว้${prev.note?': '+prev.note:''} ให้หัวหน้าตรวจก่อน`; }
+  else if (st==='waitpick') PUT.note = 'กล่องนี้รอผู้ใช้มารับ ถ้าจะเก็บขึ้นชั้นแทน ให้ใส่ตำแหน่งแล้วยืนยัน';
+  else if (r.type==='Package' && !prev) PUT.note = 'ยังไม่ได้สแกนรับ ถ้ายืนยันจะนับว่ารับและเก็บพร้อมกัน';
+  else if (opts.length>1 && chkLoc(r.item, opts[0])) PUT.note = 'สองไฟล์ระบุตำแหน่งไม่ตรงกัน เลือกที่วางจริง';
+  putDraw(); return null;
+}
+function putHit(text){
+  const key = String(text).trim().toUpperCase(), now = Date.now();
+  if (PUT.r) { if (key===PUT.key) PUT.at = now; return; }
+  if (key===PUT.key && now - PUT.at < 3000) { PUT.at = now; return; }   /* the label just handled is still in front of the camera */
+  PUT.key = key; PUT.at = now;
+  const x = putTake(text);
+  if (!x) { beep(PUT.stop ? 'dup' : 'ok'); return; }
+  if (x.wait) { PUT.key = ''; return contUI('กำลังโหลดข้อมูล รอสักครู่...', 'warn'); }
+  beep('bad'); contFlash('bad', 'สแกนไม่ได้'); contUI('✕ ' + esc(x.bad), 'bad');
+}
+function putType(v){ const x = putTake(v); if (x) toast(x.wait ? 'กำลังโหลดข้อมูล รอสักครู่แล้วลองใหม่' : x.bad); }
+function putDraw(wait){
+  let o = document.getElementById('putSh'); if (!o) { o = document.createElement('div'); o.id = 'putSh'; o.setAttribute('role','dialog'); o.setAttribute('aria-label','ยืนยันตำแหน่งจัดเก็บ'); document.body.appendChild(o); }
+  const {r, prev} = PUT, st = prev ? prev.status : '', q = prev && prev.qty!=='' && prev.qty!=null ? prev.qty : r.qty;
+  o.className = (PUT.edit && !PUT.ask) || PUT.pick ? 'edit' : ''; o.hidden = false;
+  const head = `${PUT.note?`<div class="psh-n ${PUT.stop&&st!=='stored'?'bad':''}">${esc(PUT.note)}</div>`:''}
+    <div class="psh-it"><b>${esc(r.desc||'')}</b><span class="mono">${esc(r.item||'ไม่มีรหัสไอเทม')}${r.box?` · กล่อง ${esc(r.box)}`:''}${q!==''&&q!=null?` · ${esc(q)} ${esc(r.uom||'')}`:''}</span></div>`;
+  const foot = sBtn('putnext','ปิด ไม่บันทึก','') + '<button type="button" class="psh-lk" data-s="qfull">ของไม่ครบ / มีปัญหา</button>';
+  if (Q.code && (PUT.wait || PUT.recv || PUT.ask || PUT.pick)) {
+    const locBox = r.sundry ? '<div class="psh-loc"><span>วางที่</span><b style="font-size:26px">จุดรอรับ (Pickup area)</b></div>' : PUT.loc ? `<div class="psh-loc"><span>ตำแหน่งเก็บ</span><b class="mono">${esc(PUT.loc)}</b></div>` : `<div class="psh-n">${MA.rows||MA.err?'ยังไม่มีตำแหน่งในระบบ ใส่ได้ตอนเก็บ':'กำลังหาตำแหน่ง ยืนยันรับได้เลย'}</div>`;
+    o.innerHTML = `<div class="psh">${head}${PUT.wait ? `<div class="psh-n">${esc(wait||'')}</div>${sBtn('putnext','ปิด ไม่บันทึก','')}`
+      : PUT.recv ? locBox + sBtn('qrecv','✓ ยืนยันรับของ','','ok') + foot
+      : PUT.ask ? sBtn('qrecv','รับของเข้า','','ok') + sBtn('qstore','เก็บขึ้นชั้น','') + foot
+      : `<label style="font-size:15px;font-weight:600">ชื่อ / แผนก ผู้มารับ<input id="putBy" value="${esc(PUT.by)}" style="text-transform:none" maxlength="60" placeholder="เช่น สมชาย ซ่อมบำรุง" autocomplete="off" enterkeyhint="done"></label><div id="putHt" class="psh-h"></div>` + sBtn('qpick','✓ ยืนยันส่งมอบ','','ok') + sBtn('qshelf','เก็บขึ้นชั้นแทน','') + foot}</div>`;
+    return;
+  }
+  o.innerHTML = `<div class="psh">${head}
+    ${PUT.edit ? `<label style="font-size:15px;font-weight:600">${PUT.opts.length||st==='stored'?'ตำแหน่งที่วางจริง':'ยังไม่มีตำแหน่ง ใส่ตำแหน่งที่วางจริง'}<input id="putLoc" class="mono" maxlength="40" value="${esc(PUT.loc)}" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done"></label><div id="putSug" class="psh-op"></div><div id="putHt" class="psh-h"></div>`
+      : PUT.loc && (!PUT.stop || st==='stored') ? `<div class="psh-loc"><span>${st==='stored'?'เก็บอยู่ที่':'เก็บที่'}</span><b class="mono">${esc(PUT.loc)}</b></div>${!PUT.stop&&PUT.opts.length>1?`<div class="psh-op">${PUT.opts.map((l,i)=>`<button type="button" class="${l===PUT.loc?'on':''}" data-s="putopt:${i}">${esc(l)}</button>`).join('')}</div>`:''}` : ''}
+    ${PUT.stop && !PUT.edit ? sBtn(Q.code?'qnext':'putnext','📷 สแกนกล่องต่อไป','','pri') + (st==='stored'?sBtn('putedit','✏️ ย้ายที่',''):'') + (Q.code?foot:'')
+      : sBtn('putok','✓ ยืนยัน เก็บแล้ว','','ok') + (PUT.edit?'':sBtn('putedit','✏️ แก้ตำแหน่ง','')) + (Q.code ? foot : sBtn('putnext','ข้ามกล่องนี้ ไม่บันทึก',''))}</div>`;
+  if (PUT.edit) { const i = document.getElementById('putLoc'); putHint(); i.focus(); i.select(); }
+}
+function putHint(){
+  const v = normLoc(PUT.loc), s = document.getElementById('putSug'), h = document.getElementById('putHt'); if (!s || !h) return;
+  const L = IM.locs || [], known = L.some(l=>normLoc(l.loc)===v);
+  s.innerHTML = v && !known ? L.filter(l=>isReal(l.loc) && normLoc(l.loc).startsWith(v)).slice(0,6).map(l=>`<button type="button" data-s="putsug:${esc(l.loc)}">${esc(l.loc)}</button>`).join('') : '';
+  h.className = 'psh-h' + (PUT.msg ? ' bad' : ''); h.textContent = PUT.msg || (isReal(v) && !known ? 'ตำแหน่งนี้ยังไม่เคยมีในระบบ ตรวจตัวสะกดก่อนยืนยัน' : ''); PUT.msg = '';
+}
+function putClose(){ PUT.r = null; PUT.prev = null; PUT.at = Date.now(); const o = document.getElementById('putSh'); if (o) { o.hidden = true; o.innerHTML = ''; } }
+function putNext(){ Q.code = ''; putClose(); if (CONT.on) contUI('เล็ง QR กล่องต่อไป', ''); else render(); }
+function putSave(){
+  const {r, prev, opts} = PUT; if (!r) return;
+  const loc = normLoc(PUT.loc), st = prev ? prev.status : '';
+  if (!isReal(loc)) { PUT.msg = 'ใส่ตำแหน่งจริงก่อน เช่น F01-1-1'; if (!PUT.edit) { PUT.edit = true; putDraw(); } else putHint(); return; }
+  if (st==='stored' && loc===normLoc(prev.loc)) { toast('ตำแหน่งเดิม ไม่ได้บันทึกซ้ำ'); return putNext(); }
+  const note = [st==='stored' ? `ย้ายที่จาก ${prev.loc||'-'}` : !opts.length ? 'ระบุตำแหน่งใหม่' : !opts.includes(loc) ? `เปลี่ยน Location: ระบบ ${opts.join(' / ')}` : '', r.type==='Package' && !prev ? (qFresh() ? 'ไม่ได้สแกนรับก่อนเก็บ' : 'เชื่อมชีตไม่ได้ตอนเก็บ ตรวจว่ารับแล้ว') : ''].filter(Boolean).join(' · ');
+  const d = new Date(), t = `${TODAY} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`, q = prev && prev.qty!=='' && prev.qty!=null ? prev.qty : r.qty;
+  const row = {id:newId(), time:t, code:r.code, type:r.type, po:r.po, line:r.line, box:r.box, item:r.item, desc:r.desc, qty:q??'', uom:r.uom, planLoc:r.loc||'', loc, onhand:r.onhand??'', status:'stored', note};
+  if (Q.code) { Q.code = ''; SL.push(row); slSave(); putClose(); queue('scan', [row]); DONE.row = row; doneFeedback(); render(); window.scrollTo(0,0); return; }
+  contCommit(); SL.push(row); slSave(); PUT.list.push(row); putClose();
+  if (CONT.on) { CONT.n++; CONT.list.push(row); CONT.hold = {row, t:setTimeout(()=>{ contCommit(); if (CONT.on) contUI(); }, 5000)}; contFlash('ok', 'เก็บแล้ว'); contUI(`✓ ${esc(r.item||'ไม่มีรหัสไอเทม')} → ${esc(loc)}`, 'ok'); }
+  else { queue('scan', [row]); render(); toast(`เก็บแล้วที่ ${loc}`); }
 }
 const camMsg = t => { const m = document.getElementById('camMsg'); if (m) m.textContent = t; };
 async function camGet(){
@@ -2768,7 +2913,7 @@ async function camGet(){
 }
 async function camOpen(target){
   CAM.target = target; const o = camUI(); o.hidden = false;
-  CONT.on = target==='__cont'; o.classList.toggle('cont', CONT.on);
+  CONT.on = target==='__cont'; o.classList.toggle('cont', CONT.on); o.classList.toggle('put', CONT.on && CONT.mode==='put'); o.querySelector('.ccnt span').textContent = CONT.on && CONT.mode==='put' ? 'กล่อง เก็บแล้ว' : 'กล่อง';
   o.querySelector('.camHead b').textContent = CONT.on ? 'รับของต่อเนื่อง' : 'สแกน QR ด้วยกล้อง';
   if (CAM.opening) return; CAM.opening = true; CAM.gen = (CAM.gen||0) + 1; const gen = CAM.gen;
   camStop(); camMsg('กำลังเปิดกล้อง...');
@@ -2783,6 +2928,7 @@ async function camOpen(target){
     camMsg('หันกล้องไปที่ QR บนป้าย ระบบจะอ่านให้เอง'); camLoop(gen);
   } catch(e) {
     const n = e && e.name || '';
+    if (CONT.on) contUI(n==='NotAllowedError' ? 'ยังไม่ได้อนุญาตกล้อง เปิดสิทธิ์กล้องในตั้งค่าเบราว์เซอร์ หรือกด "เสร็จ" แล้วพิมพ์เลขบนป้าย' : 'เปิดกล้องไม่ได้ กด "เสร็จ" แล้วลองใหม่ หรือพิมพ์เลขบนป้าย', 'bad');
     camMsg(n==='NotAllowedError' ? 'ยังไม่ได้อนุญาตกล้อง ให้กดอนุญาตกล้องในตั้งค่าเบราว์เซอร์ หรือกด "แนบรูป / ถ่ายรูป QR" แทน'
       : `เปิดกล้องไม่ได้${n?' ('+n+')':''} ลองปิดแล้วกด 📷 ใหม่ หรือเปิดลิงก์ใน Chrome หรือกด "แนบรูป / ถ่ายรูป QR" แทน`);
   } finally { CAM.opening = false; }
@@ -2794,7 +2940,7 @@ function camStop(){
 function camClose(){
   CAM.gen = (CAM.gen||0) + 1; camStop();
   const o = document.getElementById('camOv'); if (o) o.hidden = true;
-  if (CONT.on) { CONT.on = false; contCommit(); const n = CONT.n; if (n) { DONE.row = null; toast(`รับของแล้ว ${n} กล่อง`); } render(); }
+  if (CONT.on) { CONT.on = false; contCommit(); const n = CONT.n; if (n) { DONE.row = null; toast(`${CONT.mode==='put'?'เก็บของแล้ว':'รับของแล้ว'} ${n} กล่อง`); } render(); }
 }
 async function camRead(src, w, h){
   if (CAM.det) { try { const r = await CAM.det.detect(src); if (r && r[0] && r[0].rawValue) return r[0].rawValue; } catch(e) {} }
@@ -2879,19 +3025,19 @@ async function syncNow(manual){
     if (j.jobs && Array.isArray(j.jobs.rows)) { jobsApply(j.jobs); changed = true; }
     if (Array.isArray(j.deptList) && JSON.stringify(j.deptList) !== JSON.stringify(DEPTS.list)) { DEPTS.list = j.deptList; try { localStorage.setItem('dss-depts', JSON.stringify(j.deptList)); } catch(e) {} changed = true; }
     const pendIds = new Set(PEND.filter(p=>p.kind==='scan').flatMap(p=>p.rows.map(x=>x.id)));
-    const local = SL.filter(x=>x.id && pendIds.has(x.id));
+    const local = SL.filter(x=>x.id && (pendIds.has(x.id) || (CONT.hold && CONT.hold.row.id===x.id)));
     const remote = (j.scans||[]).map(x=>({...x, line: x.line==='all'?'all':(x.line===''?'':+x.line), box: x.box===''?'':+x.box, onhand: x.onhand===''?'':+x.onhand}));
     if (remote.length + local.length !== SL.length || (remote.length && !SY.scanIds.has(remote[remote.length-1].id))) changed = true;
     SL.splice(0, SL.length, ...remote, ...local); slSave(); SY.scanIds = new Set(remote.map(x=>x.id));
     if (j.locs) { const lk = j.lh || JSON.stringify(j.locs); if (lk !== SY.lk) { SY.lk = lk; SY.lh = j.lh || ''; SY.locs = toLocObjs(j.locs); applyLocs(); changed = true; if (j.lh) locsSave(j.lh, j.locs); } }
     else if (j.lh && !SY.lk) { SY.lk = j.lh; applyLocs(); }
-    if (W.flow==='scan' && SC.pend && IM.rows && (!SC.res || SC.res.err)) { const pc = SC.pend; SC.pend = ''; const r2 = decode(pc); if (r2 && !r2.err) { SC.res = r2; SC.status = nextStatus(r2); SC.note = ''; SC.loc = r2.loc||''; SC.qty = r2.qty!=null ? String(r2.qty) : ''; changed = true; } } else if (SC.res && !SC.res.err) SC.pend = '';
-    const d = new Date(); SY.last = `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; SY.ok = true; if (!PEND.length) SY.err = '';
+    if (W.flow==='scan' && SC.pend && IM.rows && (!SC.res || SC.res.err)) { const pc = SC.pend; SC.pend = ''; const r2 = decode(pc); if (r2 && !r2.err) scanDo(pc); } else if (SC.res && !SC.res.err) SC.pend = '';
+    const d = new Date(); SY.last = `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; SY.ok = true; SY.at = Date.now(); if (!PEND.length) SY.err = '';
     const typing = document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && document.activeElement.id !== 'wsc';
     if ((changed || manual) && !typing && !document.querySelector('.modal:not([hidden])')) render();
     if (manual) toast('อัปเดตข้อมูลจาก Sheet แล้ว');
-  } catch(e) { SY.ok = false; SY.err = e instanceof AuthError ? 'ต้องเข้าสู่ระบบก่อน' : 'เชื่อม Google Sheet ไม่ได้: ' + (e.message||e); if (manual && !(e instanceof AuthError)) toast(SY.err); }
-  finally { SY.busy = false; syncPill(); }
+  } catch(e) { SY.ok = false; Q.off = true; SY.err = e instanceof AuthError ? 'ต้องเข้าสู่ระบบก่อน' : 'เชื่อม Google Sheet ไม่ได้: ' + (e.message||e); if (manual && !(e instanceof AuthError)) toast(SY.err); }
+  finally { SY.busy = false; syncPill(); qStep(); }
 }
 syncPill(); userPill();
 /* No token on this device: lock the screen right away and ask the server whether login is on (cached data must not show first) */
@@ -3036,7 +3182,8 @@ const lastOfCode = code => { const c = String(code||'').toUpperCase(); for (let 
 function nextStatus(r){ if (!r || r.err || r.type!=='Package') return ''; const p = lastOfCode(r.code); const s = p ? p.status : '';
   if (r.sundry) return s==='waitpick' ? 'picked' : s==='waiting' ? 'stored' : s ? '' : 'waitpick';
   return s==='waiting' ? 'stored' : s ? '' : 'waiting'; }
-function scanDo(v){ DONE.row = null; const r = decode(v); SC.res = r; SC.status = nextStatus(r); SC.note = ''; SC.loc = r && !r.err ? (r.loc||'') : ''; SC.qty = r && !r.err && r.qty!=null ? String(r.qty) : ''; render(); }
+function scanDo(v, full){ DONE.row = null; const r = decode(v); if (!full && r && !r.err && r.type==='Package') { SC.res = null; render(); return quick(r.code); }
+  SC.res = r; SC.status = nextStatus(r); SC.note = ''; SC.loc = r && !r.err ? (r.loc||'') : ''; SC.qty = r && !r.err && r.qty!=null ? String(r.qty) : ''; render(); }
 function qtyWarn(){ const r = SC.res; if (!r || r.qty===''||r.qty==null || String(SC.qty).trim()==='' || +SC.qty===+r.qty) return '';
   return `<div class="swarn">${+SC.qty<+r.qty?'รับไม่ครบ':'รับเกินแผน'} ${esc(SC.qty)}/${esc(r.qty)} ${esc(r.uom||'')} กรุณาใส่หมายเหตุ</div>`; }
 function scanSave(){
@@ -3065,7 +3212,7 @@ function stScan(){
   const r = SC.res, ex1 = M.incomingPlan.find(x=>x.item), ex2 = M.incomingPlan.find(x=>!x.item);
   const cnt = k => SL.filter(x=>x.status===k).length;
   let res = '';
-  if (r && r.err) res = `<div class="sres${r.wait?'':' bad'}"><b>${r.wait?'กำลังค้นหา...':'ไม่พบข้อมูล'}</b><span>${esc(r.err)}</span></div>`;
+  if (r && r.err) res = `<div class="sres${r.wait||/^กำลัง/.test(r.err)?'':' bad'}"><b>${r.wait||/^กำลัง/.test(r.err)?'กำลังค้นหา...':'ไม่พบข้อมูล'}</b><span>${esc(r.err)}</span></div>`;
   else if (r && r.type==='PO' && r.lines && r.lines.length>1) {
     res = `<div class="sres"><b>PO ${esc(r.po)} มี ${r.lines.length} รายการ</b><span>1 ป้าย = 1 รายการ เลือกรายการที่จะบันทึก (ป้ายใหม่จะมี QR แยกทุกรายการ)</span></div>
     <div class="slist">${r.lines.map(l=>`<button class="srow" style="width:100%;text-align:left;cursor:pointer" data-s="scex:${pkgId(l,1)}"><div><b>${esc(l.desc)}</b><span class="mono">Line ${esc(l.line)} · ${l.item?esc(l.item):'ไม่มีรหัสไอเทม'} · ${esc(l.received||l.plan)} ${esc(l.uom||'')}</span></div>${(()=>{ const p = lastStatus(l.po, l.line); return p?`<div class="sr"><span class="chip c-${stTone(p.status)}">${esc(stTh(p.status))}</span></div>`:''; })()}</button>`).join('')}</div>`;
@@ -3247,6 +3394,7 @@ function render(){
 }
 function go(p, scroll=true){
   if (/^s-[A-Za-z0-9-]+$/.test(p)) { S.mode = 'staff'; sReset(); W.flow = 'scan'; const code = p.slice(2); SC.pend = code; const run = () => scanDo(code); IM.rows ? run() : (render(), loadWait.push(run)); return; }
+  if (p==='store') { S.mode = 'staff'; sReset(); W.flow = 'store'; render(); return; }   /* own link for putting boxes on the shelf */
   if (/^rq-RQ\d{6}-\d+$/i.test(p)) { RQS.open = p.slice(3).toUpperCase(); S.tab.issuing = 'key'; p = 'issuing'; }   /* QR on a printed request form */
   if (p!=='staff' && !canSup()) { toast('โหมด Supervisor ใช้ได้เฉพาะบัญชี supervisor'); p = 'staff'; }
   if (p==='staff') { S.mode = 'staff'; render(); if (location.hash!=='#staff') history.replaceState(null,'','#staff'); return; }
@@ -3306,6 +3454,9 @@ document.addEventListener('keydown', e => {
     const q = v.toLowerCase(), hits = [...new Set(M.incomingPlan.filter(r=>r.po.includes(v) || String(r.supplier||'').toLowerCase().includes(q) || String(r.item||'').toLowerCase().includes(q) || String(r.desc||'').toLowerCase().includes(q)).map(r=>r.po))];
     if (hits.length===1) { W.poHits = null; sAct('po:'+hits[0]); return; }
     W.poHits = {q:v, list:hits.slice(0,15)}; render(); return; }
+  if (id==='wput') { e.target.value = ''; if (v) putType(v); return; }
+  if (id==='putLoc') { e.preventDefault(); return putSave(); }
+  if (id==='putBy') { e.preventDefault(); return qPick(); }
   if (id==='wscan') { if (v) putFromLabel(v); e.target.value = ''; return; }
   if (id==='wploc') { const n = document.getElementById('wpnote'); W.ploc = v; render(); setTimeout(()=>{ const n2 = document.getElementById('wpnote'); if (n2) n2.focus(); }, 30); return; }
   if (id==='wpnote') { W.pnote = v; return putDone(); }
@@ -3330,6 +3481,8 @@ document.addEventListener('input', e => {
   if (id==='wscnote') { SC.note = e.target.value; }
   if (id==='wscby') { SC.by = e.target.value; }
   if (id==='wscqty') { SC.qty = e.target.value; const w = document.getElementById('wscqw'); if (w) w.innerHTML = qtyWarn(); }
+  if (id==='putLoc') { PUT.loc = e.target.value; putHint(); }
+  if (id==='putBy') { PUT.by = e.target.value; }
   if (id==='wploc') { W.ploc = e.target.value; }
   if (id==='wpnote') { W.pnote = e.target.value; }
   if (id==='wiqn') { IQ.n = Math.min(50, Math.max(1, Math.round(+e.target.value)||1)); }
