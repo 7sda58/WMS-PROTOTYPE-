@@ -524,6 +524,7 @@ tr[data-q][hidden],.rxitem[hidden]{display:none}
 .rxdraw{position:fixed;inset:0;z-index:70;background:rgba(15,25,45,.38);display:flex;justify-content:flex-end}
 .rxin{width:min(460px,100%);height:100%;overflow:auto;background:#fff;padding:18px 20px 30px;box-shadow:-8px 0 24px rgba(0,0,0,.18)}
 .rxtop{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.rxtop h2{margin:2px 0 0;font-size:18px;color:#13284f}
+.rxed{border:1.5px solid #1f56b8;border-radius:10px;background:#f7faff;padding:12px 14px;margin:12px 0;display:flex;flex-direction:column;gap:10px}.rxed label{font-size:13px;font-weight:600;display:block}.rxed .inp{width:100%;height:42px;font-size:16px;margin-top:4px;font-weight:500}.rxed .inp.mono{text-transform:uppercase}.rxed .ck{display:flex;gap:8px;align-items:flex-start;font-weight:500;cursor:pointer}.rxed .ck input{width:20px;height:20px;flex:none;margin:0}.rxeh{font-size:12.5px;color:#5a6577;margin-top:4px}.rxeh:empty{display:none}.rxeh.bad{color:#b3261e;font-weight:600}.rxes{display:flex;gap:6px;flex-wrap:wrap}.rxes:empty{display:none}.rxeb{display:flex;gap:8px}.rxeb .btn{flex:1;justify-content:center;height:44px;font-size:15px}
 .rxst{margin:10px 0;display:flex;gap:8px;align-items:center}
 .rxbig{display:flex;flex-direction:column;gap:2px;margin:4px 0 12px}.rxbig b{font-size:16px}
 .rxh{font-size:14px;margin:16px 0 8px;color:#13284f}
@@ -857,13 +858,17 @@ const label = l => `<img class="lbimg" alt="ป้าย PO ${esc(l.po)} Line ${
 const P = {};
 
 /* ---------- Supervisor: one simple page with real data only ---------- */
+/* Corrections made by a supervisor: one more ScanLog row (device = "edit"), the scanned rows stay as they are */
+const isEdit = r => !!r && r.device==='edit';
+const fixedLater = (r, qty) => SL.slice(SL.indexOf(r)+1).some(e=>isEdit(e) && String(e.code).toUpperCase()===String(r.code).toUpperCase() && (!qty || +e.qty!==+r.qty));
+const shortNow = () => SL.filter(r=>(/^รับ(ไม่ครบ|เกิน)/.test(r.note||'') || (isEdit(r) && / · รับ(ไม่ครบ|เกิน) [\d.]+\//.test(r.note||''))) && !fixedLater(r, true));
 function lastByCode(){ const m = new Map(); SL.forEach(r=>{ if (r.code) m.set(String(r.code).toUpperCase(), r); }); return [...m.values()]; }
 P.overview = () => {
   const today = dKey(new Date()), all = [...new Set(M.incomingPlan.map(r=>r.po))].map(poInfo);
   const tdy = all.filter(x=>dKey(x.d)===today), late = all.filter(x=>x.open && x.late>0);
   const tLines = tdy.reduce((a,x)=>a+x.ls.length,0), tDone = tdy.reduce((a,x)=>a+x.done,0);
   const last = lastByCode(), wait = M.waitingPutaway, pick = last.filter(r=>r.status==='waitpick');
-  const moved = SL.filter(r=>r.status==='stored' && r.planLoc && r.loc && String(r.loc).toUpperCase()!==String(r.planLoc).toUpperCase()).slice(-30).reverse();
+  const moved = SL.filter(r=>r.status==='stored' && r.planLoc && r.loc && String(r.loc).toUpperCase()!==String(r.planLoc).toUpperCase() && !fixedLater(r)).slice(-30).reverse();
   const noLoc = M.incomingPlan.filter(r=>r.item && !r.loc && r.inMaster!==false);
   const card = (n, th, en, sub, tone, id) => `<button class="ovc ${tone}" data-ov="${id}"><span class="ovn">${n}</span><b>${th}</b><span class="ove">${en}</span><span class="ovs">${sub}</span></button>`;
   const sel = S.ov || 'today';
@@ -876,7 +881,7 @@ P.overview = () => {
     wait: ['กล่องรอจัดเก็บ', 'สแกนรับแล้ว แต่ยังไม่ได้นำขึ้นชั้น', boxTable(wait)],
     pick: ['ไม่มีรหัสไอเทม รอผู้ใช้มารับ', 'ของสั่งเฉพาะงาน ไม่ต้องจัดเก็บ รอแผนกที่สั่งมารับ', boxTable(pick)]
   }[sel];
-  const scans = SL.slice(-10).reverse(), shortL = SL.filter(r=>/^รับ(ไม่ครบ|เกิน)/.test(r.note||'')).slice(-30).reverse();
+  const scans = SL.slice(-10).reverse(), shortL = shortNow().slice(-30).reverse();
   return head('ภาพรวมวันนี้', 'ข้อมูลจริงจาก Google Sheet อัปเดตทุก 15 วินาที แตะการ์ดเพื่อดูรายละเอียด', `<button class="btn pri" data-s="xlout">${SV.dl}ส่งออก Excel</button>`) + `
   <div class="ovgrid">
     ${card(`${tDone}<small>/${tLines}</small>`, 'รับเข้าวันนี้', 'Received today', `${tdy.length} PO นัดส่งวันนี้ (นับเป็นรายการ)`, sel==='today'?'on':'', 'today')}
@@ -886,7 +891,7 @@ P.overview = () => {
   </div>
   ${panel(detail[0], detail[2], {sub: detail[1], flush:true})}
   <div class="ovtwo">
-    ${panel(`ตำแหน่งไม่ตรงระบบ (${moved.length})`, moved.length ? table([{h:'เวลา',k:'time',c:'nw'},{h:'สินค้า',f:r=>`${esc(r.desc)}<br><span class="mono d">${esc(r.item||'')}</span>`},{h:'ในระบบ → วางจริง',f:r=>`<span class="mono">${esc(r.planLoc)} → <b>${esc(r.loc)}</b></span>`},{h:'หมายเหตุ',f:r=>esc(r.note||'')}], moved) : '<p class="ovempty">ไม่มี ทุกกล่องวางตรงตำแหน่ง</p>', {sub:'พนักงานวางไม่ตรง Location ในระบบ ถ้าจะใช้ที่ใหม่ ให้แก้ในแท็บ Locations ของ Sheet', flush:true})}
+    ${panel(`ตำแหน่งไม่ตรงระบบ (${moved.length})`, moved.length ? table([{h:'เวลา',k:'time',c:'nw'},{h:'สินค้า',f:r=>`${esc(r.desc)}<br><span class="mono d">${esc(r.item||'')}</span>`},{h:'ในระบบ → วางจริง',f:r=>`<span class="mono">${esc(r.planLoc)} → <b>${esc(r.loc)}</b></span>`},{h:'หมายเหตุ',f:r=>esc(r.note||'')}], moved) : '<p class="ovempty">ไม่มี ทุกกล่องวางตรงตำแหน่ง</p>', {sub:'พนักงานวางไม่ตรง Location ในระบบ แก้ได้ที่หน้า จัดเก็บ > จัดเก็บแล้ว แตะแถวแล้วกด แก้ไข', flush:true})}
     ${panel(`Item ในแผนที่ยังไม่มี Location (${noLoc.length})`, noLoc.length ? table([{h:'Item',f:r=>`<span class="mono">${esc(r.item)}</span>`},{h:'สินค้า',k:'desc'},{h:'PO',f:r=>`<span class="mono">${esc(r.po)}</span>`}], noLoc.slice(0,30)) : '<p class="ovempty">ทุก Item ในแผนมี Location แล้ว</p>', {sub:'ควรกำหนด Location ก่อนของมาถึง', flush:true})}
   </div>
   ${shortL.length ? panel(`รับไม่ครบ / ไม่ตรงแผน (${shortL.length})`, table([{h:'เวลา',k:'time',c:'nw'},{h:'สินค้า',f:r=>`${esc(r.desc)}<br><span class="mono d">${esc(r.item||'')}</span>`},{h:'PO / Line',f:r=>r.po?`<span class="mono">${esc(r.po)} / ${esc(r.line)}</span>`:'-'},{h:'หมายเหตุ',f:r=>`<b style="color:#b3261e">${esc(r.note)}</b>`}], shortL), {flush:true}) : ''}
@@ -938,17 +943,17 @@ function pkgs(){
   const map = new Map();
   SL.forEach(r=>{ if (!r.code || (r.type && r.type!=='Package')) return; const k = String(r.code).toUpperCase(); if (!map.has(k)) map.set(k, {code:r.code, ev:[]}); map.get(k).ev.push(r); });
   const out = [...map.values()].map(p=>{
-    const f = p.ev[0], l = p.ev[p.ev.length-1], st = p.ev.filter(e=>e.status==='stored').pop(), pk = p.ev.filter(e=>e.status==='picked').pop();
+    const f = p.ev[0], l = p.ev[p.ev.length-1], st = p.ev.filter(e=>e.status==='stored').pop(), sc = p.ev.filter(e=>e.status==='stored' && !isEdit(e)).pop() || st, ed = p.ev.filter(isEdit).pop(), pk = p.ev.filter(e=>e.status==='picked').pop();
     const pl = M.incomingPlan.find(x=>String(x.po)===String(f.po) && +x.line===+f.line), mm = f.item ? master(f.item) : null;
-    return { code:p.code, ev:p.ev, po:String(f.po||''), line:f.line, box:f.box, item:f.item||'', desc:f.desc||(pl&&pl.desc)||'', qty:f.qty, uom:f.uom||(pl&&pl.uom)||'',
+    return { code:p.code, ev:p.ev, po:String(f.po||''), line:f.line, box:f.box, item:f.item||'', desc:f.desc||(pl&&pl.desc)||'', qty:ed ? ed.qty : f.qty, qtyEd:p.ev.some((e,i)=>isEdit(e) && String(e.qty)!==String((i ? p.ev[i-1] : e).qty)), ed, uom:f.uom||(pl&&pl.uom)||'',
       ordered: pl ? pl.ordered : null, supplier: pl ? pl.supplier||'' : '', due: pl ? (pl.promise||pl.due||'') : '', nocode: !f.item, status: l.status,
-      t0: tParse(f), t1: tParse(l), by: f.user||'', planLoc: (mm&&mm[5]) || f.planLoc || (pl&&pl.loc) || '', loc: st ? st.loc||'' : '', storedBy: st ? st.user||'' : '', storedT: st ? tParse(st) : 0,
+      t0: tParse(f), t1: tParse(l), by: f.user||'', planLoc: (mm&&mm[5]) || (ed&&ed.planLoc) || f.planLoc || (pl&&pl.loc) || '', loc: st ? st.loc||'' : '', storedBy: sc ? sc.user||'' : '', storedT: sc ? tParse(sc) : 0,
       pickBy: pk ? pickedBy(pk) : '', pickT: pk ? tParse(pk) : 0, note: p.ev.map(e=>e.note).filter(Boolean).join(' · ') };
   });
   /* all boxes of one PO line together: total received and box count (short/over is judged on the total, not one box) */
   /* labels carry the whole line qty on every box, so boxes that all show the same qty = that qty once, not added up */
-  const tot = new Map(); out.forEach(p=>{ const k = p.po+'|'+(+p.line); const t = tot.get(k) || {v:[]}; t.v.push(+p.qty||0); tot.set(k, t); });
-  out.forEach(p=>{ const v = tot.get(p.po+'|'+(+p.line)).v; p.nbox = v.length; p.lineQty = v.length>1 && v.every(x=>x===v[0]) ? v[0] : v.reduce((a,b)=>a+b,0); });
+  const tot = new Map(); out.forEach(p=>{ const k = p.po+'|'+(+p.line); const t = tot.get(k) || {v:[]}; t.v.push(+p.qty||0); if (p.qtyEd) t.ed = true; tot.set(k, t); });
+  out.forEach(p=>{ const g = tot.get(p.po+'|'+(+p.line)), v = g.v; p.nbox = v.length; p.lineQty = v.length>1 && !g.ed /* a corrected qty is for that one box: add up */ && v.every(x=>x===v[0]) ? v[0] : v.reduce((a,b)=>a+b,0); });
   return out;
 }
 const dayStart = () => { const d = new Date(); d.setHours(0,0,0,0); return d.getTime(); };
@@ -967,16 +972,75 @@ function rxFilter(){ const q = (S.rxq||'').toLowerCase().trim(); let n = 0; docu
 const rxCard = (n, th, sub, tone, st) => `<button class="ovc ${tone} ${S.rv.st===st?'on':''}" data-rx="st:${st}"><span class="ovn">${n}</span><b>${th}</b><span class="ovs">${sub}</span></button>`;
 const rxEmpty = t => `<p class="ovempty">${t}</p>`;
 
+/* Correct a stored box (supervisor): actual location, qty, note, and (only when ticked) the system location */
+let RXE = null;
+const canEdit = p => canSup() && p.status==='stored';
+const squash = l => normLoc(l).replace(/[^A-Z0-9ก-๙]/g, '');
+function rxEditForm(p){
+  const E = RXE;
+  return `<div class="rxed" role="group" aria-label="แก้ไขรายละเอียด">
+    <label>Location ที่เก็บจริง<input class="inp mono" id="rxeL" data-rxe="loc" value="${esc(E.loc)}" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+    <div class="rxes" id="rxeS">${rxeSug(p)}</div><div class="rxeh" id="rxeH">${esc(rxeHint())}</div>
+    <label>จำนวนของกล่องนี้${p.uom?` (${esc(p.uom)})`:''}<input class="inp" id="rxeQ" data-rxe="qty" type="number" min="0" step="any" inputmode="decimal" value="${esc(E.qty)}"></label>
+    ${p.nbox>1?`<div class="rxeh">รายการนี้มี ${p.nbox} กล่อง ถ้าแก้จำนวน ระบบจะรวมยอดทุกกล่องเข้าด้วยกัน</div>`:''}
+    <label>หมายเหตุ / เหตุผล (จำเป็นถ้าแก้จำนวน)<input class="inp" id="rxeN" data-rxe="note" value="${esc(E.note)}" maxlength="200" autocomplete="off"></label>
+    ${p.item?`<label class="ck"><input type="checkbox" data-rxe="sys" ${E.sys?'checked':''}><span>ใช้ตำแหน่งนี้เป็น Location ระบบด้วย<br><span class="d">ตอนนี้: ${esc(p.planLoc||'ยังไม่มี')} · มีผลกับทุกกล่องของ ${esc(p.item)}</span></span></label>`:''}
+    <div class="rxeh bad" id="rxeM" role="alert">${esc(E.msg)}</div>
+    <div class="rxeb"><button class="btn" data-rx="editno" ${E.busy?'disabled':''}>ยกเลิก</button><button class="btn pri" data-rx="editok" ${E.busy?'disabled':''}>${E.busy?'กำลังบันทึก...':'บันทึก'}</button></div></div>`;
+}
+/* System location first, then known locations that match even when the dashes are missing (CON.111 -> CON.1-1-1) */
+function rxeSug(p){
+  const v = normLoc(RXE.loc), q = squash(v), sys = isReal(p.planLoc) ? normLoc(p.planLoc) : '', out = [];
+  if (sys && sys!==v) out.push([sys, 'ใช้ตาม Location ระบบ: ' + sys]);
+  if (q) (IM.locs||[]).map(l=>normLoc(l.loc)).filter(l=>isReal(l) && l!==v && l!==sys && squash(l).startsWith(q)).sort((a,b)=>a.length-b.length).slice(0,5).forEach(l=>out.push([l, l]));
+  return out.map(([l, t])=>`<button type="button" class="btn sm" data-rx="editloc:${esc(l)}">${esc(t)}</button>`).join('');
+}
+const rxeHint = () => { const v = normLoc(RXE.loc); return isReal(v) && !(IM.locs||[]).some(l=>normLoc(l.loc)===v) ? 'ตำแหน่งนี้ยังไม่เคยมีในระบบ ตรวจตัวสะกดก่อนบันทึก' : ''; };
+const rxeFind = () => RXE && pkgs().find(x=>x.code===RXE.code);
+const rxeDirty = () => RXE && (RXE.busy || normLoc(RXE.loc)!==normLoc(RXE.loc0) || String(RXE.qty).trim()!==String(RXE.qty0) || RXE.note.trim() || RXE.sys);
+const rxeMsg = (m, id) => { RXE.msg = m; const o = document.getElementById('rxeM'); if (o) o.textContent = m; const i = id && document.getElementById(id); if (i) i.focus(); };
+function rxeOpen(code){ const p = pkgs().find(x=>x.code===code); if (!p || !canEdit(p)) return; const q = p.qty==null ? '' : String(p.qty); RXE = {code, loc:p.loc, loc0:p.loc, qty:q, qty0:q, last:p.ev.length, note:'', sys:false, msg:'', busy:false}; render(); const i = document.getElementById('rxeL'); if (i) i.focus(); }
+async function rxeSave(){
+  const E = RXE, p = rxeFind(); if (!E || E.busy || !p) return;
+  if (!canEdit(p)) return rxeMsg('กล่องนี้ไม่ได้อยู่ในสถานะจัดเก็บแล้ว จึงแก้ไม่ได้');
+  if (p.ev.length!==E.last) { E.last = p.ev.length; E.loc0 = p.loc; E.qty0 = p.qty==null ? '' : String(p.qty); return rxeMsg(`มีคนอัปเดตกล่องนี้ระหว่างที่แก้ ตอนนี้ Location ${p.loc||'-'} จำนวน ${E.qty0||'-'} ตรวจแล้วกดบันทึกอีกครั้ง`); }
+  const loc = normLoc(E.loc), qs = String(E.qty).trim(), q = qs==='' ? null : +qs, why = E.note.trim();
+  const dLoc = loc!==normLoc(p.loc), dQty = qs!==String(p.qty ?? '').trim() && !(q!==null && String(p.qty ?? '').trim()!=='' && q===+p.qty), dSys = E.sys && !!p.item && loc!==normLoc(p.planLoc);
+  if ((dLoc || E.sys) && !isReal(loc)) return rxeMsg('ใส่ตำแหน่งจริง เช่น F01-1-1', 'rxeL');
+  if (dQty && (q===null || !isFinite(q) || q<0)) return rxeMsg('จำนวนไม่ถูกต้อง', 'rxeQ');
+  if (dQty && !why) return rxeMsg('แก้จำนวนต้องใส่เหตุผล', 'rxeN');
+  if (!dLoc && !dQty && !dSys && !why) return rxeMsg('ยังไม่มีอะไรเปลี่ยน');
+  const old = p.planLoc || ''; let sysOk = false, warn = '';
+  if (dSys) {
+    E.busy = true; E.msg = ''; render();
+    try { if (SY.on) { await sheetPost({action:'locsUp', rows:[[p.item, loc]], file:'แก้จากหน้าจัดเก็บ'}); SY.lk = ''; SY.lh = ''; } sysOk = true;
+      SY.locs = [...(SY.locs||[]).filter(l=>String(l.item||'').trim().toLowerCase()!==p.item.trim().toLowerCase()), {item:p.item, location:loc}]; applyLocs(); }
+    catch(e) { warn = /unknown action/i.test(e.message||'') ? 'ยังแก้ Location ระบบไม่ได้ ต้องวาง Code.gs ตัวใหม่แล้ว Deploy เป็น New version ก่อน' : 'ยังแก้ Location ระบบไม่ได้: ' + (e.message||e); }
+    E.busy = false;
+    if (!sysOk && !dLoc && !dQty && !why) { E.msg = warn; render(); return; }
+  }
+  const over = dQty && p.nbox===1 && p.ordered>0 && q!==+p.ordered ? `${q<+p.ordered?'รับไม่ครบ':'รับเกิน'} ${q}/${p.ordered}` : '';
+  const note = 'แก้ไข: ' + [dLoc ? `Location ${p.loc||'ไม่มี'} → ${loc}` : '', dQty ? `จำนวน ${p.qty===''||p.qty==null?'-':p.qty} → ${q}` : '', over, sysOk ? `Location ระบบ ${old||'ไม่มี'} → ${loc}` : '', why].filter(Boolean).join(' · ');
+  const d = new Date(), f = p.ev[0], m = p.item ? master(p.item) : null;
+  const row = {id:newId(), time:`${String(d.getDate()).padStart(2,'0')}-${MON3[d.getMonth()]}-${d.getFullYear()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`, code:p.code, type:'Package', po:p.po, line:p.line, box:p.box, item:p.item, desc:p.desc, qty:dQty ? q : p.qty ?? '', uom:p.uom, planLoc:sysOk ? loc : old, loc:dLoc ? loc : p.loc, onhand:m ? m[3] ?? '' : f.onhand ?? '', status:'stored', note, device:'edit', user:AUTH.user||''};
+  SL.push(row); slSave(); RXE = null; queue('scan', [row]); render();
+  if (warn) alert('บันทึกรายละเอียดกล่องแล้ว\n\n' + warn); else toast('บันทึกการแก้ไขแล้ว');
+}
+document.addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.rxe; if (!k || !RXE) return; RXE[k] = k==='sys' ? e.target.checked : e.target.value;
+  if (RXE.msg) rxeMsg(''); if (k==='loc') { const p = rxeFind(); if (p) { document.getElementById('rxeS').innerHTML = rxeSug(p); document.getElementById('rxeH').textContent = rxeHint(); } } });
+document.addEventListener('keydown', e => { if (e.key==='Enter' && !e.isComposing && e.target.dataset && e.target.dataset.rxe && e.target.type!=='checkbox') { e.preventDefault(); rxeSave(); } });
+
 /* Detail drawer: everything about one package, plan and history */
 function rxDrawer(){
   const code = S.rv.open; if (!code) return '';
   const p = pkgs().find(x=>x.code.toUpperCase()===code.toUpperCase()); if (!p) return '';
   const sibs = pkgs().filter(x=>x.po===p.po && +x.line===+p.line && x.code!==p.code);
-  const ev = p.ev.map(e=>({t:tParse(e), st:e.status, loc:e.loc, user:e.user||'', note:e.note||'', qty:e.qty}));
-  const what = e => e.st==='stored' ? `จัดเก็บที่ <b class="mono">${esc(e.loc||'-')}</b>` : e.st==='waiting' ? 'รับของแล้ว รอจัดเก็บ' : e.st==='waitpick' ? 'รับของแล้ว รอผู้ใช้มารับ' : e.st==='picked' ? `ผู้ใช้มารับแล้ว${pickedBy(e)?' ('+esc(pickedBy(e))+')':''}` : 'ผิดปกติ';
-  return `<div class="rxdraw" data-rx="close"><div class="rxin" onclick="event.stopPropagation()">
+  const ev = p.ev.map(e=>({t:tParse(e), st:e.status, loc:e.loc, user:e.user||'', note:e.note||'', qty:e.qty, ed:isEdit(e)}));
+  const what = e => e.ed ? '<b>แก้ไขรายละเอียด</b>' : e.st==='stored' ? `จัดเก็บที่ <b class="mono">${esc(e.loc||'-')}</b>` : e.st==='waiting' ? 'รับของแล้ว รอจัดเก็บ' : e.st==='waitpick' ? 'รับของแล้ว รอผู้ใช้มารับ' : e.st==='picked' ? `ผู้ใช้มารับแล้ว${pickedBy(e)?' ('+esc(pickedBy(e))+')':''}` : 'ผิดปกติ';
+  return `<div class="rxdraw" data-rx="close"><div class="rxin">
     <div class="rxtop"><div><span class="d mono">${esc(p.code)}</span><h2>PO ${esc(p.po)} · Line ${esc(p.line)} · กล่อง ${esc(p.box||1)}</h2></div><button class="btn sm" data-rx="close">ปิด ✕</button></div>
-    <div class="rxst">${stChip(p)} <span class="d">อัปเดต ${tShow(p.t1)}</span></div>
+    <div class="rxst">${stChip(p)} <span class="d">อัปเดต ${tShow(p.t1)}</span>${canEdit(p) && !(RXE && RXE.code===p.code) ? `<button class="btn" style="margin-left:auto" data-rx="edit:${esc(p.code)}">✎ แก้ไข</button>` : ''}</div>
+    ${RXE && RXE.code===p.code ? rxEditForm(p) : ''}
     <div class="rxbig">${p.item?`<span class="mono">${esc(p.item)}</span>`:`<span class="chip c-b">${NOCODE}</span>`}<b>${esc(p.desc)}</b></div>
     <dl class="kv"><dt>สั่ง / รับ</dt><dd>${qtyCell(p)}</dd><dt>ผู้ขาย</dt><dd>${esc(p.supplier||'-')}</dd><dt>วันนัดส่ง</dt><dd>${esc(p.due||'-')}</dd>
       <dt>รับเมื่อ</dt><dd>${tShow(p.t0)}${p.by?' · '+esc(p.by):''}</dd>
@@ -1012,7 +1076,7 @@ P.receiving = () => {
     body = panel(R.st ? ({today:'รับวันนี้',waiting:'รอจัดเก็บ',stored:'จัดเก็บแล้ว',waitpick:'รอผู้ใช้มารับ',picked:'ผู้ใช้รับแล้ว',other:'ผิดปกติ'}[R.st]) : 'รับอะไรไปบ้าง', rows.length ? table([
       {h:'เวลารับ',f:p=>tShow(p.t0),c:'nw'},{h:'PO / Line',f:p=>`<span class="mono">${esc(p.po)}</span> <span class="d">/ ${esc(p.line)}</span>`,c:'nw'},{h:'Item',f:itemTd},{h:'สินค้า',f:p=>esc(p.desc)},
       {h:'รับ / สั่ง',f:qtyCell,c:'nw'},{h:'กล่อง',f:p=>esc(p.box||'-'),c:'num'},{h:'คนรับ',f:p=>esc(p.by||'-')},{h:'สถานะ',f:stChip},{h:'Location',f:locTd}], rows, {rowAttr:rowOpen})
-      : rxEmpty('ยังไม่มีการรับของในช่วงนี้ (นับเมื่อพนักงานสแกนป้ายครั้งแรก)'), {flush:true, sub:`${rows.length} กล่อง · แตะแถวเพื่อดูสถานะและประวัติ`});
+      : rxEmpty('ยังไม่มีการรับของในช่วงนี้ (นับเมื่อพนักงานสแกนป้ายครั้งแรก)'), {flush:true, sub:`${rows.length} กล่อง · แตะแถวเพื่อดูสถานะ ประวัติ หรือแก้ไข`});
   }
   return '<div class="rxv">' + head('รับเข้า', 'ของที่รับแล้ว (สแกนป้ายครั้งแรก) จาก Google Sheet ทุกเครื่องเห็นเหมือนกัน อัปเดตทุก 15 วินาที') + cards +
     `<div class="rxbar">${rangeSeg('f', R.f)}<div class="seg"><button class="${R.view==='box'?'on':''}" data-rx="view:box">ทีละกล่อง</button><button class="${R.view==='po'?'on':''}" data-rx="view:po">ตาม PO</button></div>${rxSearch('ค้นหา PO, Item, ชื่อสินค้า, Location, คนรับ')}<span class="rxn d"></span>${R.st?`<button class="btn sm" data-rx="st:${R.st}">ล้างตัวกรองสถานะ ✕</button>`:''}</div>` + body + '</div>' + rxDrawer();
@@ -1033,7 +1097,7 @@ P.putaway = () => {
   if (t==='waiting') body = bar() + panel('รอจัดเก็บ', waiting.length ? table([{h:'รอมาแล้ว',f:p=>`<span class="chip ${ageTone(p.t0)}">${tAge(p.t0)}</span>`,c:'nw'},{h:'Item',f:itemTd},{h:'สินค้า',f:p=>esc(p.desc)},{h:'จำนวน',f:p=>`${esc(p.qty)} ${esc(p.uom)}`,c:'nw'},{h:'ไปเก็บที่ (Location ระบบ)',f:p=>p.planLoc?`<b class="mono">${esc(p.planLoc)}</b>`:'<span class="chip c-r">ไม่มี Location</span>'},{h:'PO / Line / กล่อง',f:p=>`<span class="mono">${esc(p.po)}</span> <span class="d">/ ${esc(p.line)} / ${esc(p.box||'-')}</span>`,c:'nw'},{h:'รับเมื่อ',f:p=>`${tShow(p.t0)}${p.by?' · '+esc(p.by):''}`,c:'nw'}], waiting, {rowAttr:rowOpen}) : rxEmpty('ไม่มีของรอจัดเก็บ 🎉'),
     {flush:true, sub:'เรียงจากรอนานสุด · สีส้ม = เกิน 4 ชม. · สีแดง = เกิน 1 วัน · แตะแถวเพื่อดูรายละเอียด'});
   if (t==='stored') body = bar(rangeSeg('pf', S.pw.f)) + panel('จัดเก็บแล้ว', stored.length ? table([{h:'เก็บเมื่อ',f:p=>tShow(p.storedT),c:'nw'},{h:'Item',f:itemTd},{h:'สินค้า',f:p=>esc(p.desc)},{h:'จำนวน',f:p=>`${esc(p.qty)} ${esc(p.uom)}`,c:'nw'},{h:'Location',f:locTd},{h:'Location ระบบ',f:p=>`<span class="mono d">${esc(p.planLoc||'-')}</span>`},{h:'เก็บโดย',f:p=>esc(p.storedBy||'-')},{h:'PO / Line',f:p=>`<span class="mono">${esc(p.po)}</span> <span class="d">/ ${esc(p.line)}</span>`,c:'nw'}], stored, {rowAttr:rowOpen}) : rxEmpty('ยังไม่มีการจัดเก็บในช่วงนี้'),
-    {flush:true, sub:`${stored.length} กล่อง · ⚠ = วางไม่ตรง Location ในระบบ`});
+    {flush:true, sub:`${stored.length} กล่อง · ⚠ = วางไม่ตรง Location ในระบบ · แตะแถวเพื่อดูหรือแก้ไข`});
   if (t==='pickup') body = bar() + panel(`รอผู้ใช้มารับ (${wpick.length})`, wpick.length ? table([{h:'รอมาแล้ว',f:p=>`<span class="chip ${ageTone(p.t0)}">${tAge(p.t0)}</span>`,c:'nw'},{h:'สินค้า',f:p=>esc(p.desc)},{h:'จำนวน',f:p=>`${esc(p.qty)} ${esc(p.uom)}`,c:'nw'},{h:'PO / Line',f:p=>`<span class="mono">${esc(p.po)}</span> <span class="d">/ ${esc(p.line)}</span>`,c:'nw'},{h:'ผู้ขาย',f:p=>esc(p.supplier||'-')},{h:'รับเข้าโดย',f:p=>esc(p.by||'-')}], wpick, {rowAttr:rowOpen}) : rxEmpty('ไม่มีของรอผู้ใช้มารับ'),
     {flush:true, sub:NOCODE+' ไม่ต้องจัดเก็บ วางที่จุดรอรับ', style:'margin-bottom:14px'}) +
     panel(`ผู้ใช้รับแล้ว (${picked.length})`, picked.length ? table([{h:'รับไปเมื่อ',f:p=>tShow(p.pickT),c:'nw'},{h:'ผู้มารับ',f:p=>p.pickBy?`<b>${esc(p.pickBy)}</b>`:'<span class="d">ไม่ได้ระบุ</span>'},{h:'สินค้า',f:p=>esc(p.desc)},{h:'จำนวน',f:p=>`${esc(p.qty)} ${esc(p.uom)}`,c:'nw'},{h:'PO / Line',f:p=>`<span class="mono">${esc(p.po)}</span> <span class="d">/ ${esc(p.line)}</span>`,c:'nw'}], picked, {rowAttr:rowOpen}) : rxEmpty('ยังไม่มี'), {flush:true});
@@ -1318,7 +1382,12 @@ document.addEventListener('click', e => { const el = e.target.closest('[data-sl]
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-rx]'); if (!el) return;
   const v = el.dataset.rx, i = v.indexOf(':'), c = i<0 ? v : v.slice(0,i), a = i<0 ? '' : v.slice(i+1);
-  if (c==='open') S.rv.open = a; else if (c==='close') S.rv.open = '';
+  if (el.classList.contains('rxdraw') && e.target!==el) return;   /* a tap inside the panel is not a tap on the backdrop */
+  if (c==='edit') return rxeOpen(a); if (c==='editok') return rxeSave();
+  if (c==='editloc') { if (RXE) { RXE.loc = a; RXE.msg = ''; render(); } return; }
+  if (RXE && RXE.busy) return;
+  if (c==='editno') RXE = null;
+  else if (c==='close' || c==='open') { if (rxeDirty() && !confirm('ยังไม่ได้บันทึกที่แก้ไว้ ปิดเลยไหม?')) return; RXE = null; S.rv.open = c==='open' ? a : ''; }
   else if (c==='f') S.rv.f = a; else if (c==='pf') S.pw.f = a;
   else if (c==='st') S.rv.st = S.rv.st===a ? '' : a;
   else if (c==='view') S.rv.view = a;
@@ -1326,7 +1395,7 @@ document.addEventListener('click', e => {
   else return;
   render();
 });
-document.addEventListener('keydown', e => { if (e.key==='Escape' && S.rv.open) { S.rv.open = ''; render(); } });
+document.addEventListener('keydown', e => { if (e.key==='Escape' && S.rv.open) { if (RXE) { if (RXE.busy || (rxeDirty() && !confirm('ยังไม่ได้บันทึกที่แก้ไว้ ปิดเลยไหม?'))) return; RXE = null; } else S.rv.open = ''; render(); } });
 document.addEventListener('input', e => { if (e.target.id==='rxq') { S.rxq = e.target.value; rxFilter(); } });
 
 P.issuingDemo = () => {   /* old mock page, kept for reference; the live page is P.issuing below */
@@ -2257,7 +2326,7 @@ function staffHome(){
   const pl = M.incomingPlan, tdKey = dKey(new Date());
   /* "วันนี้" tiles count today only: same PO date rule as the receive page (poInfo), not the whole plan / whole scan log */
   const todo = [...new Set(pl.map(r=>r.po))].map(poInfo).filter(x=>dKey(x.d)===tdKey).reduce((a,x)=>a+x.ls.length-x.done, 0);
-  const scanToday = SL.filter(r=>dKey(parseD(r.time))===tdKey).length;
+  const scanToday = SL.filter(r=>!isEdit(r) && dKey(parseD(r.time))===tdKey).length;
   const sundry = pl.filter(r=>!r.item).length;
   const nLate = [...new Set(pl.map(r=>r.po))].map(poInfo).filter(x=>x.open && x.late>0).length;
   /* Put away and Find item have no tile: put away has its own link (#store, see stStore), opened from a QR on the wall. The old pages still exist (go:putaway, go:find). Issue stays hidden until it runs on real data. */
@@ -3210,7 +3279,7 @@ function scanLogTable(limit){
 }
 function stScan(){
   const r = SC.res, ex1 = M.incomingPlan.find(x=>x.item), ex2 = M.incomingPlan.find(x=>!x.item);
-  const cnt = k => SL.filter(x=>x.status===k).length;
+  const cnt = k => SL.filter(x=>x.status===k && !isEdit(x)).length;
   let res = '';
   if (r && r.err) res = `<div class="sres${r.wait||/^กำลัง/.test(r.err)?'':' bad'}"><b>${r.wait||/^กำลัง/.test(r.err)?'กำลังค้นหา...':'ไม่พบข้อมูล'}</b><span>${esc(r.err)}</span></div>`;
   else if (r && r.type==='PO' && r.lines && r.lines.length>1) {
@@ -3287,7 +3356,7 @@ async function excelOut(){
     /* Summary */
     const all = [...new Set(M.incomingPlan.map(r=>r.po))].map(poInfo), today = dKey(new Date()), tdy = all.filter(x=>dKey(x.d)===today);
     const sum = [['ภาพรวม', ''], ['PO นัดส่งวันนี้', tdy.length], ['รายการรับแล้ววันนี้', `${tdy.reduce((a,x)=>a+x.done,0)} / ${tdy.reduce((a,x)=>a+x.ls.length,0)}`], ['PO ค้างรับ (เลยวันนัด)', all.filter(x=>x.open&&x.late>0).length],
-      ['กล่องรอจัดเก็บ', M.waitingPutaway.length], ['รับไม่ครบ / ไม่ตรงแผน', SL.filter(r=>/^รับ(ไม่ครบ|เกิน)/.test(r.note||'')).length], ['รายการในแผนทั้งหมด', M.incomingPlan.length]];
+      ['กล่องรอจัดเก็บ', M.waitingPutaway.length], ['รับไม่ครบ / ไม่ตรงแผน', shortNow().length], ['รายการในแผนทั้งหมด', M.incomingPlan.length]];
     const ws0 = X.utils.aoa_to_sheet([['Digital Stock · สรุป'],[`ข้อมูล ณ ${TODAY}`],[],...sum.slice(1)]);
     ws0['A1'].s = {font:{name:'Tahoma',sz:16,bold:true,color:{rgb:NAVY}}}; ws0['A2'].s = {font:{name:'Tahoma',sz:10,color:{rgb:'6B7587'}}};
     sum.slice(1).forEach((r,i)=>{ const t = i===2 && r[1] ? 'r' : i===3 && r[1] ? 'a' : i===4 && r[1] ? 'r' : 'b';
