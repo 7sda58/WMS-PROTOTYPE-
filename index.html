@@ -346,6 +346,7 @@ body.staff .tlogo{display:block}
 .shint{margin:-6px 0 0;color:var(--mut);font-size:14px}
 .srowx{display:flex;gap:10px;align-items:stretch}
 .srowx .srow{flex:1}
+.srepr{flex:none;width:72px;border:1px solid var(--line);border-radius:12px;background:#fff;cursor:pointer;font-size:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}.srepr span{font-size:12px;font-weight:600;color:var(--navy)}
 .stick{width:64px;flex:none;border:2px solid #9fb0cc;background:#fff;border-radius:12px;font-size:30px;font-weight:700;color:#fff;cursor:pointer}
 .srowx.on .stick{background:var(--navy);border-color:var(--navy)}
 .srowx.on .srow{border-color:var(--navy);background:#f3f6fc}
@@ -719,6 +720,7 @@ const LOGO_IMG = new Image(); LOGO_IMG.src = LOGO_BW;
 const logoReady = () => LOGO_IMG.complete && LOGO_IMG.naturalWidth > 0 ? Promise.resolve() : LOGO_IMG.decode().catch(()=>{});
 /* Package label (100 x 75 mm at 300 dpi). The QR = this package (PO + Line + box), not the item code. */
 function drawLabel(l, box, nbox){
+  if (l.itemOnly) return drawItemLabel(l);
   const W = 1181, H = 886, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
   const F = (s,w=500,mono) => `${w} ${s}px ${mono?'"IBM Plex Mono",ui-monospace,monospace':'"IBM Plex Sans","Noto Sans Thai",Tahoma,sans-serif'}`;
   const sundry = !l.item, P = 40;
@@ -726,7 +728,7 @@ function drawLabel(l, box, nbox){
   /* header: logo | label type + date */
   const lh = 96; if (LOGO_IMG.naturalWidth) x.drawImage(LOGO_IMG, P, 34, lh*LOGO_IMG.naturalWidth/LOGO_IMG.naturalHeight, lh); else { x.font = F(44,700); x.fillText('HEIL TRAILER', P, 58); }
   x.textAlign = 'right'; x.font = F(sundry?34:38,700); x.fillText(sundry ? 'NO ITEM CODE' : 'RECEIVING LABEL', W-P, 40);
-  x.font = F(28,500); x.fillText(`รับ ${TODAY}${l.by?'  ·  '+l.by:''}`, W-P, 92); x.textAlign = 'left';
+  x.font = F(28,500); x.fillText(`รับ ${l.ymd?ymdShow(l.ymd):TODAY}${l.by?'  ·  '+l.by:''}${l.re?'  ·  พิมพ์ซ้ำ':''}`, W-P, 92); x.textAlign = 'left';
   x.fillRect(P, 148, W-2*P, 6);
   /* QR (right) */
   const qs = 318, qx = W-P-qs, qy = 172, m = qrMatrix(qrData(l, box));
@@ -749,6 +751,25 @@ function drawLabel(l, box, nbox){
   const loc = sundry ? 'PICKUP' : (l.loc || '-'); let fs = 104; x.font = F(fs,700,true);
   while (fs > 52 && x.measureText(loc).width > W-2*P-300) { fs -= 6; x.font = F(fs,700,true); }
   x.fillText(loc, W-P, H-140 + (104-fs)/2); x.textAlign = 'left';
+  return c;
+}
+/* Item label: QR = the item code only (no PO, no box). For finding / checking an item, not for receiving. */
+function drawItemLabel(l){
+  const W = 1181, H = 886, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  const F = (s,w=500,mono) => `${w} ${s}px ${mono?'"IBM Plex Mono",ui-monospace,monospace':'"IBM Plex Sans","Noto Sans Thai",Tahoma,sans-serif'}`, P = 40;
+  x.fillStyle = '#fff'; x.fillRect(0,0,W,H); x.strokeStyle = '#000'; x.lineWidth = 6; x.strokeRect(14,14,W-28,H-28); x.fillStyle = '#000'; x.textBaseline = 'top';
+  const lh = 96; if (LOGO_IMG.naturalWidth) x.drawImage(LOGO_IMG, P, 34, lh*LOGO_IMG.naturalWidth/LOGO_IMG.naturalHeight, lh); else { x.font = F(44,700); x.fillText('HEIL TRAILER', P, 58); }
+  x.textAlign = 'right'; x.font = F(38,700); x.fillText('ITEM LABEL', W-P, 40); x.font = F(28,500); x.fillText('ป้ายรหัสสินค้า', W-P, 92); x.textAlign = 'left';
+  x.fillRect(P, 148, W-2*P, 6);
+  const qs = 440, qx = W-P-qs, qy = 176, m = qrMatrix(l.item);
+  if (m) { const u = qs/(m.n+2); for (let r=0;r<m.n;r++) for (let cc=0;cc<m.n;cc++) if (m.dark(r,cc)) x.fillRect(Math.round(qx+u*(cc+1)), Math.round(qy+u*(r+1)), Math.ceil(u), Math.ceil(u)); }
+  const tw = qx - P - 30; let y = 196;
+  x.font = F(42,600); wrapText(x, l.desc || '', tw, 6).forEach(t=>{ x.fillText(t, P, y); y += 54; });
+  if (l.uom) { x.font = F(32,500); x.fillText(`หน่วย ${l.uom}`, P, y+14); }
+  x.fillRect(P, H-236, W-2*P, 6);
+  x.font = F(26,600); x.fillStyle = '#333'; x.fillText('รหัสสินค้า / ITEM', P, H-212); x.fillStyle = '#000';
+  let fs = 116; x.font = F(fs,700,true); while (fs > 28 && x.measureText(l.item).width > W-2*P) { fs -= 4; x.font = F(fs,700,true); }
+  x.fillText(l.item, P, H-168 + (116-fs)/2);
   return c;
 }
 /* Label size for label printers (e.g. Xprinter XP-420B): any roll size, saved per device */
@@ -813,7 +834,7 @@ async function downloadPDF(){
 }
 
 /* Package ID = receive date + full PO number + Line + box. Old labels (PO last 4 digits) still scan. */
-const pkgId = (l, box=1) => { const po = String(l.po).trim(); return `PKG-${YMD}-${/^\d+$/.test(po) ? po : po.replace(/\D/g,'').slice(-8) || '0'}-${l.line||10}-${String(box).padStart(2,'0')}`; };
+const pkgId = (l, box=1) => { const po = String(l.po).trim(); return `PKG-${l.ymd||YMD}-${/^\d+$/.test(po) ? po : po.replace(/\D/g,'').slice(-8) || '0'}-${l.line||10}-${String(box).padStart(2,'0')}`; };
 /* Plan line -> label data (with who received it, and ordered qty to flag short/over) */
 const sLbl = (r, qty, boxes=1) => ({item:r.item, desc:r.desc, po:r.po, line:r.line, qty, ordered:r.ordered, uom:r.uom, loc:r.loc, supplier:r.supplier, by:AUTH.user||'', boxes});
 /* On-screen preview = the same picture that gets printed */
@@ -2179,6 +2200,22 @@ const lineDone = (r, i) => (r.ordered>0 && r.received>=r.ordered) || lineScanned
 const PRN = (()=>{ try { const o = JSON.parse(localStorage.getItem('dss-printed')||'{}'), t = Date.now() - 30*864e5; Object.keys(o).forEach(k=>{ if (!(o[k] > t)) delete o[k]; }); return o; } catch(e) { return {}; } })();
 const prnKey = r => String(r.po).trim() + '|' + r.line;
 const isPrinted = r => !!PRN[prnKey(r)];
+/* Reprint: a package ID contains its print date, so a reprint must reuse the ORIGINAL date and boxes. With today's date a received box would look new and could be received twice. */
+const PLOG = (()=>{ try { const o = JSON.parse(localStorage.getItem('dss-printlog')||'{}'), t = Date.now() - 90*864e5; Object.keys(o).forEach(k=>{ if (!(o[k] && o[k].t > t)) delete o[k]; }); return o; } catch(e) { return {}; } })();
+function logPrint(r, qty, boxes){ PLOG[prnKey(r)+'|'+YMD] = {ymd:YMD, qty, boxes, t:Date.now()}; try { localStorage.setItem('dss-printlog', JSON.stringify(PLOG)); } catch(e) {} }
+const ymdShow = y => `${y.slice(4,6)}-${MON[+y.slice(2,4)-1]}-20${y.slice(0,2)}`;
+function origPrint(r){   /* label as first printed: scanned codes first (shared by all devices), then this device's print log */
+  const rec = Object.keys(PLOG).filter(k=>k.startsWith(prnKey(r)+'|')).map(k=>PLOG[k]).sort((a,b)=>b.t-a.t)[0] || null;   /* one record per line per print day */
+  const sc = SL.filter(x=>String(x.po)===String(r.po) && x.line==r.line).map(x=>/^PKG-(\d{6})-\d+-\d+-(\d+)$/i.exec(String(x.code||''))).filter(Boolean);
+  if (sc.length) { const ymd = sc[sc.length-1][1], same = PLOG[prnKey(r)+'|'+ymd]; return {ymd, qty: same ? same.qty : null, boxes: Math.max(same ? same.boxes : 1, ...sc.filter(m=>m[1]===ymd).map(m=>+m[2]))}; }
+  if (rec) return rec;
+  const t = PRN[prnKey(r)]; return t ? {ymd:dKey(new Date(t)).slice(2).replace(/-/g,''), qty:null, boxes:1} : null;
+}
+function reprint(rows, name){
+  const jobs = rows.map(r=>({r, o:origPrint(r)})).filter(j=>j.o);
+  if (!jobs.length) return toast('ยังไม่พบประวัติการพิมพ์ของรายการนี้');
+  return printLabels(jobs.map(({r,o})=>({l:{...sLbl(r, o.qty ?? (r.received||r.ordered||r.plan), o.boxes), ymd:o.ymd, re:true}, boxes:o.boxes})), name+'-reprint');
+}
 function markPrinted(rows){ const t = Date.now(); rows.forEach(r=>{ PRN[prnKey(r)] = t; }); try { localStorage.setItem('dss-printed', JSON.stringify(PRN)); } catch(e) {} }
 const dKey = d => d ? `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}` : '';
 const sDay = () => W.day || dKey(new Date());
@@ -2238,8 +2275,9 @@ function stReceive(){
     return `<div class="swrap">${sTop('PO '+esc(W.po),esc(ls[0]?.supplier||''),'back')}${sSteps(S4,1)}
       ${W.addedMsg && W.po===W.justAdded ? `<div class="sok">✓ ${esc(W.addedMsg)}</div>` : ''}
       ${sBtn('printall',`เลือกทั้งหมด แล้วพิมพ์ป้าย (${ls.length} รายการ)`,'Select all lines and show labels','pri')}
+      ${(n=>n?sBtn('repo',`🖨 พิมพ์ซ้ำ (${n} รายการที่เคยพิมพ์)`,'Reprint with the same QR codes'):'')(ls.filter(origPrint).length)}
       <h3 class="sh3">หรือแตะทีละรายการเพื่อนับจำนวน</h3>
-      <div class="slist">${ls.map((r,i)=>{const ok=lineDone(r,i), pr=!ok&&isPrinted(r);return `<button class="srow ${ok?'ok':''}" data-s="item:${i}"><div><b>${esc(r.desc)}</b><span>${r.item?`<span class="mono">${esc(r.item)}</span>`:'<span class="stag">ไม่มีรหัสไอเทม</span>'}</span></div><div class="sr"><b${pr?' style="color:#b4530a"':''}>${ok?'✓':pr?'🖨':esc(r.ordered)}</b><span${pr?' style="color:#b4530a"':''}>${ok?'รับแล้ว':pr?'พิมพ์แล้ว รอสแกนรับ':esc(r.uom)}</span></div></button>`;}).join('')}</div>
+      <div class="slist">${ls.map((r,i)=>{const ok=lineDone(r,i), pr=!ok&&isPrinted(r);return `<div class="srowx"><button class="srow ${ok?'ok':''}" data-s="item:${i}"><div><b>${esc(r.desc)}</b><span>${r.item?`<span class="mono">${esc(r.item)}</span>`:'<span class="stag">ไม่มีรหัสไอเทม</span>'}</span></div><div class="sr"><b${pr?' style="color:#b4530a"':''}>${ok?'✓':pr?'🖨':esc(r.ordered)}</b><span${pr?' style="color:#b4530a"':''}>${ok?'รับแล้ว':pr?'พิมพ์แล้ว รอสแกนรับ':esc(r.uom)}</span></div></button>${origPrint(r)?`<button class="srepr" data-s="reline:${i}" aria-label="พิมพ์ซ้ำ ${esc(r.desc)}">🖨<span>พิมพ์ซ้ำ</span></button>`:''}</div>`;}).join('')}</div>
       ${all?`<div class="sok">✓ รับครบทุกรายการใน PO นี้แล้ว</div>${sBtn('home','กลับหน้าหลัก','Back to home','pri')}`
         :allPrinted?`<div class="swarn">พิมพ์ป้ายครบแล้ว ยังไม่นับว่ารับของ ให้แปะป้ายแล้ว<b>สแกนป้าย</b> ตรวจจำนวนตอนสแกน ระบบจึงบันทึกว่ารับแล้ว</div>${sBtn('cont','📷 รับของต่อเนื่อง','สแกนป้ายรัวๆ กล้องเปิดค้าง บันทึกรับทันที','ok')}${sBtn('go:scan','สแกนทีละกล่อง (แก้จำนวนได้)','Scan one label at a time','')}`:''}
       ${W.delAsk?`<div class="sdel"><b>ลบ PO ${esc(W.po)} (${ls.length} รายการ) ออกจากแผน?</b><span>ทุกเครื่องจะไม่เห็น PO นี้อีก ข้อมูลที่ลบจะเก็บไว้ในแท็บ Deleted ของ Google Sheet กู้คืนได้</span><div class="sdelb"><button class="sbtn" data-s="delno"><b>ยกเลิก</b></button><button class="sbtn danger" data-s="delyes"><b>ยืนยันลบ</b></button></div></div>`
@@ -2257,7 +2295,7 @@ function stReceive(){
       <h3 class="sh3">มากี่กล่อง (1 ป้ายต่อกล่อง)</h3>
       <div class="sqty"><button data-s="bx:-1" aria-label="ลดกล่อง">−</button><input id="wbox" type="number" inputmode="numeric" min="1" max="99" value="${W.box||1}"><button data-s="bx:1" aria-label="เพิ่มกล่อง">+</button></div>
       <p class="sunit">กล่อง</p>
-      ${lineDone(r) || isPrinted(r) ? `<div class="snote">รายการนี้${lineDone(r)?'รับแล้ว':'พิมพ์ป้ายแล้ว'} ถ้าป้ายหายหรือเสียหาย กดต่อเพื่อ<b>พิมพ์ป้ายซ้ำ</b>ได้ (QR ใช้ได้เหมือนเดิม)</div>` : ''}
+      ${lineDone(r) || isPrinted(r) ? `<div class="snote">รายการนี้${lineDone(r)?'รับแล้ว':'พิมพ์ป้ายแล้ว'} ถ้าป้ายหายหรือเสียหาย ให้กดกลับ แล้วกด <b>🖨 พิมพ์ซ้ำ</b> ในหน้า PO จะได้ QR เลขเดิม</div>` : ''}
       ${sBtn('next','ยืนยันจำนวน','Confirm quantity','pri')}</div>`;
   }
   if (W.step===3) {
@@ -2364,9 +2402,11 @@ function stIssue(){
   return `<div class="swrap">${sTop('เสร็จแล้ว','Done')}${sSteps(S3,3)}<div class="sbigok">✓<b>จ่ายของเรียบร้อย</b><span>${esc(pk.mr)} · ${esc(pk.dept)}</span></div>${sBtn('home','กลับหน้าหลัก','Back to home','pri')}</div>`;
 }
 
+const IQ = { n:1 };   /* item label: copies per item */
 function stFind(){
   return `<div class="swrap">${sTop('ค้นหาของ','Find item')}
     <label class="sscan"><span>พิมพ์รหัสหรือชื่อสินค้า</span><input id="wfind" value="${esc(W.q)}" placeholder="เช่น WASHER หรือ FST-0291"></label>
+    <label class="sscan"><span>จำนวนป้ายที่จะพิมพ์ต่อ 1 สินค้า (กดปุ่ม "พิมพ์ QR" ที่รายการด้านล่าง)</span><input id="wiqn" type="number" inputmode="numeric" min="1" max="50" value="${IQ.n}"></label>
     <div id="wfres">${stFindRes()}</div></div>`;
 }
 /* Big item master (Master all part, ~68k items) for Find item. Loaded only when Find is opened. */
@@ -2389,7 +2429,7 @@ function stFindRes(){
     out.push({it:m.it, d:m.d, u:m.u||(sl&&sl[2])||'', oh: sl ? sl[3] : m.oh, ohSrc: sl ? 'SL8' : 'Master', loc: [sl&&sl[5], ...String(m.loc||'').split(' / ')].filter((x,i,a)=>x && a.indexOf(x)===i).join(' / ')}); }
   if (IM.rows) for (const r of IM.rows) { const k = r[0].toLowerCase(); if (seen.has(k) || !hit((r[0]+' '+r[1]).toLowerCase())) continue; out.push({it:r[0], d:r[1], u:r[2], oh:r[3], ohSrc:'SL8', loc:r[5]||''}); }
   out.sort((a,b)=>{ const ea = a.it.toLowerCase()===q ? 0 : a.it.toLowerCase().startsWith(q) ? 1 : 2, eb = b.it.toLowerCase()===q ? 0 : b.it.toLowerCase().startsWith(q) ? 1 : 2; return ea-eb || (b.oh>0)-(a.oh>0); });
-  return `<div class="slist">${out.slice(0,30).map(r=>`<div class="srow"><div><b>${esc(r.d||'-')}</b><span class="mono">${esc(r.it)} · คงเหลือ ${nf(r.oh)} ${esc(r.u)} <small>(${r.ohSrc})</small></span></div><div class="sr"><b class="mono" ${r.loc?'':'style="color:#b3261e"'}>${esc(r.loc||'ไม่มี Location')}</b><span>ตำแหน่ง</span></div></div>`).join('')}</div>
+  return `<div class="slist">${out.slice(0,30).map(r=>`<div class="srow"><div><b>${esc(r.d||'-')}</b><span class="mono">${esc(r.it)} · คงเหลือ ${nf(r.oh)} ${esc(r.u)} <small>(${r.ohSrc})</small></span></div><div class="sr"><b class="mono" ${r.loc?'':'style="color:#b3261e"'}>${esc(r.loc||'ไม่มี Location')}</b><span>ตำแหน่ง</span>${master(r.it)?`<button type="button" class="btn sm" style="margin-top:8px" data-s="itemqr:${esc(r.it)}">พิมพ์ QR</button>`:""}</div></div>`).join('')}</div>
     <p class="sfoot">${out.length ? (out.length>30?`แสดง 30 จาก ${nf(out.length)} รายการ พิมพ์เพิ่มเพื่อให้แคบลง`:`พบ ${nf(out.length)} รายการ`) : 'ไม่พบรายการ'}${MA.rows?` · Master ${nf(MA.rows.length)} รายการ (${esc(MA.at)})`:' · กำลังโหลด Master...'}</p>`;
 }
 function staffView(){ return !W.flow ? staffHome() : {receive:stReceive, putaway:stPut, issue:stIssue, find:stFind, scan:stScan, addpo:stAddPO}[W.flow](); }
@@ -2420,12 +2460,15 @@ function sAct(cmd){
   else if (c==='delno') { W.delAsk = false; render(); return; }
   else if (c==='delyes') { W.delAsk = false; deletePO(W.po); return; }
   else if (c==='tickall') { const pos = sPOs().map(x=>x.po); const all = pos.every(p=>W.pos.has(p)); pos.forEach(p=>all?W.pos.delete(p):W.pos.add(p)); render(); return; }
-  else if (c==='printpos') { const rows = M.incomingPlan.filter(r=>W.pos.has(r.po)); printLabels(rows.map(r=>({l:sLbl(r, r.received||r.plan), boxes:1})), 'PO-x'+W.pos.size); markPrinted(rows); render(); return; }
-  else if (c==='printall') { const ls = sPlanLines(W.po); printLabels(ls.map(r=>({l:sLbl(r, r.received||r.ordered||r.plan), boxes:1})), 'PO-'+W.po); markPrinted(ls); render(); return; }
+  else if (c==='printpos') { const rows = M.incomingPlan.filter(r=>W.pos.has(r.po)); printLabels(rows.map(r=>({l:sLbl(r, r.received||r.plan), boxes:1})), 'PO-x'+W.pos.size); markPrinted(rows); rows.forEach(r=>logPrint(r, r.received||r.plan, 1)); render(); return; }
+  else if (c==='itemqr') { const r = master(a); if (!r) return toast('ไม่พบรหัสนี้ใน Item Master'); printLabels([{l:{itemOnly:true, item:r[0], desc:r[1], uom:r[2]}, boxes:IQ.n}], 'ITEM-'+r[0].replace(/[^\w.-]+/g,'_')); return; }
+  else if (c==='printall') { const ls = sPlanLines(W.po); printLabels(ls.map(r=>({l:sLbl(r, r.received||r.ordered||r.plan), boxes:1})), 'PO-'+W.po); markPrinted(ls); ls.forEach(r=>logPrint(r, r.received||r.ordered||r.plan, 1)); render(); return; }
   else if (c==='item') { W.li = +a; W.qty = sPlanLines(W.po)[W.li].ordered; W.box = 1; W.step = 2; }
   else if (c==='q') { W.qty = Math.max(0, W.qty + +a); }
   else if (c==='bx') { W.box = Math.min(99, Math.max(1, (W.box||1) + +a)); }
-  else if (c==='print') { const r = sPlanLines(W.po)[W.li], n = W.box||1; printLabels([{l:sLbl(r, W.qty, n), boxes:n}], r.po+'-L'+r.line); markPrinted([r]); W.step = 1; }
+  else if (c==='print') { const r = sPlanLines(W.po)[W.li], n = W.box||1; printLabels([{l:sLbl(r, W.qty, n), boxes:n}], r.po+'-L'+r.line); markPrinted([r]); logPrint(r, W.qty, n); W.step = 1; }
+  else if (c==='reline') { const r = sPlanLines(W.po)[+a]; reprint([r], r.po+'-L'+r.line); return; }
+  else if (c==='repo') { reprint(sPlanLines(W.po), 'PO-'+W.po); return; }
   else if (c==='cont') { DONE.row = null; contOpen(); return; }
   else if (c==='donenext') { DONE.row = null; render(); const i = document.getElementById('wsc') || document.getElementById('wscan'); if (i) camOpen(i.id); return; } /* next box: open the camera at once (inside the tap, so the phone allows it) */
   else if (c==='pk') { DONE.row = null; const x = M.waitingPutaway[+a]; if (x) { W.pkItem = x; W.ploc = x.plan||''; W.pnote = ''; } render(); setTimeout(()=>{ const i = document.getElementById('wploc'); if (i) { i.focus(); i.select(); } }, 60); return; }
@@ -3191,6 +3234,7 @@ document.addEventListener('input', e => {
   if (id==='wscqty') { SC.qty = e.target.value; const w = document.getElementById('wscqw'); if (w) w.innerHTML = qtyWarn(); }
   if (id==='wploc') { W.ploc = e.target.value; }
   if (id==='wpnote') { W.pnote = e.target.value; }
+  if (id==='wiqn') { IQ.n = Math.min(50, Math.max(1, Math.round(+e.target.value)||1)); }
   if (id==='wfind') { W.q = e.target.value; $('#wfres').innerHTML = stFindRes(); }
   if (id==='wqty') { W.qty = Math.max(0, +e.target.value||0); }
   if (id==='wbox') { W.box = Math.min(99, Math.max(1, Math.round(+e.target.value)||1)); }
