@@ -499,9 +499,8 @@ body.staff .tlogo{display:block}
   .rqp-qr{display:inline-block;border:1.5mm solid #000;border-radius:4mm;padding:3mm;line-height:0}
   .rqp-steps{text-align:left;font-size:14pt;line-height:1.9;margin:10mm auto 0;max-width:165mm}
   .rqp-note{font-size:10pt;margin-top:8mm;color:#333}
-  .fqs{width:210mm;height:296mm;box-sizing:border-box;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(4,1fr);font-family:"Sarabun","Tahoma","Leelawadee UI",sans-serif;color:#000}
-  .fqs>div{border:.2mm dashed #888;display:flex;align-items:center;gap:4mm;padding:6mm}.fqs>div>span:first-child{flex:none;line-height:0}
-  .fqs b{display:block;font-size:20pt;line-height:1.3}.fqs small{display:block;font-size:12pt;line-height:1.5;margin-top:2mm}
+  .fqs{width:210mm;height:296mm;box-sizing:border-box;display:grid;overflow:hidden;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  .fqs>div{min-width:0;min-height:0;border:.2mm dashed #999;padding:2mm;box-sizing:border-box;line-height:0}.fqs svg{width:100%;height:100%}
 }
 .fcmon{width:100%;height:auto;display:block}.fcsp{width:120px;height:30px;display:block}
 .fcm{font-size:12px;font-weight:600}.fcup{color:#b3261e;font-weight:800}.fcdn{color:#1f6fd6;font-weight:800}
@@ -2408,20 +2407,46 @@ function stIssue(){
 
 /* QR that opens find.html: anyone scans it, types an item code or name, sees name + location. No login, no key, nothing secret in it. */
 const finderUrl = () => APP_URL.replace(/[^/]*$/, '') + 'find.html';
+/* Poster drawn as one SVG (1000 x 1414, A-series ratio) so every print size is the same picture */
+let FPN = 0;
+function findPoster(){
+  const m = qrMatrix(finderUrl()); if (!m) return `<p>${esc(finderUrl())}</p>`;
+  const id = 'fp' + (++FPN), B = '#0b48ad', R = '#e2142d', q = 520, u = q / m.n, qx = (1000 - q) / 2, qy = 286;
+  let d = ''; for (let r=0;r<m.n;r++) for (let c=0;c<m.n;c++) if (m.dark(r,c)) d += `M${c} ${r}h1v1h-1z`;
+  const ray = (x1,y1,x2,y2) => `<path d="M${x1} ${y1}L${x2} ${y2}" stroke="${R}" stroke-width="15" stroke-linecap="round"/>`;
+  const step = (x,n,a,b) => `<circle cx="${x}" cy="1212" r="38" fill="${R}"/><text x="${x}" y="1228" text-anchor="middle" font-size="44" font-weight="700" fill="#fff">${n}</text><text x="${x+52}" y="1205" font-size="32" font-weight="700">${a}</text><text x="${x+52}" y="1245" font-size="32">${b}</text>`;
+  return `<svg class="fposter" viewBox="0 0 1000 1414" role="img" aria-label="ป้าย QR ค้นหาไอเทมในคลัง" font-family="'Noto Sans Thai','IBM Plex Sans','Leelawadee UI',Tahoma,sans-serif" fill="#14202f">
+    <defs><clipPath id="${id}"><rect width="1000" height="1414" rx="38"/></clipPath></defs>
+    <g clip-path="url(#${id})"><rect width="1000" height="1414" fill="#fff"/>
+      <path d="M0 150V272C150 196 350 164 680 146Z" fill="${R}"/><path d="M0 0H1000V128C800 176 560 134 340 160C200 176 90 196 0 222Z" fill="${B}"/>
+      <path d="M0 1350C260 1318 620 1376 1000 1326V1414H0Z" fill="${R}"/><path d="M0 1364C280 1334 640 1388 1000 1342V1414H0Z" fill="${B}"/></g>
+    <g fill="none" stroke="#fff" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"><path d="M92 134V66L156 28L220 66V134"/></g>
+    <g fill="#fff"><path d="M138 70h14v9h8v-9h14v28h-36z"/><path d="M116 104h14v9h8v-9h14v28h-36zM160 104h14v9h8v-9h14v28h-36z"/><rect x="250" y="28" width="4" height="106"/></g>
+    <text x="284" y="106" font-size="66" font-weight="700" fill="#fff" textLength="560" lengthAdjust="spacingAndGlyphs">ค้นหาไอเทมในคลัง</text>
+    <path d="M878 108L898 56H918L898 108ZM914 108L934 56H954L934 108Z" fill="${R}"/>
+    <rect x="186" y="242" width="628" height="628" rx="46" fill="#dbe3f0"/><rect x="190" y="236" width="620" height="620" rx="44" fill="#fff" stroke="#c9d5e8" stroke-width="3"/>
+    <path transform="translate(${qx} ${qy}) scale(${u})" d="${d}" fill="#000" shape-rendering="crispEdges"/>
+    ${ray(836,262,858,222)}${ray(858,292,900,262)}${ray(866,328,912,330)}${ray(164,800,118,792)}${ray(160,832,116,856)}${ray(176,860,152,900)}
+    <path d="M150 920H884Q912 920 904 946L884 1014Q876 1040 850 1040H116Q88 1040 96 1014L116 946Q124 920 150 920Z" fill="${B}"/>
+    <path d="M62 932H88L58 1028H32ZM942 932H968L938 1028H912Z" fill="${R}"/>
+    <text x="500" y="1000" font-size="58" font-weight="700" fill="#fff" text-anchor="middle" textLength="690" lengthAdjust="spacingAndGlyphs">สแกน QR เพื่อค้นหารหัสไอเทม</text>
+    <text x="500" y="1112" font-size="38" text-anchor="middle">เห็นชื่อและตำแหน่งจัดเก็บได้ทันที <tspan fill="${R}" font-weight="700">•</tspan> ไม่ต้องล็อกอิน</text>
+    ${step(66,1,'เปิดกล้องมือถือ','สแกน QR')}${step(392,2,'พิมพ์รหัสไอเทม','หรือชื่อสินค้า')}${step(722,3,'ดูชื่อและ','ตำแหน่งจัดเก็บ')}
+  </svg>`;
+}
 function stFindQR(){
   return `<div class="swrap">${sTop('QR ค้นหาไอเทม','QR for finding items')}
-    <div class="scard" style="text-align:center;align-items:center"><div class="rqpubqr">${rqQR(finderUrl(), 55)}</div><b class="big">สแกนแล้วพิมพ์รหัสไอเทม</b><span>เห็นชื่อและตำแหน่งทันที ไม่ต้องล็อกอิน</span></div>
-    ${sBtn('fqprint:small','🖨 พิมพ์ดวงเล็ก (8 ดวงต่อ A4)','Small, 8 per A4: cut and stick','pri')}
-    ${sBtn('fqprint:big','🖨 พิมพ์ดวงใหญ่ (A4 เต็มแผ่น)','One large A4 poster')}
+    <div style="width:min(360px,100%);margin:0 auto;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff;line-height:0">${findPoster()}</div>
+    ${sBtn('fqprint:3','🖨 พิมพ์ดวงเล็ก (9 ดวงต่อ A4)','About 7 x 10 cm each','pri')}
+    ${sBtn('fqprint:2','🖨 พิมพ์ดวงกลาง (4 ดวงต่อ A4)','About 10 x 15 cm each')}
+    ${sBtn('fqprint:1','🖨 พิมพ์ดวงใหญ่ (A4 เต็มแผ่น)','One per A4')}
     <a class="sbtn" href="${esc(finderUrl())}" target="_blank" rel="noopener" style="text-decoration:none"><b>เปิดหน้าค้นหา</b><span>Open the page</span></a>
     <p class="sfoot">ทุกดวงเป็น QR เดียวกัน แปะกี่จุดก็ได้</p></div>`;
 }
-function findQrPrint(kind){
-  const url = finderUrl();
+function findQrPrint(k){
+  const n = Math.min(3, Math.max(1, +k||1));
   let box = document.getElementById('rqPrint'); if (!box) { box = document.createElement('div'); box.id = 'rqPrint'; document.body.appendChild(box); }
-  box.innerHTML = kind==='small'
-    ? `<section class="fqs">${`<div><span>${rqQR(url, 50)}</span><span><b>ค้นหา<br>ไอเทม</b><small>สแกนแล้วพิมพ์รหัส<br>ดูชื่อและตำแหน่ง</small></span></div>`.repeat(8)}</section>`
-    : `<section class="rqf rqposter"><h1>ค้นหาไอเทม</h1><p class="rqp-sub">ดูชื่อและตำแหน่งสินค้า ไม่ต้องล็อกอิน</p><div class="rqp-qr">${rqQR(url, 115)}</div><ol class="rqp-steps"><li>เปิดกล้องมือถือ สแกน QR</li><li>พิมพ์รหัสไอเทม หรือชื่อสินค้า</li><li>ดูตำแหน่งในกรอบสีเขียว</li></ol></section>`;
+  box.innerHTML = `<section class="fqs" style="grid-template-columns:repeat(${n},1fr);grid-template-rows:repeat(${n},1fr)">${Array.from({length:n*n}, ()=>`<div ${n===1?'style="border:0;padding:8mm"':''}>${findPoster()}</div>`).join('')}</section>`;
   document.body.classList.add('rqprinting');
   const done = () => { document.body.classList.remove('rqprinting'); window.removeEventListener('afterprint', done); };
   window.addEventListener('afterprint', done);
