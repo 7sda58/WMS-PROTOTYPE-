@@ -434,6 +434,21 @@ body.staff .tlogo{display:block}
 .camStat.big{white-space:normal;border-radius:18px;padding:10px 18px 12px;min-width:min(80vw,320px)}.cloc{display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.2}.cloc span{font-size:14px;opacity:.9}.cloc b{font-size:40px;letter-spacing:.02em}.cloc i{font-style:normal;font-size:13px;opacity:.9;max-width:80vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #camNote{background:#fff;color:#14284b}#camNote[hidden]{display:none}
 .pnw{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pnw button{border:2px solid #d5dbe5;background:#fff;border-radius:12px;padding:12px 8px;font:600 15px inherit;font-family:inherit;cursor:pointer;color:#141d2b}.pnw button.on{border-color:#1f56b8;background:#eef3fc;color:#1f56b8}
+/* 14-Dec: edit sheet fields, staff put-away history, supervisor stored list */
+.pnf{display:grid;grid-template-columns:1.4fr 1fr;gap:10px}.pnf label{font-size:15px;font-weight:600;display:flex;flex-direction:column;gap:4px}.pnf input{width:100%;box-sizing:border-box}.pnh{font-size:13px;color:#a05f00;min-height:0}
+.shseg{display:grid;grid-template-columns:1fr 1fr;background:#e7ebf2;border-radius:12px;padding:4px;gap:4px}.shseg button{border:0;background:transparent;border-radius:9px;padding:11px 6px;font:600 15px inherit;font-family:inherit;color:#3b4658;cursor:pointer}.shseg button.on{background:#fff;color:#14284b;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.shbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.shbar .shseg{flex:1;min-width:200px}.shme{border:2px solid #d5dbe5;background:#fff;border-radius:12px;padding:10px 12px;font:600 14px inherit;font-family:inherit;cursor:pointer;color:#3b4658}.shme.on{border-color:#1f56b8;background:#eef3fc;color:#1f56b8}
+.shq{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:16px;font-family:inherit}
+.shempty{text-align:center;color:var(--mut);padding:24px 8px}
+.srow .shm{display:block;font-size:13px;margin-top:2px}
+.sed{margin-top:6px;border:1.5px solid #c9d1dd;background:#fff;border-radius:10px;padding:6px 10px;font:600 14px inherit;font-family:inherit;color:#1f56b8;cursor:pointer;white-space:nowrap}
+.tg{display:inline-block;font-size:12px;font-weight:600;border-radius:6px;padding:1px 6px;margin-left:4px;vertical-align:middle}.tg.ed{background:#e6eefc;color:#1f56b8}.tg.bad{background:#fbe8e6;color:#c0352b}
+.pwt td{vertical-align:middle}.pwt tr.pwday td{background:#f3f6fa;font-weight:700;color:#14284b;padding:7px 12px;font-size:13px}
+.pwi b{display:block;font-weight:600}.pwi .mono{font-size:12.5px;color:var(--mut)}
+.pwl{font-weight:700;font-size:15px}.pwl.mm{background:#fdf1d8;border-radius:6px;padding:2px 6px}.pwsys{display:block;font-size:12px;color:#a05f00;margin-top:2px}
+.pwe{border:1px solid var(--line);background:#fff;border-radius:8px;width:34px;height:30px;font-size:15px;cursor:pointer;color:#1f56b8}.pwe:hover{background:#eef3fc}
+.btn.on{background:#eef3fc;border-color:#1f56b8;color:#1f56b8}
+
 .crow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .cchip{border:0;background:rgba(255,255,255,.16);color:#fff;border-radius:999px;height:38px;padding:0 14px;font:600 13px inherit;font-family:inherit;cursor:pointer;backdrop-filter:blur(4px)}.cchip:disabled{opacity:.35}
 .cflash{position:absolute;inset:0 0 8% 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;opacity:0;pointer-events:none!important}
@@ -663,6 +678,7 @@ tr[data-q][hidden],.rxitem[hidden]{display:none}
   .rxv .t td:before{content:attr(data-h);display:block;font-size:11px;color:var(--mut);font-weight:500}
   .rxv .t td[data-h="สินค้า"]{grid-column:1/-1;order:-1;font-weight:600;font-size:15px}.rxv .t td[data-h="สินค้า"]:before{display:none}
   .rxv .t tr[hidden]{display:none}
+@media(max-width:700px){#view .rxv table.t.pwt thead{display:none}#view table.t.pwt,#view .t.pwt tbody{display:block}#view .t.pwt tr{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:10px 12px;border-bottom:1px solid var(--line2)}#view .t.pwt td{display:block;border:0;padding:0;font-size:13px;white-space:normal!important}#view .t.pwt td:before{display:none}#view .t.pwt tr.pwday{display:block;padding:0}#view .t.pwt tr.pwday td{display:block;padding:7px 12px}#view .t.pwt td.pwi{grid-column:1;grid-row:1;order:0;font-size:14px}#view .t.pwt td.pwloc{grid-column:2;grid-row:1;text-align:right!important}#view .t.pwt td.pwq{grid-column:1;grid-row:2;color:var(--mut)}#view .t.pwt td.pwpo{grid-column:1;grid-row:3;color:var(--mut)}#view .t.pwt td.pwpo br{display:none}#view .t.pwt td.pwt0{grid-column:2;grid-row:2;text-align:right!important;color:var(--mut)}#view .t.pwt td.pwbtn{grid-column:2;grid-row:3;text-align:right!important}#view .t.pwt tr[hidden]{display:none}}
   .rxin{padding:14px 14px 28px}
   .rxitem{padding:10px 12px}
 }
@@ -1149,6 +1165,26 @@ P.receiving = () => {
     `<div class="rxbar">${rangeSeg('f', R.f)}<div class="seg"><button class="${R.view==='box'?'on':''}" data-rx="view:box">ทีละกล่อง</button><button class="${R.view==='po'?'on':''}" data-rx="view:po">ตาม PO</button></div>${rxSearch('ค้นหา PO, Item, ชื่อสินค้า, Location, คนรับ')}<span class="rxn d"></span>${R.st?`<button class="btn sm" data-rx="st:${R.st}">ล้างตัวกรองสถานะ ✕</button>`:''}</div>` + body + '</div>' + rxDrawer();
 };
 
+/* 14-Dec: stored list made simpler: 5 columns, grouped by day, one location column (amber when not the system location), clear ✎ button */
+const hm = t => { const d = new Date(t); return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; };
+const dayLbl = t => { const d0 = dayStart(); if (t>=d0) return 'วันนี้'; if (t>=d0-864e5) return 'เมื่อวาน'; const d = new Date(t); return `${String(d.getDate()).padStart(2,'0')}-${MON3[d.getMonth()]}`; };
+const locOff = p => isReal(p.planLoc) && !!p.loc && normLoc(p.loc)!==normLoc(p.planLoc);
+function pwStored(stored, bar){
+  const sh = stored.filter(p=>(!S.pw.mm || locOff(p)) && (!S.pw.ed || p.ed));
+  const nMm = stored.filter(locOff).length, nEd = stored.filter(p=>p.ed).length;
+  const tog = (k, l, n) => `<button class="btn sm ${S.pw[k]?'on':''}" data-rx="pwx:${k}">${l} (${n})</button>`;
+  const groups = []; sh.forEach(p=>{ const k = dayLbl(p.storedT); let g = groups[groups.length-1]; if (!g || g.k!==k) groups.push(g = {k, L:[]}); g.L.push(p); });
+  const row = p => `<tr class="click" data-rx="open:${esc(p.code)}" data-q="${esc(qKey(p))}">
+    <td class="nw pwt0">${hm(p.storedT)}</td>
+    <td class="pwi"><b>${esc(p.desc||'-')}</b><span class="mono">${p.item ? esc(p.item) : NOCODE}</span> ${p.item ? slotChip(p.item) : ''}${p.ed?'<span class="tg ed">แก้แล้ว</span>':''}</td>
+    <td class="nw pwq">${esc(p.qty)} ${esc(p.uom)}</td>
+    <td class="pwloc">${p.loc ? `<span class="mono pwl ${locOff(p)?'mm':''}">${esc(p.loc)}</span>${locOff(p)?`<span class="pwsys">⚠ ระบบ: <span class="mono">${esc(p.planLoc)}</span></span>`:''}` : '<span class="chip c-r">ไม่มี Location</span>'}</td>
+    <td class="nw pwpo"><span class="mono">${esc(p.po)}</span> <span class="d">/ ${esc(p.line)}</span><br> <span class="d">· ${esc(p.storedBy||'-')}</span></td>
+    <td class="pwbtn"><button class="pwe" data-rx="pedit:${esc(p.code)}" title="แก้ตำแหน่ง จำนวน หมายเหตุ" aria-label="แก้ไข">✎</button></td></tr>`;
+  const tbl = `<div class="scroll"><table class="t pwt"><thead><tr><th>เวลา</th><th>สินค้า</th><th>จำนวน</th><th>ตำแหน่ง</th><th>PO / ผู้เก็บ</th><th></th></tr></thead><tbody>${groups.map(g=>`<tr class="pwday" data-q="${esc(g.L.map(qKey).join(' '))}"><td colspan="6">${g.k} · ${g.L.length} กล่อง</td></tr>${g.L.map(row).join('')}`).join('')}</tbody></table></div>`;
+  return bar(rangeSeg('pf', S.pw.f) + tog('mm','วางไม่ตรง', nMm) + tog('ed','แก้แล้ว', nEd)) + panel('จัดเก็บแล้ว', sh.length ? tbl : rxEmpty(stored.length ? 'ไม่มีรายการตามตัวกรอง' : 'ยังไม่มีการจัดเก็บในช่วงนี้'),
+    {flush:true, sub:`${sh.length} กล่อง · ✎ = แก้ตำแหน่ง จำนวน หมายเหตุ · สีเหลือง = วางไม่ตรงตำแหน่งระบบ`});
+}
 P.putaway = () => {
   const all = pkgs(), t = ['waiting','stored','itemloc','other'].includes(S.tab.putaway) ? S.tab.putaway : 'waiting';
   const waiting = all.filter(p=>p.status==='waiting').sort((a,b)=>a.t0-b.t0);
@@ -1163,7 +1199,8 @@ P.putaway = () => {
   let body = '';
   if (t==='waiting') body = bar() + panel('รอจัดเก็บ', waiting.length ? table([{h:'รอมาแล้ว',f:p=>`<span class="chip ${ageTone(p.t0)}">${tAge(p.t0)}</span>`,c:'nw'},{h:'Item',f:itemTd},{h:'สินค้า',f:p=>esc(p.desc)},{h:'จำนวน',f:p=>`${esc(p.qty)} ${esc(p.uom)}`,c:'nw'},{h:'ไปเก็บที่ (Location ระบบ)',f:p=>p.planLoc?`<b class="mono">${esc(p.planLoc)}</b>`:'<span class="chip c-r">ไม่มี Location</span>'},{h:'PO / Line / กล่อง',f:p=>`<span class="mono">${esc(p.po)}</span> <span class="d">/ ${esc(p.line)} / ${esc(p.box||'-')}</span>`,c:'nw'},{h:'รับเมื่อ',f:p=>`${tShow(p.t0)}${p.by?' · '+esc(p.by):''}`,c:'nw'}], waiting, {rowAttr:rowOpen}) : rxEmpty('ไม่มีของรอจัดเก็บ 🎉'),
     {flush:true, sub:'เรียงจากรอนานสุด · สีส้ม = เกิน 4 ชม. · สีแดง = เกิน 1 วัน · แตะแถวเพื่อดูรายละเอียด'});
-  if (t==='stored') body = bar(rangeSeg('pf', S.pw.f)) + panel('จัดเก็บแล้ว', stored.length ? table([{h:'เก็บเมื่อ',f:p=>tShow(p.storedT),c:'nw'},{h:'Item',f:itemTd},{h:'สินค้า',f:p=>esc(p.desc)},{h:'จำนวน',f:p=>`${esc(p.qty)} ${esc(p.uom)}`,c:'nw'},{h:'Location',f:locTd},{h:'Location ระบบ',f:p=>`<span class="mono d">${esc(p.planLoc||'-')}</span>`},{h:'เก็บโดย',f:p=>esc(p.storedBy||'-')},{h:'PO / Line',f:p=>`<span class="mono">${esc(p.po)}</span> <span class="d">/ ${esc(p.line)}</span>`,c:'nw'}], stored, {rowAttr:rowOpen}) : rxEmpty('ยังไม่มีการจัดเก็บในช่วงนี้'),
+  if (t==='stored') body = pwStored(stored, bar);
+  if (t==='stored-old') body = bar(rangeSeg('pf', S.pw.f)) + panel('จัดเก็บแล้ว', stored.length ? table([{h:'เก็บเมื่อ',f:p=>tShow(p.storedT),c:'nw'},{h:'Item',f:itemTd},{h:'สินค้า',f:p=>esc(p.desc)},{h:'จำนวน',f:p=>`${esc(p.qty)} ${esc(p.uom)}`,c:'nw'},{h:'Location',f:locTd},{h:'Location ระบบ',f:p=>`<span class="mono d">${esc(p.planLoc||'-')}</span>`},{h:'เก็บโดย',f:p=>esc(p.storedBy||'-')},{h:'PO / Line',f:p=>`<span class="mono">${esc(p.po)}</span> <span class="d">/ ${esc(p.line)}</span>`,c:'nw'}], stored, {rowAttr:rowOpen}) : rxEmpty('ยังไม่มีการจัดเก็บในช่วงนี้'),
     {flush:true, sub:`${stored.length} กล่อง · ⚠ = วางไม่ตรง Location ในระบบ · แตะแถวเพื่อดูหรือแก้ไข`});
   if (t==='pickup') body = bar() + panel(`รอผู้ใช้มารับ (${wpick.length})`, wpick.length ? table([{h:'รอมาแล้ว',f:p=>`<span class="chip ${ageTone(p.t0)}">${tAge(p.t0)}</span>`,c:'nw'},{h:'สินค้า',f:p=>esc(p.desc)},{h:'จำนวน',f:p=>`${esc(p.qty)} ${esc(p.uom)}`,c:'nw'},{h:'PO / Line',f:p=>`<span class="mono">${esc(p.po)}</span> <span class="d">/ ${esc(p.line)}</span>`,c:'nw'},{h:'ผู้ขาย',f:p=>esc(p.supplier||'-')},{h:'รับเข้าโดย',f:p=>esc(p.by||'-')}], wpick, {rowAttr:rowOpen}) : rxEmpty('ไม่มีของรอผู้ใช้มารับ'),
     {flush:true, sub:NOCODE+' ไม่ต้องจัดเก็บ วางที่จุดรอรับ', style:'margin-bottom:14px'}) +
@@ -1451,6 +1488,8 @@ document.addEventListener('click', e => {
   const v = el.dataset.rx, i = v.indexOf(':'), c = i<0 ? v : v.slice(0,i), a = i<0 ? '' : v.slice(i+1);
   if (el.classList.contains('rxdraw') && e.target!==el) return;   /* a tap inside the panel is not a tap on the backdrop */
   if (c==='edit') return rxeOpen(a); if (c==='editok') return rxeSave();
+  if (c==='pedit') { if (RXE && RXE.busy) return; if (rxeDirty() && !confirm('ยังไม่ได้บันทึกที่แก้ไว้ ปิดเลยไหม?')) return; RXE = null; S.rv.open = a; return rxeOpen(a); }
+  if (c==='pwx') { S.pw[a] = !S.pw[a]; render(); return; }
   if (c==='editloc') { if (RXE) { RXE.loc = a; RXE.msg = ''; render(); } return; }
   if (RXE && RXE.busy) return;
   if (c==='editno') RXE = null;
@@ -2378,7 +2417,7 @@ P.kpi = () => {
 
 /* ================= STAFF MODE (simple, step-by-step, Thai first) ================= */
 const W = { pos:new Set(), flow:null, step:0, po:null, li:0, qty:0, done:{}, pk:0, scan:null, ml:0, mq:{}, mscan:{}, q:'' };
-const sReset = () => (DONE.row = null, Q.code = '', putClose(), Object.assign(W, { flow:null, step:0, po:null, li:0, qty:0, pk:0, scan:null, ml:0, mq:{}, mscan:{}, delAsk:false, pkItem:null, ploc:'', pnote:'' }));
+const sReset = () => (DONE.row = null, Q.code = '', putClose(), Object.assign(W, { flow:null, step:0, po:null, li:0, qty:0, pk:0, scan:null, ml:0, mq:{}, mscan:{}, delAsk:false, pkItem:null, ploc:'', pnote:'', stab:'scan' }));
 const sBtn = (cmd, th, en, cls='') => `<button class="sbtn ${cls}" data-s="${esc(cmd)}"><b>${th}</b>${en?`<span>${en}</span>`:''}</button>`;
 const sSteps = (labels, cur) => `<div class="ssteps">${labels.map((l,i)=>`<div class="${i<cur?'done':i===cur?'cur':''}"><i>${i<cur?'✓':i+1}</i><span>${l}</span></div>`).join('')}</div>`;
 const sTop = (th, en, back='home') => `<div class="stop"><button class="sback" data-s="${back}">‹ กลับ</button><div><h2>${th}</h2><p>${en}</p></div></div>`;
@@ -2763,7 +2802,11 @@ function sAct(cmd){
   else if (c==='qrs') { W.qrn = +a; render(); return; }
   else if (c==='qrprint') { const q = W.qrk==='staff' && canSup() ? 'staff' : W.qrk==='store' ? true : false; findQrPrint([1,2,3].includes(+W.qrn) ? +W.qrn : 3, q); return; }
   else if (c==='putcam') { contOpen('put'); return; }
-  else if (c==='pnw') { NOTE.why = a; noteDraw(); return; }
+  else if (c==='pnw') { NOTE.why = NOTE.why===a ? '' : a; noteDraw(); return; }
+  else if (c==='sedit') { noteOpen(a); return; }
+  else if (c==='stab') { W.stab = a; render(); window.scrollTo(0,0); return; }
+  else if (c==='shf') { W.shf = a; render(); return; }
+  else if (c==='shme') { W.shme = !W.shme; render(); return; }
   else if (c==='pnsave') { return noteSave(); }
   else if (c==='pnclose') { noteClose(); return; }
   else if (c==='putok') { return putSave(); }
@@ -2922,7 +2965,7 @@ function camUI(){
       <div class="cflash" id="camFlash"><i id="camIcon">✓</i><b id="camFlashT"></b></div>
       <div class="cbot">
         <div id="camStat" class="camStat">เล็ง QR ให้อยู่ในกรอบ</div>
-        <div class="crow"><button type="button" id="camNcBtn" class="cchip"></button><button type="button" id="camUndo" class="cchip" disabled>↶ ยกเลิก</button><button type="button" id="camNote" class="cchip" hidden>📝 หมายเหตุ</button></div>
+        <div class="crow"><button type="button" id="camNcBtn" class="cchip"></button><button type="button" id="camUndo" class="cchip" disabled>↶ ยกเลิก</button><button type="button" id="camNote" class="cchip" hidden>✏️ แก้ไข</button></div>
       </div>
     </div>
     <label class="sbtn camPhoto"><b>แนบรูป / ถ่ายรูป QR</b><span>Use a photo instead</span><input type="file" id="camFile" accept="image/*" hidden></label></div>`;
@@ -2931,7 +2974,7 @@ function camUI(){
   o.addEventListener('click', e=>{ if (e.target===o) camClose(); });
   o.querySelector('#camFile').onchange = e=>{ const f = e.target.files[0]; e.target.value = ''; if (f) camFromFile(f); };
   o.querySelector('#camUndo').onclick = contUndo;
-  o.querySelector('#camNote').onclick = noteOpen;
+  o.querySelector('#camNote').onclick = () => noteOpen();
   o.querySelector('#camDoneBtn').onclick = camClose;
   o.querySelector('#camNcBtn').hidden = true; /* every box goes to รอจัดเก็บ */
   o.querySelector('#camNcBtn').onclick = ()=>{ CONT.nc = CONT.nc==='waitpick' ? 'waiting' : 'waitpick'; try { localStorage.setItem('dss-contnc', CONT.nc); } catch(x) {} contUI(); };
@@ -3025,12 +3068,33 @@ function qPick(){
   Q.code = ''; putClose(); Object.assign(SC, {res:r, status:'picked', note:'', loc:r.loc||'', by, qty:r.qty!=null?String(r.qty):''}); scanSave();
 }
 const putLocs = l => [...new Set(splitLoc(l))].filter(x=>isReal(x) && x!=='PICKUP AREA');
+/* 14-Dec: put-away history for staff (from the shared log, every device). Staff may edit boxes stored today; older ones go to the supervisor */
+const staffCanEdit = p => !!p && ['stored','other'].includes(p.status) && (canSup() || (p.storedT||0) >= dayStart());
+function stHist(){
+  const f = W.shf==='7' ? '7' : 'today', from = f==='7' ? dayStart()-6*864e5 : dayStart(), me = AUTH.user||'';
+  let L = pkgs().filter(p=>p.storedT>=from && (p.status==='stored' || p.status==='other'));
+  if (W.shme && me) L = L.filter(p=>p.storedBy===me);
+  L.sort((a,b)=>b.storedT-a.storedT); const more = L.length>300; L = L.slice(0,300);
+  const top = `<div class="shbar"><div class="shseg"><button class="${f==='today'?'on':''}" data-s="shf:today">วันนี้</button><button class="${f==='7'?'on':''}" data-s="shf:7">7 วัน</button></div>${me?`<button class="shme ${W.shme?'on':''}" data-s="shme">เฉพาะที่ฉันเก็บ</button>`:''}</div>
+    <input id="shq" class="shq" placeholder="ค้นหา รหัส ชื่อ หรือตำแหน่ง" value="${esc(W.shq||'')}" autocomplete="off" enterkeyhint="search">`;
+  if (!L.length) return top + `<p class="shempty">ยังไม่มีการจัดเก็บ${f==='7'?'ใน 7 วัน':'วันนี้'}</p>`;
+  const groups = []; L.forEach(p=>{ const k = dayLbl(p.storedT); let g = groups[groups.length-1]; if (!g || g.k!==k) groups.push(g = {k, L:[]}); g.L.push(p); });
+  const q = String(W.shq||'').toLowerCase().trim();
+  const row = p => { const k = qKey(p); return `<div class="srow" data-q="${esc(k)}" ${q && !k.includes(q) ? 'hidden' : ''}><div><b>${esc(p.desc||'')}</b><span class="mono">${esc(p.item||'ไม่มีรหัสไอเทม')}${p.box?` · กล่อง ${esc(p.box)}`:''} · ${esc(p.qty)} ${esc(p.uom)}</span>
+    <span class="shm">${hm(p.storedT)}${p.storedBy?' · '+esc(p.storedBy):''} · PO ${esc(p.po)}/${esc(p.line)}${p.ed?'<span class="tg ed">แก้แล้ว</span>':''}${p.status==='other'?'<span class="tg bad">ผิดปกติ</span>':''}</span></div>
+    <div class="sr"><b class="mono">${esc(p.loc||'-')}</b>${staffCanEdit(p)?`<button class="sed" data-s="sedit:${esc(p.code)}">✏️ แก้ไข</button>`:''}</div></div>`; };
+  return top + groups.map(g=>`<div class="shg"><h3 class="sh3">${g.k} · ${g.L.length} กล่อง</h3><div class="slist">${g.L.map(row).join('')}</div></div>`).join('') + (more ? '<p class="shempty">แสดง 300 กล่องล่าสุด ใช้ช่องค้นหาเพื่อหาเพิ่ม</p>' : '') + (canSup() ? '' : '<p class="shempty">แก้ได้เฉพาะกล่องที่เก็บวันนี้ ของวันก่อนแจ้งหัวหน้า</p>');
+}
+function shqFilter(){ const q = String(W.shq||'').toLowerCase().trim(); document.querySelectorAll('.shg').forEach(g=>{ let n = 0; g.querySelectorAll('[data-q]').forEach(el=>{ const s = !q || el.dataset.q.includes(q); el.hidden = !s; if (s) n++; }); g.hidden = !n; }); }
+document.addEventListener('input', e => { if (e.target && e.target.id==='shq') { W.shq = e.target.value; shqFilter(); } });
 function stStore(){
-  const n = M.waitingPutaway.length;
-  return `<div class="swrap">${sTop('เก็บของ','Put away')}
+  const n = M.waitingPutaway.length, tab = W.stab==='hist' ? 'hist' : 'scan';
+  const seg = `<div class="shseg"><button class="${tab==='scan'?'on':''}" data-s="stab:scan">สแกนเก็บ</button><button class="${tab==='hist'?'on':''}" data-s="stab:hist">ประวัติการจัดเก็บ</button></div>`;
+  if (tab==='hist') return `<div class="swrap">${sTop('เก็บของ','Put away')}${seg}${stHist()}</div>`;
+  return `<div class="swrap">${sTop('เก็บของ','Put away')}${seg}
     <button class="stile wide" data-s="putcam" style="--c:#1f8a4c;min-height:190px"><svg viewBox="0 0 24 24"><path d="M3 8h3l2-3h8l2 3h3v12H3z"/><circle cx="12" cy="13" r="4"/></svg><b>เปิดกล้องสแกน</b><span class="ct">${n} กล่องรอจัดเก็บ</span></button>
     <label class="sscan"><span>กล้องใช้ไม่ได้ พิมพ์เลขบนป้าย แล้วกด Enter</span><input id="wput" class="mono" placeholder="PKG-..." autocomplete="off" autocapitalize="characters" enterkeyhint="go"></label>
-    ${PUT.list.length?`<h3 class="sh3">เก็บแล้วรอบนี้ ${PUT.list.length} กล่อง</h3><div class="slist">${PUT.list.slice(-20).reverse().map(x=>`<div class="srow"><div><b>${esc(x.desc||'')}</b><span class="mono">${esc(x.item||'ไม่มีรหัสไอเทม')}${x.box?` · กล่อง ${esc(x.box)}`:''}</span></div><div class="sr"><b class="mono">${esc(x.loc)}</b></div></div>`).join('')}</div>`:''}</div>`;
+    ${PUT.list.length?`<h3 class="sh3">เก็บแล้วรอบนี้ ${PUT.list.length} กล่อง</h3><div class="slist">${PUT.list.slice(-20).reverse().map(x=>`<div class="srow"><div><b>${esc(x.desc||'')}</b><span class="mono">${esc(x.item||'ไม่มีรหัสไอเทม')}${x.box?` · กล่อง ${esc(x.box)}`:''}</span></div><div class="sr"><b class="mono">${esc(x.loc)}</b><button class="sed" data-s="sedit:${esc(x.code)}">✏️ แก้ไข</button></div></div>`).join('')}</div>`:''}</div>`;
 }
 /* Returns a message when the label cannot be put away now ({wait:true} = data still loading, scan again in a moment) */
 function putTake(raw, quick){
@@ -3054,42 +3118,55 @@ function putTake(raw, quick){
 /* ---------- หมายเหตุ after a put-away scan: wrong place / damaged / short / other. Adds an edit row; the first record stays ---------- */
 const NOTE = { row:null, why:'' };
 const NOTE_WHY = { moved:'วางที่อื่น', damaged:'ของเสียหาย', short:'ของไม่ครบ', other:'อื่นๆ' };
-function noteOpen(){ if (!PUT.last) return; NOTE.row = PUT.last; NOTE.why = ''; noteDraw(); }
-function noteDraw(msg){
-  const r = NOTE.row; let o = document.getElementById('putSh'); if (!o) { o = document.createElement('div'); o.id = 'putSh'; o.setAttribute('role','dialog'); document.body.appendChild(o); }
-  o.setAttribute('aria-label','หมายเหตุ'); o.className = 'edit'; o.hidden = false;
-  const keepLoc = (document.getElementById('pnLoc')||{}).value, keepTxt = (document.getElementById('pnTxt')||{}).value;
-  o.innerHTML = `<div class="psh"><div class="psh-it"><b>${esc(r.desc||'')}</b><span class="mono">${esc(r.item||'ไม่มีรหัสไอเทม')}${r.box?` · กล่อง ${esc(r.box)}`:''} · เก็บที่ ${esc(r.loc)}</span></div>
-    <b style="font-size:16px">หมายเหตุ เลือกเหตุผล</b>
-    <div class="pnw">${Object.entries(NOTE_WHY).map(([k,v])=>`<button type="button" class="${NOTE.why===k?'on':''}" data-s="pnw:${k}">${v}</button>`).join('')}</div>
-    ${NOTE.why==='moved' ? `<label style="font-size:15px;font-weight:600">ตำแหน่งที่วางจริง<input id="pnLoc" class="mono" maxlength="40" value="${esc(keepLoc||'')}" placeholder="เช่น F01-1-1" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>` : ''}
-    ${NOTE.why ? `<label style="font-size:15px;font-weight:600">รายละเอียด${NOTE.why==='other'?'':' (ถ้ามี)'}<input id="pnTxt" value="${esc(keepTxt||'')}" style="text-transform:none" maxlength="120" placeholder="${NOTE.why==='moved'?'เช่น ที่เต็ม':NOTE.why==='short'?'เช่น ขาด 2 ชิ้น':'พิมพ์สั้นๆ'}" autocomplete="off"></label>` : ''}
-    <div class="psh-h ${msg?'bad':''}">${esc(msg||'')}</div>
-    ${sBtn('pnsave','✓ บันทึกหมายเหตุ','','ok')}${sBtn('pnclose','ยกเลิก','')}</div>`;
-  const f = document.getElementById(NOTE.why==='moved' ? 'pnLoc' : 'pnTxt'); if (f) f.focus();
+/* 14-Dec: one edit sheet (✏️ แก้ไข) for the camera, the "เก็บแล้วรอบนี้" list and the history: location, qty, reason + note */
+function noteOpen(code){
+  const r = code ? lastOfCode(code) : PUT.last; if (!r) return;
+  if (code) { const p = pkgs().find(x=>String(x.code).toUpperCase()===String(code).toUpperCase()); if (!staffCanEdit(p)) return toast('แก้ได้เฉพาะกล่องที่เก็บวันนี้ ของวันก่อนแจ้งหัวหน้า'); }
+  NOTE.row = r; NOTE.why = ''; NOTE.cam = !code; noteDraw('', true);
 }
+function noteDraw(msg, fresh){
+  const r = NOTE.row; let o = document.getElementById('putSh'); if (!o) { o = document.createElement('div'); o.id = 'putSh'; o.setAttribute('role','dialog'); document.body.appendChild(o); }
+  o.setAttribute('aria-label','แก้ไข'); o.className = 'edit'; o.hidden = false;
+  const g = id => fresh ? undefined : (document.getElementById(id)||{}).value;
+  const vLoc = g('pnLoc') ?? r.loc ?? '', vQty = g('pnQty') ?? (r.qty==null ? '' : String(r.qty)), vTxt = g('pnTxt') ?? '';
+  o.innerHTML = `<div class="psh"><div class="psh-it"><b>${esc(r.desc||'')}</b><span class="mono">${esc(r.item||'ไม่มีรหัสไอเทม')}${r.box?` · กล่อง ${esc(r.box)}`:''} · PO ${esc(r.po||'-')}/${esc(r.line??'-')}</span></div>
+    <b style="font-size:17px">✏️ แก้ไข <span style="font-weight:400;font-size:14px;color:#5a6577">แก้เฉพาะที่ผิด</span></b>
+    <div class="pnf"><label>ตำแหน่ง<input id="pnLoc" class="mono" maxlength="40" value="${esc(vLoc)}" placeholder="เช่น F01-1-1" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+      <label>จำนวน${r.uom?` (${esc(r.uom)})`:''}<input id="pnQty" class="mono" inputmode="decimal" maxlength="12" value="${esc(vQty)}" autocomplete="off"></label></div>
+    <div class="pnh" id="pnH">${esc(noteLocHint(vLoc))}</div>
+    <b style="font-size:15px">เหตุผล <span style="font-weight:400;color:#5a6577">(ถ้ามี)</span></b>
+    <div class="pnw">${Object.entries(NOTE_WHY).map(([k,v])=>`<button type="button" class="${NOTE.why===k?'on':''}" data-s="pnw:${k}">${v}</button>`).join('')}</div>
+    <label style="font-size:15px;font-weight:600">หมายเหตุ${NOTE.why==='other'?'':' (ถ้ามี)'}<input id="pnTxt" value="${esc(vTxt)}" style="text-transform:none" maxlength="120" placeholder="${NOTE.why==='moved'?'เช่น ที่เต็ม':NOTE.why==='short'?'เช่น ขาด 2 ชิ้น':NOTE.why==='damaged'?'เช่น กล่องบุบ':'พิมพ์สั้นๆ'}" autocomplete="off"></label>
+    ${NOTE.why && NOTE.why!=='moved' ? '<div class="pnh">กล่องนี้จะไปขึ้นที่ "ผิดปกติ" ให้หัวหน้าตรวจ</div>' : ''}
+    <div class="psh-h ${msg?'bad':''}">${esc(msg||'')}</div>
+    ${sBtn('pnsave','✓ บันทึก','','ok')}${sBtn('pnclose','ยกเลิก','')}</div>`;
+}
+const noteLocHint = v => { const l = normLoc(v||''); return isReal(l) && NOTE.row && l!==normLoc(NOTE.row.loc) && !(IM.locs||[]).some(x=>normLoc(x.loc)===l) ? 'ตำแหน่งนี้ยังไม่เคยมีในระบบ ตรวจตัวสะกดก่อนบันทึก' : ''; };
+document.addEventListener('input', e => { if (e.target && e.target.id==='pnLoc') { const h = document.getElementById('pnH'); if (h) h.textContent = noteLocHint(e.target.value); } });
 function noteClose(){ NOTE.row = null; NOTE.why = ''; const o = document.getElementById('putSh'); if (o) { o.hidden = true; o.innerHTML = ''; } PUT.at = Date.now(); }
 function noteSave(){
   const r = NOTE.row; if (!r) return;
-  if (!NOTE.why) return noteDraw('เลือกเหตุผลก่อน');
-  const txt = String((document.getElementById('pnTxt')||{}).value||'').trim();
-  let loc = r.loc, status = r.status, add;
-  if (NOTE.why==='moved') {
-    loc = normLoc((document.getElementById('pnLoc')||{}).value||'');
-    if (!isReal(loc)) return noteDraw('ใส่ตำแหน่งที่วางจริง เช่น F01-1-1');
-    if (loc===normLoc(r.loc)) return noteDraw('ตำแหน่งเดียวกับที่บันทึกไว้');
-    add = `วางไม่ตรงตำแหน่ง: ระบบ ${r.loc} วางจริง ${loc}${txt?' ('+txt+')':''}`;
-  } else {
-    if (NOTE.why==='other' && !txt) return noteDraw('พิมพ์รายละเอียดก่อน');
-    status = 'other'; add = NOTE_WHY[NOTE.why] + (txt ? ': ' + txt : '');
-  }
-  contCommit();   /* send the stored row first, the note row comes after it */
+  const val = id => String((document.getElementById(id)||{}).value||'').trim();
+  const txt = val('pnTxt'), loc = normLoc(val('pnLoc')), qs = val('pnQty'), q0 = String(r.qty ?? '').trim();
+  const dLoc = loc!==normLoc(r.loc||''), dQty = qs!==q0 && !(qs!=='' && q0!=='' && +qs===+q0);
+  if (dLoc && !isReal(loc)) return noteDraw('ใส่ตำแหน่งจริง เช่น F01-1-1');
+  if (dQty && (qs==='' || !isFinite(+qs) || +qs<0)) return noteDraw('จำนวนไม่ถูกต้อง');
+  if (NOTE.why==='moved' && !dLoc) return noteDraw('แก้ช่องตำแหน่งให้เป็นที่วางจริงก่อน');
+  if (NOTE.why==='other' && !txt) return noteDraw('พิมพ์หมายเหตุก่อน');
+  if (!dLoc && !dQty && !NOTE.why && !txt) return noteDraw('ยังไม่มีอะไรเปลี่ยน');
+  /* the qty on the label = the first record of this box */
+  const c = String(r.code||'').toUpperCase(), f = SL.find(x=>String(x.code||'').toUpperCase()===c) || r, lbl = +f.qty;
+  const add = 'แก้ไข: ' + [dLoc ? `ตำแหน่ง ${r.loc||'-'} → ${loc}` : '', dQty ? `จำนวน ${q0||'-'} → ${+qs}` : '', dQty && lbl>0 && +qs<lbl ? `รับไม่ครบ ${+qs}/${lbl}` : '', NOTE.why ? NOTE_WHY[NOTE.why] : '', txt].filter(Boolean).join(' · ');
+  const status = NOTE.why && NOTE.why!=='moved' ? 'other' : r.status==='other' ? 'other' : 'stored';
+  contCommit();   /* send the stored row first, the edit row comes after it */
   const d = new Date(), t = `${TODAY} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
-  const e = {...r, id:newId(), time:t, loc, status, note:[r.note, add].filter(Boolean).join(' · '), device:'edit', user:AUTH.user||''};
+  const e = {...r, id:newId(), time:t, loc:dLoc ? loc : r.loc, qty:dQty ? +qs : r.qty ?? '', status, note:add, device:'edit', user:AUTH.user||''};
   SL.push(e); slSave(); queue('scan', [e]);
-  const k = PUT.list.findIndex(x=>x.id===r.id); if (k>=0) PUT.list[k] = e;
-  PUT.last = null; noteClose(); beep('ok');
-  contUI(status==='other' ? `📝 บันทึกแล้ว: ${esc(add)} · หัวหน้าจะเห็นในหน้า ผิดปกติ` : `📝 แก้ตำแหน่งแล้ว → <b class="mono">${esc(loc)}</b>`, status==='other' ? 'warn' : 'ok');
+  PUT.list = PUT.list.map(x=>String(x.code||'').toUpperCase()===c ? e : x);
+  const cam = NOTE.cam && CONT.on; if (NOTE.cam) PUT.last = null; noteClose(); beep('ok');
+  const msg = status==='other' ? `บันทึกแล้ว · หัวหน้าจะเห็นในหน้า ผิดปกติ` : `บันทึกแล้ว · ตำแหน่ง ${e.loc||'-'} · ${e.qty} ${e.uom||''}`;
+  if (cam) contUI(status==='other' ? `✏️ ${esc(msg)}` : `✏️ บันทึกแล้ว · ตำแหน่ง <b class="mono">${esc(e.loc||'-')}</b> · ${esc(e.qty)} ${esc(e.uom||'')}`, status==='other' ? 'warn' : 'ok');
+  else { render(); toast('✏️ ' + msg); }
 }
 function putHit(text){  if (NOTE.row) return;   /* note sheet open */
   const key = String(text).trim().toUpperCase(), now = Date.now();
@@ -3140,7 +3217,7 @@ function putSave(){
   if (st==='stored' && loc===normLoc(prev.loc)) { toast('ตำแหน่งเดิม ไม่ได้บันทึกซ้ำ'); return putNext(); }
   const note = [st==='stored' ? `ย้ายที่จาก ${prev.loc||'-'}` : !opts.length ? 'ระบุตำแหน่งใหม่' : !opts.includes(loc) ? `เปลี่ยน Location: ระบบ ${opts.join(' / ')}` : '', r.type==='Package' && !prev ? (qFresh() ? 'ไม่ได้สแกนรับก่อนเก็บ' : 'เชื่อมชีตไม่ได้ตอนเก็บ ตรวจว่ารับแล้ว') : ''].filter(Boolean).join(' · ');
   const d = new Date(), t = `${TODAY} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`, q = prev && prev.qty!=='' && prev.qty!=null ? prev.qty : r.qty;
-  const row = {id:newId(), time:t, code:r.code, type:r.type, po:r.po, line:r.line, box:r.box, item:r.item, desc:r.desc, qty:q??'', uom:r.uom, planLoc:r.loc||'', loc, onhand:r.onhand??'', status:'stored', note};
+  const row = {id:newId(), time:t, code:r.code, type:r.type, po:r.po, line:r.line, box:r.box, item:r.item, desc:r.desc, qty:q??'', uom:r.uom, planLoc:r.loc||'', loc, onhand:r.onhand??'', status:'stored', note, user:AUTH.user||''};
   if (Q.code) { Q.code = ''; SL.push(row); slSave(); putClose(); queue('scan', [row]); DONE.row = row; doneFeedback(); render(); window.scrollTo(0,0); return; }
   contCommit(); SL.push(row); slSave(); PUT.list.push(row); putClose();
   if (CONT.on) { CONT.n++; CONT.list.push(row); PUT.last = row; CONT.hold = {row, t:setTimeout(()=>{ contCommit(); if (CONT.on) contUI(); }, 5000)}; beep('ok'); contFlash('ok', 'จัดเก็บเสร็จ'); contUI(`<div class="cloc"><span>✓ จัดเก็บเสร็จ · วางที่</span><b class="mono">${esc(loc)}</b><i>${esc(r.desc||r.item||'ไม่มีรหัสไอเทม')}${r.box?' · กล่อง '+esc(r.box):''}</i></div>`, 'ok big'); }
