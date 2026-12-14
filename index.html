@@ -1641,7 +1641,7 @@ async function deptsSave(){
   const list = (document.getElementById('deptsTa')?.value || '').split(/\r?\n/).map(s=>s.trim().replace(/\s+/g,' ')).filter(Boolean).filter(s=>!/obsolete/i.test(s)).map(s=>s.replace(/^\d{3,5}\s+/,'').toUpperCase()).filter((s,i,a)=>a.indexOf(s)===i).sort((a,b)=>a.localeCompare(b,'en'));
   if (!list.length) return toast('ต้องมีอย่างน้อย 1 แผนก');
   DEPTS.busy = true; render();
-  try { const j = await sheetPost({action:'depts', list}); DEPTS.list = j.deptList; localStorage.setItem('dss-depts', JSON.stringify(j.deptList)); DEPTS.edit = false; toast(`บันทึกรายการฝ่ายแล้ว ${j.deptList.length} ฝ่าย`); }
+  try { const j = await sheetPost({action:'depts', list}); DEPTS.list = j.deptList; localStorage.setItem('dss-depts', JSON.stringify(j.deptList)); DEPTS.edit = false; toast(`บันทึกรายการแผนกแล้ว ${j.deptList.length} แผนก`); }
   catch(e) { toast(/unknown action/i.test(e.message||'') ? 'ต้องอัปเดต Apps Script (Code.gs) ก่อน' : 'บันทึกไม่ได้: ' + (e.message||e)); }
   finally { DEPTS.busy = false; render(); }
 }
@@ -1663,9 +1663,9 @@ function secsBar(){
     <div class="rqacts" style="margin-top:10px"><button class="btn pri" data-rq="secssave" ${SECS.busy?'disabled':''}>${SECS.busy?'กำลังบันทึก...':'บันทึก'}</button></div>`) + '<div style="height:12px"></div>';
 }
 function deptsBar(){
-  const head = `<div class="rqjobbar"><span><b>รายการฝ่าย</b> (คำแนะนำตอนพิมพ์) ${DEPTS.list.length} ฝ่าย <span class="d">${esc(DEPTS.list.slice(0,4).join(' · '))}${DEPTS.list.length>4?' ...':''}</span></span><span class="sp"></span>${canSup()?`<button class="btn sm" data-rq="${DEPTS.edit?'deptscancel':'deptsedit'}">${DEPTS.edit?'ปิด':'แก้รายการฝ่าย'}</button>`:''}</div>`;
+  const head = `<div class="rqjobbar"><span><b>รายการแผนก</b> ที่ผู้เบิกต้องเลือก ${DEPTS.list.length} แผนก <span class="d">${esc(DEPTS.list.slice(0,4).join(' · '))}${DEPTS.list.length>4?' ...':''}</span></span><span class="sp"></span>${canSup()?`<button class="btn sm" data-rq="${DEPTS.edit?'deptscancel':'deptsedit'}">${DEPTS.edit?'ปิด':'แก้รายการแผนก'}</button>`:''}</div>`;
   if (!DEPTS.edit) return head;
-  return head + panel('แก้รายการฝ่าย', `<p class="d" style="margin-top:0">หนึ่งบรรทัดต่อหนึ่งฝ่าย เช่น <span class="mono">MATERIAL & PLANNING/PURCHASING/STORE</span> · ถ้าวางมาพร้อมรหัส (เช่น 2300) ระบบตัดเลขออกให้ · บรรทัดที่มีคำว่า Obsolete ถูกตัดออก</p>
+  return head + panel('แก้รายการแผนก', `<p class="d" style="margin-top:0">ผู้เบิกต้องเลือกแผนกจากรายการนี้ ส่วนฝ่าย (เช่น P1 P2 P3) พิมพ์เอง · หนึ่งบรรทัดต่อหนึ่งแผนก เช่น <span class="mono">MATERIAL & PLANNING/PURCHASING/STORE</span> · ถ้าวางมาพร้อมรหัส (เช่น 2300) ระบบตัดเลขออกให้ · บรรทัดที่มีคำว่า Obsolete ถูกตัดออก</p>
     <textarea id="deptsTa" class="inp" style="width:100%;height:220px;padding:10px;font-family:ui-monospace,Consolas,monospace;font-size:13px">${esc(DEPTS.list.join('\n'))}</textarea>
     <div class="rqacts" style="margin-top:10px"><button class="btn pri" data-rq="deptssave" ${DEPTS.busy?'disabled':''}>${DEPTS.busy?'กำลังบันทึก...':'บันทึก'}</button></div>`) + '<div style="height:12px"></div>';
 }
@@ -2036,12 +2036,12 @@ function rqForm(){
       <label class="rqrm"><small>หมายเหตุ</small><input class="inp" data-rqr="${i}" value="${esc(l.rm||'')}"></label>
       <button class="rqx" data-rq="del:${i}" title="ลบรายการ" aria-label="ลบรายการ ${i+1}">✕</button></div>`).join('');
   const err = RQS.err && RQS.err.length ? `<div class="rqerr"><b>ยังส่งไม่ได้ กรอกให้ครบ:</b> ${RQS.err.map(esc).join(' · ')}</div>` : '';
-  const secL = SECS.list.length ? SECS.list : [...new Set(RQ.list.map(r=>r.section).filter(Boolean))].sort();
+  const secL = DEPTS.list;   /* แผนก = the list kept in the Sheet (PART SELL ...), never names from old requests */
   const secF = secL.length ? `<label class="rqfld"><span>แผนก <small>(Section)</small></span><select class="inp" data-rqf="section"><option value="">— เลือกแผนก —</option>${(RF.section && !secL.includes(RF.section) ? [RF.section] : []).concat(secL).map(v=>`<option value="${esc(v)}" ${v===RF.section?'selected':''}>${esc(v)}</option>`).join('')}</select></label>` : f('section','แผนก','(Section)');
   const deptF0 = DEPTS.list.length ? `<label class="rqfld"><span>ฝ่าย <small>(Department)</small></span><select class="inp" data-rqf="dept"><option value="">— เลือกฝ่าย —</option>${(RF.dept && !DEPTS.list.includes(RF.dept) ? [RF.dept] : []).concat(DEPTS.list).map(v=>`<option value="${esc(v)}" ${v===RF.dept?'selected':''}>${esc(v)}</option>`).join('')}</select></label>` : f('dept','ฝ่าย','(Department)');
-  return `${panel('ผู้เบิก', `<div class="rqgrid">${f('name','ชื่อผู้เบิก','(Requester)')}${secF}${f('dept','ฝ่าย','(Department)','พิมพ์ชื่อฝ่าย')}
+  return `${panel('ผู้เบิก', `<div class="rqgrid">${f('name','ชื่อผู้เบิก','(Requester)')}${secF}${f('dept','ฝ่าย','(Department)','พิมพ์เอง เช่น P1, P2, P3')}
       <label class="rqfld"><span>วันที่ <small>(Date)</small></span><input class="inp" type="date" data-rqf="date" value="${esc(RF.date || rqToday())}"></label>${f('note','หมายเหตุ','(ถ้ามี)')}</div>
-      <datalist id="rqsecs">${known('section')}</datalist><datalist id="rqdepts">${[...new Set([...DEPTS.list, ...RQ.list.map(r=>r.dept).filter(Boolean)])].slice(0, 120).map(v=>`<option value="${esc(v)}">`).join('')}</datalist>`)}
+      <datalist id="rqsecs">${known('section')}</datalist><datalist id="rqdepts">${[...new Set(RQ.list.map(r=>r.dept).filter(v=>v && !DEPTS.list.includes(String(v).toUpperCase())))].slice(0, 120).map(v=>`<option value="${esc(v)}">`).join('')}</datalist>`)}
     <div style="height:12px"></div>
     ${panel('รายการที่ต้องการเบิก', `${IM.rows?'':`<p class="d">กำลังโหลดรายการอุปกรณ์...</p>`}${lines}<button class="btn" data-rq="add">+ เพิ่มรายการ</button>`, {sub:`${RF.lines.filter(l=>l.desc).length} รายการ · ใส่ Job ทุกรายการ (รายการใหม่ใช้ Job เดิมให้ แก้ได้)`})}
     ${err}<div class="rqsend"><button class="btn pri big" data-rq="send" ${RQS.busy?'disabled':''}>${RQS.busy?'กำลังส่ง...':'ส่งคำขอเบิก'}</button>
@@ -2129,7 +2129,7 @@ P.issuing = () => {
   const nNew = RQ.list.filter(r=>r.status==='new').length, nKey = RQ.list.filter(r=>r.status==='printed').length;
   const h = head('เบิกอุปกรณ์สิ้นเปลือง', 'กรอกใบเบิก → สโตร์พิมพ์ใบตามแบบฟอร์มเดิม → หัวหน้าเซ็น → จ่ายของ → แอดมินค้นเลขที่ RQ แล้ว Copy เข้า SL8');
   const tb_ = tabs('issuing', [['form','แบบเบิก'],['print','ใบรอพิมพ์',nNew],['key','คีย์ SL8',nKey],['all','ทั้งหมด']]);
-  const body = t==='form' ? rqForm() : t==='print' ? rqPubBar() + secsBar() + deptsBar() + rqJobBar() + rqQueue() : t==='key' ? rqKey() : rqAll();
+  const body = t==='form' ? rqForm() : t==='print' ? rqPubBar() + deptsBar() + rqJobBar() + rqQueue() : t==='key' ? rqKey() : rqAll();
   return h + tb_ + `<div class="rqv">${body}</div>`;
 };
 
