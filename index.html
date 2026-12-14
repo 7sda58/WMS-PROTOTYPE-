@@ -2184,7 +2184,7 @@ function saveForm(e){
     if (!PLAN.pending) return err('Choose a file first.');
     const pend = PLAN.pending, res = addPlan(pend.rows, pend.file);
     $('#modal').hidden = true; S.planDate = 'All'; if (S.mode==='staff') { W.flow = 'receive'; W.step = 0; } render();
-    const pmsg = `แผนรับเข้า: เพิ่ม ${res.added} รายการ ข้าม ${res.skipped} รายการที่มีแล้ว`;
+    const pmsg = `แผนรับเข้า: เพิ่ม ${res.added} รายการ ข้าม ${res.skipped} รายการที่มีแล้ว${res.fixed?` แก้เลข Line ${res.fixed} รายการ`:''}${pend.lineNote?' · '+pend.lineNote:''}`;
     if (pend.oh && pend.fileObj) { toast(pmsg + ' กำลังอัปเดต On Hand...'); setTimeout(()=>importSL8(pend.fileObj, pmsg), 1200); return; }
     return toast(pmsg);
   }
@@ -2213,16 +2213,21 @@ const dIso = s => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s||''); return m ? 
 const normH = c => String(c ?? '').replace(/\s+/g,' ').trim().toLowerCase();
 const planKey = r => `${String(r.po).trim()}|${+r.line||0}|${(r.item||r.desc||'').trim().toLowerCase()}`;
 function addPlan(list, src, fromSheet){
-  const keys = new Set(M.incomingPlan.map(planKey)); let added = 0, skipped = 0; const fresh = [];
+  const keys = new Set(M.incomingPlan.map(planKey)); let added = 0, skipped = 0, fixed = 0; const fresh = [];
+  /* 14-Dec: a file without the "Line" header gave Line 0. Same PO + item + description: a Line-0 row and a real-line row are one line. Nothing is deleted from the Sheet */
+  const lc = v => String(v||'').trim().toLowerCase(), same = (a,b) => String(a.po).trim()===String(b.po).trim() && lc(a.item)===lc(b.item) && lc(a.desc)===lc(b.desc);
   list.forEach(o=>{
-    const k = planKey(o); if (keys.has(k)) { skipped++; return; } keys.add(k);
+    const k = planKey(o); if (keys.has(k)) { skipped++; return; }
+    if (!(+o.line)) { if (M.incomingPlan.some(p=>p.line && same(p,o))) { skipped++; return; } }
+    else { const z = M.incomingPlan.find(p=>!p.line && same(p,o)); if (z) { keys.delete(planKey(z)); z.line = +o.line; keys.add(k); fixed++; fresh.push(o); return; } }
+    keys.add(k);
     const m = o.item && IM.rows ? master(o.item) : null;
     const rq = +o.rqty||0, q = +o.ordered||0;
     M.incomingPlan.push({...o, po:String(o.po).trim(), line:+o.line||0, ordered:q, plan:q, received:rq, loc:m?m[5]:'', inMaster:o.item&&IM.rows?(m?true:MA.rows?false:undefined):undefined, cat:'-', st:rq&&rq>=q?'Received':rq?'Short':'Pending', src: src || o.src || 'Sheet', flag:'New'});
     added++; fresh.push(o);
   });
   if (!fromSheet && typeof queue==='function') queue('addPlan', fresh.map(o=>({po:String(o.po).trim(), line:+o.line||0, item:o.item||'', desc:o.desc||'', ordered:o.ordered??'', uom:o.uom||'', vendor:o.vendor||'', supplier:o.supplier||'', due:o.due||'', promise:o.promise||'', remark:o.remark||'', rqty:o.rqty??'', src:src||''})));
-  return {added, skipped};
+  return {added, skipped, fixed};
 }
 function loadXLSX(){ return PLAN.xl || (PLAN.xl = new Promise((res,rej)=>{ const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'; sc.onload = ()=>res(window.XLSX); sc.onerror = ()=>{ PLAN.xl = null; rej(new Error('Could not load the Excel reader')); }; document.head.appendChild(sc); })); }
 async function readPlanFile(file){
@@ -2233,12 +2238,15 @@ async function readPlanFile(file){
     if (hi<0) continue;
     const H = a[hi].map(normH), ix = k => H.indexOf(k), um = H.map((h,i)=>h==='u/m'?i:-1).filter(i=>i>=0);
     const g = (r,i) => i<0 || r[i]==null ? '' : r[i];
+    /* no "Line" header (14-Dec file): use the blank-header column that holds only small whole numbers */
+    let li = ix('line'); const noLineH = li<0;
+    if (li<0) li = H.map((h,i)=>h===''?i:-1).filter(i=>i>=0).find(i=>{ const vs = a.slice(hi+1).filter(r=>r && g(r,ix('po'))!=='').map(r=>r[i]).filter(x=>x!=null && x!==''); return vs.length && vs.every(x=>/^\d{1,4}$/.test(String(x).trim())); }) ?? -1;
     const dt = v => v instanceof Date ? fmtD(v) : String(v||'').trim();
     const rows = a.slice(hi+1).filter(r=>r && (g(r,ix('po'))!=='' || g(r,ix('item description'))!=='')).map(r=>({
-      line:g(r,ix('line')), po:String(g(r,ix('po'))).trim(), item:String(g(r,ix('item'))).trim(), desc:String(g(r,ix('item description'))).trim(),
+      line:g(r,li), po:String(g(r,ix('po'))).trim(), item:String(g(r,ix('item'))).trim(), desc:String(g(r,ix('item description'))).trim(),
       ordered:+g(r,ix('ordered'))||0, uom:String(g(r,um[0]??-1)).trim(), vendor:String(g(r,ix('vendor'))).trim(), supplier:String(g(r,ix('name'))).trim(),
       due:dt(g(r,ix('due date'))), promise:dt(g(r,ix('promise date'))), remark:String(g(r,ix('remark'))).trim(), rqty:+g(r,ix('qty'))||0, ruom:String(g(r,um[1]??-1)).trim() }));
-    return {sheet:name, rows, file:file.name};
+    return {sheet:name, rows, file:file.name, lineNote: !noLineH ? '' : li>=0 ? 'ไฟล์ไม่มีหัวคอลัมน์ "Line" ระบบใช้คอลัมน์ ' + String.fromCharCode(65+li) + ' เป็น Line ให้แทน' : 'ไฟล์ไม่มีคอลัมน์ Line ทุกรายการจะเป็น Line 0 ควรเพิ่มคำว่า Line ที่หัวคอลัมน์ก่อนนำเข้า'};
   }
   throw new Error('No sheet with PO and Item columns was found in this file.');
 }
@@ -2250,7 +2258,7 @@ document.addEventListener('change', async e => {
     const fresh = r.rows.filter(x=>!keys.has(planKey(x))).length;
     PLAN.pending = r; r.fileObj = e.target.files[0];
     try { const oh = await readSL8File(r.fileObj); r.oh = oh.rows.length; } catch(_) { r.oh = 0; }
-    box.innerHTML = `<b>แผนรับเข้า (Sheet "${esc(r.sheet)}")</b>: ${r.rows.length} lines found. <b>${fresh} new</b>, ${r.rows.length-fresh} already in plan (will be skipped).` + (r.oh ? `<br><b>On Hand (Sheet OH)</b>: ${nf(r.oh)} items. On Hand จะอัปเดตพร้อมกัน` : '') +
+    box.innerHTML = (r.lineNote ? `<div class="note-bar" style="margin:0 0 8px"><b>หมายเหตุ</b><span>${esc(r.lineNote)}</span></div>` : '') + `<b>แผนรับเข้า (Sheet "${esc(r.sheet)}")</b>: ${r.rows.length} lines found. <b>${fresh} new</b>, ${r.rows.length-fresh} already in plan (will be skipped).` + (r.oh ? `<br><b>On Hand (Sheet OH)</b>: ${nf(r.oh)} items. On Hand จะอัปเดตพร้อมกัน` : '') +
       table([{h:'PO',f:x=>esc(x.po)},{h:'Line',f:x=>esc(x.line)},{h:'Item',f:x=>esc(x.item||'-')},{h:'Description',f:x=>esc(x.desc)},{h:'Ordered',c:'num',f:x=>esc(x.ordered)},{h:'Promise',f:x=>esc(x.promise)},{h:'',f:x=>keys.has(planKey(x))?'<span class="chip c-n">Skip</span>':'<span class="chip c-b">New</span>'}], [...r.rows].sort((a,b)=>keys.has(planKey(a))-keys.has(planKey(b))).slice(0,6)) + (r.rows.length>6?`<div class="foot">Showing 6 of ${r.rows.length}</div>`:'');
   } catch(err) { box.innerHTML = `<span style="color:var(--r)">${esc(err.message||err)}</span>`; }
 });
@@ -3330,7 +3338,7 @@ async function importSL8(file, pre){
   toast('กำลังอ่านไฟล์ SL8...');
   try {
     if (!IM.rows) throw new Error('รอโหลดรายการ Item สักครู่แล้วลองใหม่');
-    if (!pre) { try { const pl = await readPlanFile(file); if (pl.rows.length) { const a = addPlan(pl.rows, pl.file); pre = `แผนรับเข้า: เพิ่ม ${a.added} รายการ ข้าม ${a.skipped} รายการที่มีแล้ว`; render(); } } catch(_) {} }
+    if (!pre) { try { const pl = await readPlanFile(file); if (pl.rows.length) { const a = addPlan(pl.rows, pl.file); pre = `แผนรับเข้า: เพิ่ม ${a.added} รายการ ข้าม ${a.skipped} รายการที่มีแล้ว${a.fixed?` แก้เลข Line ${a.fixed} รายการ`:''}${pl.lineNote?' · '+pl.lineNote:''}`; render(); } } catch(_) {} }
     pre = pre ? pre + ' · ' : '';
     const r = await readSL8File(file); if (!r.rows.length) throw new Error('ไฟล์ไม่มีรายการ Item');
     const now = new Date().toISOString();
