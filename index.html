@@ -3594,13 +3594,11 @@ function stScan(){
     ${r ? '' : doneCard()}
     ${r || DONE.row ? '' : `<button class="sbtn ok scont" data-s="cont"><b>📷 รับของต่อเนื่อง</b><span>กล้องเปิดค้าง เห็น QR แล้วบันทึกรับทันที มีเสียงติ๊ด</span></button>`}
     <label class="sscan"><span>สแกน QR บนป้าย (หรือพิมพ์ แล้วกด Enter)</span><span class="camrow"><input id="wsc" class="mono" placeholder="PKG-... / เลข PO / รหัส Item" autocomplete="off"><button type="button" class="scam" data-cam="wsc" aria-label="สแกนด้วยกล้อง">📷</button></span></label>
-    ${!r&&!DONE.row?`<div class="sdemo"><span>ทดลองโดยไม่ใช้เครื่องสแกน:</span>${ex1?sBtn('scex:'+pkgId(ex1),'ป้ายกล่อง '+esc(ex1.item),''):''}${ex2?sBtn('scex:'+pkgId(ex2),'ป้ายไม่มีรหัสไอเทม '+esc(ex2.desc),''):''}</div>`:''}
     ${res}
     <div class="sbar"><h3 class="sh3">ประวัติการสแกน (${SL.length})</h3></div>
     <div class="sstat"><span class="chip c-g">จัดเก็บแล้ว ${cnt('stored')}</span><span class="chip c-a">รอจัดเก็บ ${cnt('waiting')+cnt('waitpick')}</span><span class="chip c-n">อื่นๆ ${cnt('other')}</span></div>
-    <div class="sxl">${sBtn('xlout','ดาวน์โหลด Excel','Save scan results to Excel','pri')}<label class="sbtn" style="cursor:pointer"><b>เปิด Excel เดิมเพื่อทำต่อ</b><span>Open a saved Excel to continue</span><input type="file" id="xlin" accept=".xlsx" hidden></label></div>
     <div class="panel">${scanLogTable(30)}</div>
-    <p class="sfoot">ข้อมูลการสแกนเก็บในเครื่องนี้ชั่วคราว ให้กด "ดาวน์โหลด Excel" เพื่อเก็บไว้ทุกครั้ง</p></div>`;
+    <p class="sfoot">${SY.on ? 'ข้อมูลการสแกนบันทึกลง Google Sheet แล้ว หัวหน้าดาวน์โหลด Excel ได้ที่หน้า Admin' : 'ข้อมูลการสแกนเก็บในเครื่องนี้ชั่วคราว'}</p></div>`;
 }
 /* Styled Excel export (xlsx-js-style keeps colors, borders and frozen header). Loaded only when exporting. */
 function loadXS(){ return window.__XS ? Promise.resolve(window.__XS) : new Promise((res,rej)=>{ const keep = window.XLSX; const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js';
