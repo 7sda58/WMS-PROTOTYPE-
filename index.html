@@ -922,14 +922,14 @@ const shortNow = () => SL.filter(r=>(/^รับ(ไม่ครบ|เกิน
 function lastByCode(){ const m = new Map(); SL.forEach(r=>{ if (r.code) m.set(String(r.code).toUpperCase(), r); }); return [...m.values()]; }
 P.overview = () => {
   const today = dKey(new Date()), all = [...new Set(M.incomingPlan.map(r=>r.po))].map(poInfo);
-  const tdy = all.filter(x=>dKey(x.d)===today), late = all.filter(x=>x.open && x.late>0);
-  const tLines = tdy.reduce((a,x)=>a+x.ls.length,0), tDone = tdy.reduce((a,x)=>a+x.done,0);
+  const tdy = all.filter(x=>x.on(today).n>0), late = all.filter(x=>x.open && x.late>0);
+  const tLines = tdy.reduce((a,x)=>a+x.on(today).n,0), tDone = tdy.reduce((a,x)=>a+x.on(today).done,0);
   const last = lastByCode(), wait = M.waitingPutaway, pick = last.filter(r=>r.status==='waitpick');
   const moved = SL.filter(r=>r.status==='stored' && r.planLoc && r.loc && String(r.loc).toUpperCase()!==String(r.planLoc).toUpperCase() && !fixedLater(r)).slice(-30).reverse();
   const noLoc = M.incomingPlan.filter(r=>r.item && !r.loc && r.inMaster!==false);
   const card = (n, th, en, sub, tone, id) => `<button class="ovc ${tone}" data-ov="${id}"><span class="ovn">${n}</span><b>${th}</b><span class="ove">${en}</span><span class="ovs">${sub}</span></button>`;
   const sel = ['today','late','wait'].includes(S.ov) ? S.ov : 'today';
-  const poRow = x => ({po:x.po, sup:x.ls[0]?.supplier||'', date:x.d?fmtD(x.d):'-', late:x.late, prog:`${x.done}/${x.ls.length}`, open:x.open});
+  const poRow = x => { const o = sel==='today' ? x.on(today) : null; return {po:x.po, sup:x.ls[0]?.supplier||'', date:o?fmtD(new Date()):x.d?fmtD(x.d):'-', late:o?0:x.late, prog:o?`${o.done}/${o.n}`:`${x.done}/${x.ls.length}`, open:o?o.done<o.n:x.open}; };
   const poTable = rows => rows.length ? table([{h:'PO',f:r=>`<span class="mono">${esc(r.po)}</span>`},{h:'ผู้ขาย',k:'sup'},{h:'วันนัด',k:'date',c:'nw'},{h:'รับแล้ว (รายการ)',k:'prog',c:'num'},{h:'สถานะ',f:r=>!r.open?'<span class="chip c-g">รับครบ</span>':r.late>0?`<span class="chip c-r">ค้าง ${r.late} วัน</span>`:'<span class="chip c-a">รอรับ</span>'}], rows.map(poRow)) : '<p class="ovempty">ไม่มีรายการ</p>';
   const boxTable = rows => rows.length ? table([{h:'ป้าย',f:r=>`<span class="mono">${esc(r.label||r.code)}</span>`},{h:'สินค้า',f:r=>esc(r.desc)},{h:'PO',f:r=>`<span class="mono">${esc(r.po)}</span>`},{h:'จำนวน',f:r=>`${esc(r.qty)} ${esc(r.uom)}`,c:'num'},{h:'Location',f:r=>r.plan||r.loc?`<span class="mono">${esc(r.plan||r.loc)}</span>`:'<span class="chip c-r">ไม่มี</span>'},{h:'รอมา',f:r=>esc(r.age||r.time||'')}], rows) : '<p class="ovempty">ไม่มีรายการ</p>';
   const detail = {
@@ -1133,7 +1133,7 @@ P.receiving = () => {
     ${rxCard(cnt('other'), 'ผิดปกติ', 'มีหมายเหตุ เช่น ของเสียหาย', cnt('other')?'red':'zero', 'other')}</div>`;
   let body;
   if (R.view==='po') {
-    const pos = [...new Set([...rng.map(p=>p.po), ...[...new Set(M.incomingPlan.map(r=>r.po))].filter(po=>{ const x = poInfo(po); return R.f==='all' || (R.f!=='today' && R.f!=='7' && x.open && x.late>=0) || (x.d && dKey(x.d)===dKey(new Date())); })])].filter(Boolean);
+    const pos = [...new Set([...rng.map(p=>p.po), ...[...new Set(M.incomingPlan.map(r=>r.po))].filter(po=>{ const x = poInfo(po); return R.f==='all' || (R.f!=='today' && R.f!=='7' && x.open && x.late>=0) || x.on(dKey(new Date())).n>0; })])].filter(Boolean);
     const prow = po => { const x = poInfo(po), bx = all.filter(p=>p.po===po); return {po, x, bx, sup:(x.ls[0]&&x.ls[0].supplier)||'', w:bx.filter(p=>p.status==='waiting').length, s:bx.filter(p=>p.status==='stored').length, k:bx.filter(p=>p.status==='waitpick').length}; };
     const list = pos.map(prow).sort((a,b)=>(b.x.open-a.x.open)||String(a.po).localeCompare(String(b.po)));
     body = panel('รับเข้าตาม PO', list.length ? table([{h:'PO',f:r=>`<span class="mono"><b>${esc(r.po)}</b></span>`},{h:'ผู้ขาย',k:'sup'},{h:'วันนัด',f:r=>r.x.d?esc(fmtD(r.x.d)):'-',c:'nw'},{h:'รับแล้ว (รายการ)',c:'num',f:r=>`<b>${r.x.done}</b>/${r.x.ls.length||'-'}`},{h:'กล่องที่รับ',k:'n',c:'num',f:r=>r.bx.length},{h:'รอจัดเก็บ',c:'num',f:r=>r.w?`<b style="color:#a15c00">${r.w}</b>`:'0'},{h:'จัดเก็บแล้ว',c:'num',f:r=>r.s},{h:'สถานะ',f:r=>!r.x.ls.length?'<span class="chip c-n">ไม่อยู่ในแผน</span>':!r.x.open?'<span class="chip c-g">รับครบ</span>':r.x.late>0?`<span class="chip c-r">ค้าง ${r.x.late} วัน</span>`:'<span class="chip c-a">รอรับ</span>'}],
@@ -2184,7 +2184,7 @@ function saveForm(e){
     if (!PLAN.pending) return err('Choose a file first.');
     const pend = PLAN.pending, res = addPlan(pend.rows, pend.file);
     $('#modal').hidden = true; S.planDate = 'All'; if (S.mode==='staff') { W.flow = 'receive'; W.step = 0; } render();
-    const pmsg = `แผนรับเข้า: เพิ่ม ${res.added} รายการ ข้าม ${res.skipped} รายการที่มีแล้ว${res.fixed?` แก้เลข Line ${res.fixed} รายการ`:''}${pend.lineNote?' · '+pend.lineNote:''}`;
+    const pmsg = `แผนรับเข้า: เพิ่ม ${res.added} รายการ ข้าม ${res.skipped} รายการที่มีแล้ว${res.moved?` เลื่อนนัด/แก้จำนวน ${res.moved} รายการ`:''}${res.fixed?` แก้เลข Line ${res.fixed} รายการ`:''}${pend.lineNote?' · '+pend.lineNote:''}`;
     if (pend.oh && pend.fileObj) { toast(pmsg + ' กำลังอัปเดต On Hand...'); setTimeout(()=>importSL8(pend.fileObj, pmsg), 1200); return; }
     return toast(pmsg);
   }
@@ -2216,10 +2216,14 @@ function addPlan(list, src, fromSheet){
   const keys = new Set(M.incomingPlan.map(planKey)); let added = 0, skipped = 0, fixed = 0; const fresh = [];
   /* 14-Dec: a file without the "Line" header gave Line 0. Same PO + item + description: a Line-0 row and a real-line row are one line. Nothing is deleted from the Sheet */
   const lc = v => String(v||'').trim().toLowerCase(), same = (a,b) => String(a.po).trim()===String(b.po).trim() && lc(a.item)===lc(b.item) && lc(a.desc)===lc(b.desc);
+  let moved = 0; const upd = [];
+  /* 14-Dec: the daily file is Purchasing's latest plan. A line already in the plan that comes with a new Promise/Due date or qty is updated, not skipped */
+  const chg = (p,o) => { const u = planUpd(p, o); if (u) { moved++; upd.push(u); } else skipped++; };
   list.forEach(o=>{
-    const k = planKey(o); if (keys.has(k)) { skipped++; return; }
-    if (!(+o.line)) { if (M.incomingPlan.some(p=>p.line && same(p,o))) { skipped++; return; } }
-    else { const z = M.incomingPlan.find(p=>!p.line && same(p,o)); if (z) { keys.delete(planKey(z)); z.line = +o.line; keys.add(k); fixed++; fresh.push(o); return; } }
+    const k = planKey(o);
+    if (keys.has(k)) { if (fromSheet) skipped++; else chg(M.incomingPlan.find(p=>planKey(p)===k), o); return; }
+    if (!(+o.line)) { const r = M.incomingPlan.find(p=>p.line && same(p,o)); if (r) { if (fromSheet) skipped++; else chg(r, o); return; } }
+    else { const z = M.incomingPlan.find(p=>!p.line && same(p,o)); if (z) { keys.delete(planKey(z)); z.line = +o.line; keys.add(k); fixed++; if (!fromSheet) planUpd(z, o); fresh.push(o); return; } }
     keys.add(k);
     const m = o.item && IM.rows ? master(o.item) : null;
     const rq = +o.rqty||0, q = +o.ordered||0;
@@ -2227,7 +2231,23 @@ function addPlan(list, src, fromSheet){
     added++; fresh.push(o);
   });
   if (!fromSheet && typeof queue==='function') queue('addPlan', fresh.map(o=>({po:String(o.po).trim(), line:+o.line||0, item:o.item||'', desc:o.desc||'', ordered:o.ordered??'', uom:o.uom||'', vendor:o.vendor||'', supplier:o.supplier||'', due:o.due||'', promise:o.promise||'', remark:o.remark||'', rqty:o.rqty??'', src:src||''})));
-  return {added, skipped, fixed};
+  if (!fromSheet && upd.length && typeof queue==='function') queue('updPlan', upd);
+  return {added, skipped, fixed, moved};
+}
+/* Apply a newer date / qty from the daily file to plan line p. Returns the row for the Sheet, or null if nothing changed */
+function planUpd(p, o){
+  if (!p || !o) return null;
+  const dk = v => dKey(parseD(v)), np = String(o.promise||'').trim(), nd = String(o.due||'').trim(), nq = +o.ordered||0;
+  const dP = np && dk(np) && dk(np)!==dk(p.promise), dD = nd && dk(nd) && dk(nd)!==dk(p.due), dQ = nq>0 && nq!==+p.ordered;
+  if (!dP && !dD && !dQ) return null;
+  const notes = [];
+  if (dP) notes.push(`เลื่อนนัดจาก ${p.promise||'-'} เป็น ${np}`);
+  if (dQ) notes.push(`จำนวนสั่งเปลี่ยนจาก ${p.ordered} เป็น ${nq}`);
+  if (dP) p.promise = np; if (dD) p.due = nd;
+  if (dQ) { p.ordered = nq; p.plan = nq; const rq = +p.received||0; p.st = rq && rq>=nq ? 'Received' : rq ? 'Short' : 'Pending'; }
+  if (notes.length) p.remark = [p.remark, ...notes.filter(n=>!String(p.remark||'').includes(n))].filter(Boolean).join(' · ');
+  p.flag = 'Updated';
+  return {po:String(p.po).trim(), line:+p.line||0, item:p.item||'', desc:p.desc||'', promise:p.promise||'', due:p.due||'', ordered:p.ordered, remark:p.remark||''};
 }
 function loadXLSX(){ return PLAN.xl || (PLAN.xl = new Promise((res,rej)=>{ const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'; sc.onload = ()=>res(window.XLSX); sc.onerror = ()=>{ PLAN.xl = null; rej(new Error('Could not load the Excel reader')); }; document.head.appendChild(sc); })); }
 async function readPlanFile(file){
@@ -2254,12 +2274,19 @@ document.addEventListener('change', async e => {
   if (e.target.id!=='p_file' || !e.target.files[0]) return;
   const box = $('#p_prev'); box.textContent = 'Reading file...'; PLAN.pending = null;
   try {
-    const r = await readPlanFile(e.target.files[0]); const keys = new Set(M.incomingPlan.map(planKey));
-    const fresh = r.rows.filter(x=>!keys.has(planKey(x))).length;
+    const r = await readPlanFile(e.target.files[0]);
+    /* what each file line will do: ใหม่ / เลื่อนนัด / แก้ Line / ไม่เปลี่ยน (dry run on a copy, nothing is saved here) */
+    const lc = v => String(v||'').trim().toLowerCase(), same = (a,b) => String(a.po).trim()===String(b.po).trim() && lc(a.item)===lc(b.item) && lc(a.desc)===lc(b.desc);
+    const kind = x => { const k = planKey(x), p = M.incomingPlan.find(q=>planKey(q)===k) || (!(+x.line) && M.incomingPlan.find(q=>q.line && same(q,x)));
+      if (p) return planUpd({...p}, x) ? 'move' : 'same';
+      return +x.line && M.incomingPlan.some(q=>!q.line && same(q,x)) ? 'fix' : 'new'; };
+    const seen = new Set(); r.rows.forEach(x=>{ const k = planKey(x); x._k = seen.has(k) ? 'same' : kind(x); seen.add(k); });
+    const nk = k => r.rows.filter(x=>x._k===k).length, fresh = nk('new');
+    const KC = {new:['ใหม่','c-b'], move:['เลื่อนนัด / แก้จำนวน','c-a'], fix:['แก้เลข Line','c-a'], same:['มีแล้ว ไม่เปลี่ยน','c-n']}, ord = {new:0, move:1, fix:2, same:3};
     PLAN.pending = r; r.fileObj = e.target.files[0];
     try { const oh = await readSL8File(r.fileObj); r.oh = oh.rows.length; } catch(_) { r.oh = 0; }
-    box.innerHTML = (r.lineNote ? `<div class="note-bar" style="margin:0 0 8px"><b>หมายเหตุ</b><span>${esc(r.lineNote)}</span></div>` : '') + `<b>แผนรับเข้า (Sheet "${esc(r.sheet)}")</b>: ${r.rows.length} lines found. <b>${fresh} new</b>, ${r.rows.length-fresh} already in plan (will be skipped).` + (r.oh ? `<br><b>On Hand (Sheet OH)</b>: ${nf(r.oh)} items. On Hand จะอัปเดตพร้อมกัน` : '') +
-      table([{h:'PO',f:x=>esc(x.po)},{h:'Line',f:x=>esc(x.line)},{h:'Item',f:x=>esc(x.item||'-')},{h:'Description',f:x=>esc(x.desc)},{h:'Ordered',c:'num',f:x=>esc(x.ordered)},{h:'Promise',f:x=>esc(x.promise)},{h:'',f:x=>keys.has(planKey(x))?'<span class="chip c-n">Skip</span>':'<span class="chip c-b">New</span>'}], [...r.rows].sort((a,b)=>keys.has(planKey(a))-keys.has(planKey(b))).slice(0,6)) + (r.rows.length>6?`<div class="foot">Showing 6 of ${r.rows.length}</div>`:'');
+    box.innerHTML = (r.lineNote ? `<div class="note-bar" style="margin:0 0 8px"><b>หมายเหตุ</b><span>${esc(r.lineNote)}</span></div>` : '') + `<b>แผนรับเข้า (ชีต "${esc(r.sheet)}")</b>: ${r.rows.length} รายการ · <b>ใหม่ ${fresh}</b>${nk('move')?` · <b>เลื่อนนัด / แก้จำนวน ${nk('move')}</b>`:''}${nk('fix')?` · แก้เลข Line ${nk('fix')}`:''} · มีแล้วไม่เปลี่ยน ${nk('same')}` + (r.oh ? `<br><b>On Hand (Sheet OH)</b>: ${nf(r.oh)} items. On Hand จะอัปเดตพร้อมกัน` : '') +
+      table([{h:'PO',f:x=>esc(x.po)},{h:'Line',f:x=>esc(x.line)},{h:'Item',f:x=>esc(x.item||'-')},{h:'Description',f:x=>esc(x.desc)},{h:'Ordered',c:'num',f:x=>esc(x.ordered)},{h:'Promise',f:x=>esc(x.promise)},{h:'',f:x=>`<span class="chip ${KC[x._k][1]}">${KC[x._k][0]}</span>`}], [...r.rows].sort((a,b)=>ord[a._k]-ord[b._k]).slice(0,8)) + (r.rows.length>8?`<div class="foot">แสดง 8 จาก ${r.rows.length} รายการ</div>`:'');
   } catch(err) { box.innerHTML = `<span style="color:var(--r)">${esc(err.message||err)}</span>`; }
 });
 
@@ -2384,18 +2411,24 @@ function reprint(rows, name){
 function markPrinted(rows){ const t = Date.now(); rows.forEach(r=>{ PRN[prnKey(r)] = t; }); try { localStorage.setItem('dss-printed', JSON.stringify(PRN)); } catch(e) {} }
 const dKey = d => d ? `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}` : '';
 const sDay = () => W.day || dKey(new Date());
-function poDays(){ const c = new Map(); [...new Set(M.incomingPlan.map(r=>r.po))].map(poInfo).forEach(x=>{ const k = dKey(x.d); if (k) c.set(k, (c.get(k)||0) + 1); }); return [...c.entries()].sort((a,b)=>a[0]<b[0]?1:-1); }
+function poDays(){ const c = new Map(); [...new Set(M.incomingPlan.map(r=>r.po))].map(poInfo).forEach(x=>{ new Set(x.lk).forEach(k=>{ if (k) c.set(k, (c.get(k)||0) + 1); }); }); return [...c.entries()].sort((a,b)=>a[0]<b[0]?1:-1); }
+/* 14-Dec: dates are per line. PO date = earliest date of a line still open (all received: earliest line date).
+   on(day) = lines of this PO due that day, and how many are received. A rescheduled line counts on its new day only. */
 function poInfo(po){
-  const ls = sPlanLines(po), done = ls.filter((r,i)=>lineDone(r,i)).length;
-  const ds = ls.map(r=>parseD(r.promise)||parseD(r.due)).filter(Boolean).sort((a,b)=>a-b);
+  const ls = sPlanLines(po), dn = ls.map((r,i)=>lineDone(r,i)), done = dn.filter(Boolean).length;
+  const ld = r => parseD(r.promise)||parseD(r.due);
   const added = ls.map(r=>parseD(r.addedAt)).filter(Boolean).sort((a,b)=>a-b)[0] || null;
+  const openDs = ls.map((r,i)=>dn[i] ? null : ld(r)).filter(Boolean).sort((a,b)=>a-b), allDs = ls.map(ld).filter(Boolean).sort((a,b)=>a-b);
+  const ds = openDs.length ? openDs : allDs;
   const d = ds[0] || added;   // no delivery date in the file -> use the day it was added to the plan
   const t0 = new Date(); t0.setHours(0,0,0,0); const late = ds[0] ? Math.round((t0-ds[0])/864e5) : 0;
-  return {po, ls, done, open: done < ls.length, d, late, noDue: !ds[0]};
+  const lk = ls.map(r=>dKey(ld(r)||added));
+  const on = k => { const ix = lk.map((x,i)=>x===k?i:-1).filter(i=>i>=0); return {n:ix.length, done:ix.filter(i=>dn[i]).length}; };
+  return {po, ls, done, open: done < ls.length, d, late, noDue: !allDs[0], lk, on};
 }
 function sPOs(){
   const all = [...new Set(M.incomingPlan.map(r=>r.po))].map(poInfo);
-  const list = W.rf==='all' ? all : W.rf==='late' ? all.filter(x=>x.open && x.late>0) : all.filter(x=>dKey(x.d)===sDay());
+  const list = W.rf==='all' ? all : W.rf==='late' ? all.filter(x=>x.open && x.late>0) : all.filter(x=>x.on(sDay()).n>0);
   const mine = x => (x.po===W.justAdded ? 2 : x.ls.some(r=>r.src==='Staff (manual)') ? 1 : 0);
   return list.sort((a,b)=>(mine(b)-mine(a)) || (b.open-a.open) || ((a.d||Infinity)-(b.d||Infinity)));
 }
@@ -2403,7 +2436,7 @@ function sPOs(){
 function staffHome(){
   const pl = M.incomingPlan, tdKey = dKey(new Date());
   /* "วันนี้" tiles count today only: same PO date rule as the receive page (poInfo), not the whole plan / whole scan log */
-  const todo = [...new Set(pl.map(r=>r.po))].map(poInfo).filter(x=>dKey(x.d)===tdKey).reduce((a,x)=>a+x.ls.length-x.done, 0);
+  const todo = [...new Set(pl.map(r=>r.po))].map(poInfo).reduce((a,x)=>{ const o = x.on(tdKey); return a + o.n - o.done; }, 0);
   const scanToday = SL.filter(r=>!isEdit(r) && dKey(parseD(r.time))===tdKey).length;
   const sundry = pl.filter(r=>!r.item).length;
   const nLate = [...new Set(pl.map(r=>r.po))].map(poInfo).filter(x=>x.open && x.late>0).length;
@@ -3186,6 +3219,9 @@ function camDone(text){
   i.dispatchEvent(new KeyboardEvent('keydown', {key:'Enter', bubbles:true}));
 }
 document.addEventListener('click', e=>{ const b = e.target.closest('[data-cam]'); if (!b) return; e.preventDefault(); e.stopPropagation(); camOpen(b.dataset.cam); }, true);
+/* plan updates the Sheet could not take yet (old Apps Script): kept on this device, sent again at the next sync */
+const PUPD = (()=>{ try { return JSON.parse(localStorage.getItem('dss-pupd')||'[]'); } catch(e) { return []; } })();
+const pupdSave = () => { try { localStorage.setItem('dss-pupd', JSON.stringify(PUPD)); } catch(e) {} };
 /* Last good copy of the Sheet, so a reload shows data at once instead of waiting for Google (~5 s) */
 const SNAP = (()=>{ try { const o = JSON.parse(localStorage.getItem('dss-snap')||'null'); return o && Array.isArray(o.plan) ? o : null; } catch(e) { return null; } })();
 const snapSave = (plan) => { try { localStorage.setItem('dss-snap', JSON.stringify({plan, at: Date.now()})); } catch(e) {} };
@@ -3195,11 +3231,16 @@ const toLocObjs = a => (a||[]).map(x => Array.isArray(x) ? {item:x[0], location:
 function applySheetPlan(rows){
   const del = new Set(PEND.filter(p=>p.kind==='delPlan').flatMap(p=>p.rows.map(x=>String(x.po).trim())));
   const pend = PEND.filter(p=>p.kind==='addPlan').flatMap(p=>p.rows);
-  const before = M.incomingPlan.map(planKey).join(',');
+  const sig = () => M.incomingPlan.map(r=>planKey(r)+'@'+(r.promise||'')+'@'+(r.due||'')+'@'+r.ordered).join(',');
+  const before = sig();
   M.incomingPlan.length = 0;
   addPlan((rows||[]).map(x=>({...x, src: x.src || 'Sheet'})).filter(x=>!del.has(String(x.po).trim())), null, true);
   addPlan(pend.filter(x=>!del.has(String(x.po).trim())), null, true);
-  return before !== M.incomingPlan.map(planKey).join(',');
+  /* date / qty updates not yet on the Sheet (still queued, or the Apps Script is an old version): apply them again so a refresh does not undo them */
+  const ups = [...PEND.filter(p=>p.kind==='updPlan').flatMap(p=>p.rows), ...PUPD];
+  ups.forEach(u=>{ const p = M.incomingPlan.find(x=>planKey(x)===planKey(u)); if (p) { if (u.promise) p.promise = u.promise; if (u.due) p.due = u.due; if (+u.ordered) { p.ordered = +u.ordered; p.plan = +u.ordered; } p.remark = u.remark || p.remark; } });
+  if (PUPD.length) { const left = PUPD.filter(u=>{ const r = (rows||[]).find(x=>planKey(x)===planKey(u)); return !r || dKey(parseD(r.promise))!==dKey(parseD(u.promise)) || +r.ordered!==+u.ordered; }); if (left.length!==PUPD.length) { PUPD.length = 0; PUPD.push(...left); pupdSave(); } }
+  return before !== sig();
 }
 if (SY.on) {
   // The Sheet is the only source of the plan: start from the last saved copy (or empty while loading), never from built-in sample rows
@@ -3211,7 +3252,9 @@ async function flush(){
   if (!SY.on || SY.flushing || !PEND.length) return; SY.flushing = true;
   try { while (PEND.length) { const p = PEND[0];
       try { await sheetPost({action: p.kind, rows: p.rows}); }
-      catch(e) { if (!/unknown action/i.test(e.message||'')) throw e; toast('ต้องอัปเดตโค้ด Apps Script ก่อน (Deploy > New version) คำสั่งนี้จึงจะบันทึกลง Sheet'); }
+      catch(e) { if (!/unknown action/i.test(e.message||'')) throw e;
+        if (p.kind==='updPlan') { p.rows.forEach(u=>{ const i = PUPD.findIndex(x=>planKey(x)===planKey(u)); if (i>=0) PUPD[i] = u; else PUPD.push(u); }); pupdSave(); }
+        toast('ต้องอัปเดตโค้ด Apps Script ก่อน (Deploy > New version) คำสั่งนี้จึงจะบันทึกลง Sheet' + (p.kind==='updPlan' ? ' · การเลื่อนนัดเก็บไว้ในเครื่องนี้ก่อน' : '')); }
       PEND.shift(); pendSave(); } SY.err = ''; }
   catch(e) { SY.err = 'ส่งข้อมูลไม่สำเร็จ จะลองใหม่อัตโนมัติ: ' + (e.message||e); }
   finally { SY.flushing = false; syncPill(); }
@@ -3227,6 +3270,7 @@ function applyLocs(){
 async function syncNow(manual){
   if (!SY.on || SY.busy || document.body.classList.contains('locked')) return; SY.busy = true;
   try {
+    if (PUPD.length && !PEND.some(p=>p.kind==='updPlan') && (!SY.pupdAt || Date.now()-SY.pupdAt > 3e5)) { SY.pupdAt = Date.now(); PEND.push({kind:'updPlan', rows:PUPD.slice()}); pendSave(); }   /* retry every 5 min */
     await flush(); if (document.body.classList.contains('locked')) return;
     const j = await sheetGet((SY.lh ? 'lh=' + encodeURIComponent(SY.lh) : 'p=1') + (SLOT.at ? '&sh=' + encodeURIComponent(SLOT.at) : '') + (JOBS.at ? '&jh=' + encodeURIComponent(JOBS.at) : ''));
     if (j.user && AUTH.token && (j.user !== AUTH.user || j.role !== AUTH.role)) { AUTH.user = j.user; AUTH.role = j.role; authSave(); userPill(); }
@@ -3338,7 +3382,7 @@ async function importSL8(file, pre){
   toast('กำลังอ่านไฟล์ SL8...');
   try {
     if (!IM.rows) throw new Error('รอโหลดรายการ Item สักครู่แล้วลองใหม่');
-    if (!pre) { try { const pl = await readPlanFile(file); if (pl.rows.length) { const a = addPlan(pl.rows, pl.file); pre = `แผนรับเข้า: เพิ่ม ${a.added} รายการ ข้าม ${a.skipped} รายการที่มีแล้ว${a.fixed?` แก้เลข Line ${a.fixed} รายการ`:''}${pl.lineNote?' · '+pl.lineNote:''}`; render(); } } catch(_) {} }
+    if (!pre) { try { const pl = await readPlanFile(file); if (pl.rows.length) { const a = addPlan(pl.rows, pl.file); pre = `แผนรับเข้า: เพิ่ม ${a.added} รายการ ข้าม ${a.skipped} รายการที่มีแล้ว${a.moved?` เลื่อนนัด/แก้จำนวน ${a.moved} รายการ`:''}${a.fixed?` แก้เลข Line ${a.fixed} รายการ`:''}${pl.lineNote?' · '+pl.lineNote:''}`; render(); } } catch(_) {} }
     pre = pre ? pre + ' · ' : '';
     const r = await readSL8File(file); if (!r.rows.length) throw new Error('ไฟล์ไม่มีรายการ Item');
     const now = new Date().toISOString();
@@ -3497,8 +3541,8 @@ async function excelOut(){
     const ws2 = sheet('ประวัติการสแกน', `${logs.length} รายการ · ล่าสุดอยู่บน`, ['เวลา','ป้าย','PO','Line','Item','รายละเอียด','จำนวน','หน่วย','Location ระบบ','Location จริง','On Hand','สถานะ','หมายเหตุ'], logs, [16,24,11,6,16,36,8,6,13,13,9,15,34],
       (r,c)=> c===11 ? tone(r.t,true) : c===9 && r.moved ? tone('a',true) : (c===12||c===6) && r.short ? tone('r') : null);
     /* Summary */
-    const all = [...new Set(M.incomingPlan.map(r=>r.po))].map(poInfo), today = dKey(new Date()), tdy = all.filter(x=>dKey(x.d)===today);
-    const sum = [['ภาพรวม', ''], ['PO นัดส่งวันนี้', tdy.length], ['รายการรับแล้ววันนี้', `${tdy.reduce((a,x)=>a+x.done,0)} / ${tdy.reduce((a,x)=>a+x.ls.length,0)}`], ['PO ค้างรับ (เลยวันนัด)', all.filter(x=>x.open&&x.late>0).length],
+    const all = [...new Set(M.incomingPlan.map(r=>r.po))].map(poInfo), today = dKey(new Date()), tdy = all.filter(x=>x.on(today).n>0);
+    const sum = [['ภาพรวม', ''], ['PO นัดส่งวันนี้', tdy.length], ['รายการรับแล้ววันนี้', `${tdy.reduce((a,x)=>a+x.on(today).done,0)} / ${tdy.reduce((a,x)=>a+x.on(today).n,0)}`], ['PO ค้างรับ (เลยวันนัด)', all.filter(x=>x.open&&x.late>0).length],
       ['กล่องรอจัดเก็บ', M.waitingPutaway.length], ['รับไม่ครบ / ไม่ตรงแผน', shortNow().length], ['รายการในแผนทั้งหมด', M.incomingPlan.length]];
     const ws0 = X.utils.aoa_to_sheet([['Digital Stock · สรุป'],[`ข้อมูล ณ ${TODAY}`],[],...sum.slice(1)]);
     ws0['A1'].s = {font:{name:'Tahoma',sz:16,bold:true,color:{rgb:NAVY}}}; ws0['A2'].s = {font:{name:'Tahoma',sz:10,color:{rgb:'6B7587'}}};
