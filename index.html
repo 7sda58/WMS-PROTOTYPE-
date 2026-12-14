@@ -586,8 +586,8 @@ tr[data-q][hidden],.rxitem[hidden]{display:none}
 .rxsib{display:flex;flex-direction:column;gap:6px}.rxs{all:unset;cursor:pointer;display:flex;gap:10px;align-items:center;padding:8px 10px;border:1px solid #dfe5ee;border-radius:8px;font-size:13px}.rxs:hover{background:#f3f6fb}
 .rxitems{display:flex;flex-direction:column}
 .pocards{display:flex;flex-direction:column}.pocard{padding:12px 16px;border-top:1px solid #eef1f5}.pocard[hidden]{display:none}.poh{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px;margin-bottom:6px}.poh b{font-size:15px}.poh .sp{flex:1}
-.pol{display:grid;grid-template-columns:minmax(0,1fr) 150px 100px minmax(140px,auto);gap:4px 14px;align-items:center;padding:8px 0;border-top:1px dashed #e6eaf0;font-size:13px}.pol.none{opacity:.6}.poi b{font-weight:600;margin:0 4px}.poi .mono{display:block;font-size:12px}.pol .rxlocs{margin-top:0}
-@media(max-width:700px){.pol{grid-template-columns:1fr auto}.pol .poi{grid-column:1/-1}.pol .rxlocs{grid-column:1/-1}}
+.pobody{margin-left:14px;padding-left:12px;border-left:3px solid #dfe5ee}.pol{display:grid;grid-template-columns:minmax(0,1fr) 130px 96px 150px;gap:2px 14px;align-items:center;padding:7px 0;border-top:1px dashed #e6eaf0;font-size:13px}.pol:first-child{border-top:0}.pol.none{opacity:.55}.poi b{font-weight:600;margin:0 4px}.poi .mono{display:block;font-size:12px;color:var(--mut)}.pold{font-size:13px;color:#14284b}.pold .mono{font-weight:600}
+@media(max-width:700px){.pobody{margin-left:4px;padding-left:10px}.pol{grid-template-columns:1fr auto}.pol .poi{grid-column:1/-1}.pol .pold{grid-column:1/-1}}
 .rxitem{padding:12px 16px;border-top:1px solid #eef1f5}.rxitem.multi{background:#fffaf0}
 .rxih{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px}.rxih .sp{flex:1}
 .rxlocs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
@@ -1200,13 +1200,13 @@ function pwByPO(all, bar){
       .concat([...new Set(extra.map(p=>+p.line))].map(n=>{ const b = extra.filter(p=>+p.line===n); return {line:n, item:b[0].item, desc:b[0].desc, uom:b[0].uom, ord:0, bx:b, nop:true}; }));
     const sup = (ls[0] && ls[0].supplier) || (bx[0] && bx[0].supplier) || '', all_ = ls.length && !x.open;
     const q = [po, sup, ...rows.flatMap(r=>[r.item, r.desc, ...r.bx.map(p=>p.loc)])].join(' ').toLowerCase();
-    return `<div class="pocard" data-q="${esc(q)}"><div class="poh"><b class="mono">PO ${esc(po)}</b><span>${esc(sup)}</span>${x.d?`<span class="d">นัด ${esc(fmtD(x.d))}</span>`:''}<span class="sp"></span>${ls.length?`<span class="chip ${all_?'c-g':'c-a'}">รับแล้ว ${x.done}/${ls.length} รายการ</span>`:'<span class="chip c-n">ไม่อยู่ในแผน</span>'}</div>
+    return `<div class="pocard" data-q="${esc(q)}"><div class="poh"><b class="mono">PO ${esc(po)}</b><span>${esc(sup)}</span>${x.d?`<span class="d">นัด ${esc(fmtD(x.d))}</span>`:''}<span class="sp"></span>${ls.length?`<span class="chip ${all_?'c-g':'c-a'}">รับแล้ว ${x.done}/${ls.length} รายการ</span>`:'<span class="chip c-n">ไม่อยู่ในแผน</span>'}</div><div class="pobody">
       ${rows.map(r=>{ const got = r.bx.length ? (r.bx[0].lineQty ?? r.bx.reduce((a,p)=>a+(+p.qty||0),0)) : 0, short = r.ord>0 && r.bx.length && got<r.ord ? r.ord-got : 0, [tc,tt] = stOf(r.bx);
         const locs = [...new Set(r.bx.filter(p=>p.loc).map(p=>p.loc.toUpperCase()))];
         return `<div class="pol ${r.bx.length?'':'none'}"><div class="poi"><span class="d mono">Line ${esc(r.line)}</span> <b>${esc(r.desc||'-')}</b><span class="mono d">${r.item?esc(r.item):NOCODE}</span></div>
           <div class="poq"><b>${r.bx.length?nf(got):'-'}</b>${r.ord?` / ${nf(r.ord)}`:''} ${esc(r.uom)}${short?` <span class="chip c-r">ขาด ${nf(short)}</span>`:''}${r.nop?' <span class="chip c-n">ไม่อยู่ในแผน</span>':''}</div>
           <div class="pos"><span class="chip ${tc}">${tt}</span></div>
-          <div class="rxlocs">${locs.length ? locs.map(l=>`<span class="rxloc"><b class="mono">${esc(l)}</b></span>`).join('') : '<span class="d">-</span>'}</div></div>`; }).join('')}</div>`;
+          <div class="pold">${locs.length ? '📍 ' + locs.map(l=>`<span class="mono">${esc(l)}</span>`).join(', ') : '<span class="d">-</span>'}</div></div>`; }).join('')}</div></div>`;
   };
   return bar(lvSeg()) + panel('รับอะไรไปบ้าง ตาม PO', pos.length ? `<div class="pocards">${pos.map(card).join('')}</div>` : rxEmpty('ยังไม่มี PO ที่รับของ'),
     {flush:true, sub:`${pos.length} PO ที่มีการรับของ · ล่าสุดอยู่บน · จำนวน = รับจริง / สั่ง · ตำแหน่ง = ที่เก็บจริงจากการสแกน`});
