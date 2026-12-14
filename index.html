@@ -273,6 +273,28 @@ body.staff .content{background:#eef1f5}
 .sq.big{grid-column:1/-1;min-height:72px;background:var(--c);border-color:var(--c);color:#fff}.sq.big svg{stroke:#fff}.sq.big small{color:rgba(255,255,255,.88)}.sq .go{margin-left:auto;font-size:14px;font-weight:600;white-space:nowrap}
 .sq.last{grid-column:1/-1}
 @media(min-width:900px){.shome{grid-template-columns:repeat(3,minmax(0,1fr))}.sq.last{grid-column:auto}}
+/* QR print page */
+.qtabs{display:flex;gap:4px;background:#e3e8f0;border-radius:12px;padding:4px}
+.qtabs button{flex:1;min-height:44px;border:0;border-radius:9px;background:none;font:inherit;font-weight:600;font-size:15px;color:var(--mut);cursor:pointer}
+.qtabs button.on{background:#fff;color:var(--navy);box-shadow:0 1px 3px rgba(20,40,75,.18)}
+.qbody{display:flex;flex-direction:column;gap:14px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px}
+.qprev{background:#f1f4f8;border-radius:12px;padding:12px;display:flex;justify-content:center}
+.qposter{width:min(190px,50vw);line-height:0;border-radius:10px;overflow:hidden;box-shadow:0 4px 14px rgba(20,40,75,.16);background:#fff}.qposter svg{width:100%;height:auto;display:block}
+.qside{display:flex;flex-direction:column;gap:12px}
+.qinfo b{display:block;font-size:16px}.qinfo span{display:block;font-size:14px;color:var(--mut);margin-top:2px}
+.qlbl{font-size:13px;font-weight:700;color:var(--mut);letter-spacing:.02em;margin-bottom:-4px}
+.qsizes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.qsz{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 6px;border:1.5px solid var(--line);border-radius:12px;background:#fff;cursor:pointer;font:inherit;color:inherit}
+.qsz b{font-size:15px}.qsz small{font-size:12px;color:var(--mut)}
+.qsz.on{border-color:var(--navy);background:#f1f5fc;box-shadow:inset 0 0 0 1px var(--navy)}
+.qzg{display:grid;gap:2px;width:30px;height:40px;padding:3px;border:1px solid #b8c2d1;border-radius:3px;background:#fff;margin-bottom:3px}.qzg i{background:#9fb0cc;border-radius:1px}.qsz.on .qzg i{background:var(--navy)}
+.qprint{min-height:54px;border:0;border-radius:12px;background:var(--navy);color:#fff;font:inherit;font-size:17px;font-weight:700;cursor:pointer}
+.qprint:active,.qsz:active,.qtabs button:active{transform:translateY(1px)}
+.qnote{margin:-4px 0 0;font-size:13px;color:var(--mut);text-align:center}
+.qlinks{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px;border-top:1px solid var(--line);padding-top:10px}
+.qlinks a,.qlinks button{border:0;background:none;padding:8px 2px;font:inherit;font-size:14px;font-weight:600;color:#1f56b8;text-decoration:none;cursor:pointer}
+@media(max-width:759px){.qprint{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:5;box-shadow:0 6px 18px rgba(20,40,75,.3)}}
+@media(min-width:760px){.qbody{flex-direction:row;align-items:stretch;padding:20px;gap:22px}.qprev{flex:0 0 300px;align-items:center}.qposter{width:250px}.qside{flex:1;justify-content:center}}
 .snote{background:#fff7e6;border:1px solid #f0d9a6;color:#6d4500;border-radius:10px;padding:12px 14px;font-size:16px}
 .sfoot{color:var(--mut);font-size:13px;text-align:center;margin:4px 0}
 .stop{display:flex;align-items:center;gap:12px}
@@ -408,6 +430,10 @@ body.staff .tlogo{display:block}
 .cbot{position:absolute;left:0;right:0;bottom:0;padding:12px 14px max(16px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;align-items:center}
 .camStat{max-width:100%;background:rgba(0,0,0,.6);color:#fff;border-radius:999px;padding:9px 18px;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .camStat.ok{background:#15803d}.camStat.warn{background:#b45309}.camStat.bad{background:#b91c1c}
+/* 14-Dec put-away: after a scan the location is shown big so staff see where the box goes */
+.camStat.big{white-space:normal;border-radius:18px;padding:10px 18px 12px;min-width:min(80vw,320px)}.cloc{display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.2}.cloc span{font-size:14px;opacity:.9}.cloc b{font-size:40px;letter-spacing:.02em}.cloc i{font-style:normal;font-size:13px;opacity:.9;max-width:80vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#camNote{background:#fff;color:#14284b}#camNote[hidden]{display:none}
+.pnw{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pnw button{border:2px solid #d5dbe5;background:#fff;border-radius:12px;padding:12px 8px;font:600 15px inherit;font-family:inherit;cursor:pointer;color:#141d2b}.pnw button.on{border-color:#1f56b8;background:#eef3fc;color:#1f56b8}
 .crow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .cchip{border:0;background:rgba(255,255,255,.16);color:#fff;border-radius:999px;height:38px;padding:0 14px;font:600 13px inherit;font-family:inherit;cursor:pointer;backdrop-filter:blur(4px)}.cchip:disabled{opacity:.35}
 .cflash{position:absolute;inset:0 0 8% 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;opacity:0;pointer-events:none!important}
@@ -550,8 +576,28 @@ tr[data-q][hidden],.rxitem[hidden]{display:none}
 .rxloc{display:flex;flex-direction:column;border:1.5px solid #9fd1b3;background:#f2fbf5;border-radius:8px;padding:6px 10px;font-size:12px}.rxloc b{font-size:15px}.rxloc.off{border-color:#f0b35a;background:#fff7ea}
 .ovc.red .ovn{color:#b3261e}.ovc.amber .ovn{color:#a15c00}.ovc.on{border-color:#1f56b8;box-shadow:0 0 0 3px #dbe6fb}
 .ovtwo{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0}
+/* 14-Dec supervisor refresh: compact cards with a colour bar (red = act now, amber = to do, green = done, grey = zero), Thai only */
+.ovgrid{grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:14px}
+.ovc{border:1px solid #dfe5ee;border-left:4px solid #c3cad6;border-radius:12px;padding:12px 14px;gap:1px;transition:box-shadow .15s}
+.ovc:hover{box-shadow:0 2px 10px rgba(20,40,75,.08)}
+.ovc .ovn{font-size:30px}.ovc .ovn small{font-size:16px}.ovc b{font-size:15px}.ovc .ove{display:none}
+.ovc .ovs{font-size:12.5px;color:#5b6575;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ovc.red{border-left-color:var(--r)}.ovc.amber{border-left-color:#e2a33a}.ovc.green{border-left-color:var(--g)}.ovc.green .ovn{color:var(--g)}.ovc.zero .ovn{color:#9aa3b2}
+.ovc.on{border-left-color:#1f56b8}.ovc.red.on{border-left-color:var(--r)}.ovc.amber.on{border-left-color:#e2a33a}.ovc.green.on{border-left-color:var(--g)}
+.note-bar b{flex:none;white-space:nowrap}
+.tmeta .sh::before{content:"· "}
+.todo{display:flex;flex-direction:column}
+.todo button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;padding:11px 14px;border-bottom:1px solid var(--line2)}
+.todo button:last-child{border-bottom:0}.todo button:hover{background:#f6f8fb}.todo button:focus-visible{outline:2px solid #7fa8ea;outline-offset:-2px}
+.todo i{width:10px;height:10px;border-radius:50%;flex:none;background:#c3cad6}.todo i.r{background:var(--r)}.todo i.a{background:#e2a33a}
+.todo div{min-width:0}.todo b{display:block;font-size:14px}.todo span{display:block;font-size:12.5px;color:var(--mut)}
+.todo em{margin-left:auto;font-style:normal;font-size:13px;color:#1f56b8;font-weight:600;white-space:nowrap}
+.todo .ok{padding:14px;color:var(--g);font-weight:600}
+.daily{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;background:#fff;border:1px solid var(--line);border-left:4px solid var(--g);border-radius:12px;padding:14px 16px;margin-bottom:14px}
+.daily.due{border-left-color:#e2a33a}.daily b{display:block;font-size:16px}.daily span{display:block;font-size:13px;color:var(--mut)}.daily label{margin-left:auto}
 .ovempty{padding:18px;color:#5b6575;margin:0}.ovfoot{color:#6b7587;font-size:13px;margin:6px 2px 24px}
-@media (max-width:900px){.ovgrid{grid-template-columns:1fr 1fr}.ovtwo{grid-template-columns:1fr}}
+@media (max-width:900px){.ovgrid{grid-template-columns:repeat(3,1fr)}.ovgrid:has(>:nth-child(4)){grid-template-columns:repeat(4,1fr)}.ovtwo{grid-template-columns:1fr}}   /* 14-Dec: cards stay in one row on tablet */
+@media(max-width:559px){.ovgrid{gap:8px}.ovgrid:has(>:nth-child(4)){grid-template-columns:1fr 1fr}.ovc{padding:9px 10px}.ovc .ovn{font-size:24px}.ovc b{font-size:13.5px}.ovc .ovs{white-space:normal;font-size:11.5px;line-height:1.3}}
 .sseg{display:flex;gap:6px;margin:6px 0 2px}.sseg button{flex:1;padding:12px;border:1px solid #cfd6e2;background:#fff;border-radius:10px;font:600 16px inherit;font-family:inherit;cursor:pointer}.sseg button.on{background:#13284f;color:#fff;border-color:#13284f}
 .slate{color:#b3261e;font-weight:700}.stoday{color:#1e7b34;font-weight:700}
 .mockpill.sync-ok{background:#e6f4ea;color:#1e7b34;border-color:#b7dfc1;cursor:pointer}
@@ -772,8 +818,8 @@ function drawLabel(l, box, nbox){
   x.fillRect(P, H-196, W-2*P, 6);
   x.font = F(26,600); x.fillStyle = '#333'; x.fillText('กล่อง / BOX', P, H-172); x.fillStyle = '#000';
   x.font = F(76,700,true); x.fillText(`${box}/${nbox}`, P, H-136);
-  x.textAlign = 'right'; x.font = F(26,600); x.fillStyle = '#333'; x.fillText(sundry ? 'ไม่ต้องจัดเก็บ ผู้ขอมารับเอง' : 'LOCATION', W-P, H-172); x.fillStyle = '#000';
-  const loc = sundry ? 'PICKUP' : (l.loc || '-'); let fs = 104; x.font = F(fs,700,true);
+  x.textAlign = 'right'; x.font = F(26,600); x.fillStyle = '#333'; x.fillText(sundry ? 'LOCATION (ใส่ตอนเก็บ)' : 'LOCATION', W-P, H-172); x.fillStyle = '#000';
+  const loc = l.loc || '-'; let fs = 104; x.font = F(fs,700,true);
   while (fs > 52 && x.measureText(loc).width > W-2*P-300) { fs -= 6; x.font = F(fs,700,true); }
   x.fillText(loc, W-P, H-140 + (104-fs)/2); x.textAlign = 'left';
   return c;
@@ -882,24 +928,36 @@ P.overview = () => {
   const moved = SL.filter(r=>r.status==='stored' && r.planLoc && r.loc && String(r.loc).toUpperCase()!==String(r.planLoc).toUpperCase() && !fixedLater(r)).slice(-30).reverse();
   const noLoc = M.incomingPlan.filter(r=>r.item && !r.loc && r.inMaster!==false);
   const card = (n, th, en, sub, tone, id) => `<button class="ovc ${tone}" data-ov="${id}"><span class="ovn">${n}</span><b>${th}</b><span class="ove">${en}</span><span class="ovs">${sub}</span></button>`;
-  const sel = S.ov || 'today';
+  const sel = ['today','late','wait'].includes(S.ov) ? S.ov : 'today';
   const poRow = x => ({po:x.po, sup:x.ls[0]?.supplier||'', date:x.d?fmtD(x.d):'-', late:x.late, prog:`${x.done}/${x.ls.length}`, open:x.open});
   const poTable = rows => rows.length ? table([{h:'PO',f:r=>`<span class="mono">${esc(r.po)}</span>`},{h:'ผู้ขาย',k:'sup'},{h:'วันนัด',k:'date',c:'nw'},{h:'รับแล้ว (รายการ)',k:'prog',c:'num'},{h:'สถานะ',f:r=>!r.open?'<span class="chip c-g">รับครบ</span>':r.late>0?`<span class="chip c-r">ค้าง ${r.late} วัน</span>`:'<span class="chip c-a">รอรับ</span>'}], rows.map(poRow)) : '<p class="ovempty">ไม่มีรายการ</p>';
   const boxTable = rows => rows.length ? table([{h:'ป้าย',f:r=>`<span class="mono">${esc(r.label||r.code)}</span>`},{h:'สินค้า',f:r=>esc(r.desc)},{h:'PO',f:r=>`<span class="mono">${esc(r.po)}</span>`},{h:'จำนวน',f:r=>`${esc(r.qty)} ${esc(r.uom)}`,c:'num'},{h:'Location',f:r=>r.plan||r.loc?`<span class="mono">${esc(r.plan||r.loc)}</span>`:'<span class="chip c-r">ไม่มี</span>'},{h:'รอมา',f:r=>esc(r.age||r.time||'')}], rows) : '<p class="ovempty">ไม่มีรายการ</p>';
   const detail = {
     today: ['PO ที่นัดส่งวันนี้', 'รายการตามแผนรับเข้าของวันนี้ และรับไปแล้วกี่รายการ', poTable(tdy)],
     late: ['PO ค้างรับ', 'เลยวันนัดแล้วแต่ยังรับไม่ครบ ควรตามผู้ขาย หรือลบ PO ที่ไม่ใช้แล้ว (ในหน้าพนักงาน)', poTable(late)],
-    wait: ['กล่องรอจัดเก็บ', 'สแกนรับแล้ว แต่ยังไม่ได้นำขึ้นชั้น', boxTable(wait)],
+    wait: ['กล่องรอจัดเก็บ', 'สแกนรับแล้ว แต่ยังไม่ได้นำขึ้นชั้น (รวมของไม่มีรหัสไอเทม)', boxTable(wait)],
     pick: ['ไม่มีรหัสไอเทม รอผู้ใช้มารับ', 'ของสั่งเฉพาะงาน ไม่ต้องจัดเก็บ รอแผนกที่สั่งมารับ', boxTable(pick)]
   }[sel];
   const scans = SL.slice(-10).reverse(), shortL = shortNow().slice(-30).reverse();
-  return head('ภาพรวมวันนี้', 'ข้อมูลจริงจาก Google Sheet อัปเดตทุก 15 วินาที แตะการ์ดเพื่อดูรายละเอียด', `<button class="btn pri" data-s="xlout">${SV.dl}ส่งออก Excel</button>`) + `
+  /* what the supervisor should do next, most urgent first */
+  const upAt = SY.itemsAt || (IM.meta && IM.meta.at) || '', upToday = !!upAt && dKey(new Date(upAt))===today;
+  const oldW = wait.length && wait[0].t ? tAge(wait[0].t) : '';
+  const TD_ = [
+    !upToday && ['a', 'อัปไฟล์รายวัน (แผนรับเข้า + On Hand)', upAt ? 'อัปล่าสุด ' + tShow(Date.parse(upAt)) : 'ยังไม่เคยอัป', 'ไปหน้าข้อมูล ›', 'data-go="data"'],
+    late.length && ['r', `ตามของค้างรับ ${late.length} PO`, 'เลยวันนัดแล้วยังรับไม่ครบ', 'ดูรายการ ›', 'data-ov="late"'],
+    wait.length && [oldW && wait[0].t && Date.now()-wait[0].t>=864e5 ? 'r' : 'a', `นำของขึ้นชั้น ${wait.length} กล่อง`, oldW ? 'รอนานสุด ' + oldW : 'สแกนรับแล้ว ยังไม่ขึ้นชั้น', 'ไปหน้าจัดเก็บ ›', 'data-go="putaway"'],
+    shortL.length && ['a', `ตรวจของรับไม่ครบ / ไม่ตรงแผน ${shortL.length} รายการ`, 'ดูรายละเอียดด้านล่าง', '', ''],
+    moved.length && ['a', `ตรวจกล่องที่วางไม่ตรงตำแหน่งระบบ ${moved.length} กล่อง`, 'แก้ได้ที่หน้า จัดเก็บ > จัดเก็บแล้ว', 'ไปหน้าจัดเก็บ ›', 'data-go="putaway"'],
+    noLoc.length && ['n', `กำหนด Location ให้ Item ในแผน ${noLoc.length} รายการ`, 'ควรทำก่อนของมาถึง', '', '']
+  ].filter(Boolean);
+  const todo = `<div class="todo">${TD_.length ? TD_.map(x=>`<button type="button" ${x[4]||'tabindex="-1"'}><i class="${x[0]}"></i><div><b>${x[1]}</b><span>${esc(x[2])}</span></div>${x[3]?`<em>${x[3]}</em>`:''}</button>`).join('') : '<div class="ok">✓ ไม่มีงานค้าง</div>'}</div>`;
+  return head('ภาพรวมวันนี้', 'อัปเดตอัตโนมัติทุก 15 วินาที · แตะการ์ดเพื่อดูรายการ', `<button class="btn pri" data-s="xlout">${SV.dl}ส่งออก Excel</button>`) + `
   <div class="ovgrid">
-    ${card(`${tDone}<small>/${tLines}</small>`, 'รับเข้าวันนี้', 'Received today', `${tdy.length} PO นัดส่งวันนี้ (นับเป็นรายการ)`, sel==='today'?'on':'', 'today')}
-    ${card(late.length, 'ค้างรับ', 'Overdue POs', 'PO เลยวันนัดแล้วยังรับไม่ครบ', (late.length?'red ':'')+(sel==='late'?'on':''), 'late')}
-    ${card(wait.length, 'รอจัดเก็บ', 'Waiting for put-away', 'กล่องที่ยังไม่ได้ขึ้นชั้น', (wait.length?'amber ':'')+(sel==='wait'?'on':''), 'wait')}
-    ${card(pick.length, 'รอผู้ใช้มารับ', 'Waiting for pickup', 'รอผู้ใช้มารับของ', sel==='pick'?'on':'', 'pick')}
+    ${card(`${tDone}<small>/${tLines}</small>`, 'รับเข้าวันนี้', '', tdy.length ? `${tdy.length} PO นัดส่งวันนี้ (นับเป็นรายการ)` : 'ไม่มี PO นัดส่งวันนี้', (tLines && tDone>=tLines ? 'green ' : !tLines ? 'zero ' : '')+(sel==='today'?'on':''), 'today')}
+    ${card(late.length, 'ค้างรับ', '', late.length ? 'PO เลยวันนัด ยังรับไม่ครบ' : 'ไม่มี PO ค้าง', (late.length?'red ':'zero ')+(sel==='late'?'on':''), 'late')}
+    ${card(wait.length, 'รอจัดเก็บ', '', wait.length ? (oldW ? 'รอนานสุด ' + oldW : 'กล่องที่ยังไม่ขึ้นชั้น') : 'ไม่มีกล่องรอ', (wait.length?'amber ':'zero ')+(sel==='wait'?'on':''), 'wait')}
   </div>
+  ${panel(`สิ่งที่ต้องทำต่อ${TD_.length?` (${TD_.length})`:''}`, todo, {flush:true, style:'margin-bottom:14px'})}
   ${panel(detail[0], detail[2], {sub: detail[1], flush:true})}
   <div class="ovtwo">
     ${panel(`ตำแหน่งไม่ตรงระบบ (${moved.length})`, moved.length ? table([{h:'เวลา',k:'time',c:'nw'},{h:'สินค้า',f:r=>`${esc(r.desc)}<br><span class="mono d">${esc(r.item||'')}</span>`},{h:'ในระบบ → วางจริง',f:r=>`<span class="mono">${esc(r.planLoc)} → <b>${esc(r.loc)}</b></span>`},{h:'หมายเหตุ',f:r=>esc(r.note||'')}], moved) : '<p class="ovempty">ไม่มี ทุกกล่องวางตรงตำแหน่ง</p>', {sub:'พนักงานวางไม่ตรง Location ในระบบ แก้ได้ที่หน้า จัดเก็บ > จัดเก็บแล้ว แตะแถวแล้วกด แก้ไข', flush:true})}
@@ -957,7 +1015,7 @@ function pkgs(){
     const f = p.ev[0], l = p.ev[p.ev.length-1], st = p.ev.filter(e=>e.status==='stored').pop(), sc = p.ev.filter(e=>e.status==='stored' && !isEdit(e)).pop() || st, ed = p.ev.filter(isEdit).pop(), pk = p.ev.filter(e=>e.status==='picked').pop();
     const pl = M.incomingPlan.find(x=>String(x.po)===String(f.po) && +x.line===+f.line), mm = f.item ? master(f.item) : null;
     return { code:p.code, ev:p.ev, po:String(f.po||''), line:f.line, box:f.box, item:f.item||'', desc:f.desc||(pl&&pl.desc)||'', qty:ed ? ed.qty : f.qty, qtyEd:p.ev.some((e,i)=>isEdit(e) && String(e.qty)!==String((i ? p.ev[i-1] : e).qty)), ed, uom:f.uom||(pl&&pl.uom)||'',
-      ordered: pl ? pl.ordered : null, supplier: pl ? pl.supplier||'' : '', due: pl ? (pl.promise||pl.due||'') : '', nocode: !f.item, status: l.status,
+      ordered: pl ? pl.ordered : null, supplier: pl ? pl.supplier||'' : '', due: pl ? (pl.promise||pl.due||'') : '', nocode: !f.item, status: l.status==='waitpick' ? 'waiting' : l.status,
       t0: tParse(f), t1: tParse(l), by: f.user||'', planLoc: (mm&&mm[5]) || (ed&&ed.planLoc) || f.planLoc || (pl&&pl.loc) || '', loc: st ? st.loc||'' : '', storedBy: sc ? sc.user||'' : '', storedT: sc ? tParse(sc) : 0,
       pickBy: pk ? pickedBy(pk) : '', pickT: pk ? tParse(pk) : 0, note: p.ev.map(e=>e.note).filter(Boolean).join(' · ') };
   });
@@ -975,7 +1033,7 @@ const stChip = p => `<span class="chip c-${p.status==='other'?'r':stTone(p.statu
 const qtyCell = p => { const q = p.qty===''||p.qty==null ? '-' : p.qty, many = p.nbox>1, tq = many ? p.lineQty : +q, d = p.ordered>0 && q!=='-' ? tq - p.ordered : 0;
   return `${esc(q)} ${esc(p.uom)}${many?` <span class="d">(รวม ${p.nbox} กล่อง ${nf(tq)}${p.ordered!=null?'/'+esc(p.ordered):''})</span>`:p.ordered!=null?`<span class="d"> /${esc(p.ordered)}</span>`:''}${d?` <span class="chip c-r">${d<0?'ขาด '+(-d):'เกิน '+d}</span>`:''}`; };
 const itemTd = p => p.item ? `<span class="mono">${esc(p.item)}</span> ${slotChip(p.item)}` : `<span class="chip c-b">${NOCODE}</span>`;
-const locTd = p => p.nocode && p.status!=='stored' && p.status!=='waiting' ? '<span class="d">จุดรอรับ</span>' : p.loc ? `<span class="mono"><b>${esc(p.loc)}</b></span>${p.planLoc && p.loc.toUpperCase()!==String(p.planLoc).toUpperCase()?` <span class="chip c-a" title="Location ระบบ ${esc(p.planLoc)}">⚠ ไม่ตรงระบบ</span>`:''}` : p.planLoc ? `<span class="mono d">${esc(p.planLoc)}</span>` : '<span class="chip c-r">ไม่มี Location</span>';
+const locTd = p => p.nocode && p.status==='picked' ? '<span class="d">ส่งมอบแล้ว</span>' : p.loc ? `<span class="mono"><b>${esc(p.loc)}</b></span>${p.planLoc && p.loc.toUpperCase()!==String(p.planLoc).toUpperCase()?` <span class="chip c-a" title="Location ระบบ ${esc(p.planLoc)}">⚠ ไม่ตรงระบบ</span>`:''}` : p.planLoc ? `<span class="mono d">${esc(p.planLoc)}</span>` : '<span class="chip c-r">ไม่มี Location</span>';
 const qKey = p => [p.po, p.item, p.desc, p.code, p.loc, p.planLoc, p.by, p.supplier, p.pickBy, p.nocode?NOCODE:''].join(' ').toLowerCase();
 const rxSearch = ph => `<input class="inp wide" id="rxq" placeholder="${esc(ph)}" value="${esc(S.rxq)}" autocomplete="off">`;
 const rowOpen = p => `class="click" data-rx="open:${esc(p.code)}" data-q="${esc(qKey(p))}"`;
@@ -1047,7 +1105,7 @@ function rxDrawer(){
   const p = pkgs().find(x=>x.code.toUpperCase()===code.toUpperCase()); if (!p) return '';
   const sibs = pkgs().filter(x=>x.po===p.po && +x.line===+p.line && x.code!==p.code);
   const ev = p.ev.map(e=>({t:tParse(e), st:e.status, loc:e.loc, user:e.user||'', note:e.note||'', qty:e.qty, ed:isEdit(e)}));
-  const what = e => e.ed ? '<b>แก้ไขรายละเอียด</b>' : e.st==='stored' ? `จัดเก็บที่ <b class="mono">${esc(e.loc||'-')}</b>` : e.st==='waiting' ? 'รับของแล้ว รอจัดเก็บ' : e.st==='waitpick' ? 'รับของแล้ว รอผู้ใช้มารับ' : e.st==='picked' ? `ผู้ใช้มารับแล้ว${pickedBy(e)?' ('+esc(pickedBy(e))+')':''}` : 'ผิดปกติ';
+  const what = e => e.ed ? '<b>แก้ไขรายละเอียด</b>' : e.st==='stored' ? `จัดเก็บที่ <b class="mono">${esc(e.loc||'-')}</b>` : e.st==='waiting' ? 'รับของแล้ว รอจัดเก็บ' : e.st==='waitpick' ? 'รับของแล้ว รอจัดเก็บ' : e.st==='picked' ? `ผู้ใช้มารับแล้ว${pickedBy(e)?' ('+esc(pickedBy(e))+')':''}` : 'ผิดปกติ';
   return `<div class="rxdraw" data-rx="close"><div class="rxin">
     <div class="rxtop"><div><span class="d mono">${esc(p.code)}</span><h2>PO ${esc(p.po)} · Line ${esc(p.line)} · กล่อง ${esc(p.box||1)}</h2></div><button class="btn sm" data-rx="close">ปิด ✕</button></div>
     <div class="rxst">${stChip(p)} <span class="d">อัปเดต ${tShow(p.t1)}</span>${canEdit(p) && !(RXE && RXE.code===p.code) ? `<button class="btn" style="margin-left:auto" data-rx="edit:${esc(p.code)}">✎ แก้ไข</button>` : ''}</div>
@@ -1055,7 +1113,7 @@ function rxDrawer(){
     <div class="rxbig">${p.item?`<span class="mono">${esc(p.item)}</span>`:`<span class="chip c-b">${NOCODE}</span>`}<b>${esc(p.desc)}</b></div>
     <dl class="kv"><dt>สั่ง / รับ</dt><dd>${qtyCell(p)}</dd><dt>ผู้ขาย</dt><dd>${esc(p.supplier||'-')}</dd><dt>วันนัดส่ง</dt><dd>${esc(p.due||'-')}</dd>
       <dt>รับเมื่อ</dt><dd>${tShow(p.t0)}${p.by?' · '+esc(p.by):''}</dd>
-      ${p.nocode && !p.loc ? `<dt>ที่วาง</dt><dd>จุดรอรับ (ไม่ต้องจัดเก็บ)</dd>` : `<dt>Location ระบบ</dt><dd class="mono">${esc(p.planLoc||'-')}</dd><dt>จัดเก็บจริง</dt><dd>${p.loc?`<b class="mono">${esc(p.loc)}</b> ${p.planLoc&&p.loc.toUpperCase()!==String(p.planLoc).toUpperCase()?'<span class="chip c-a">⚠ ไม่ตรงระบบ</span>':'<span class="chip c-g">✓</span>'}${p.storedBy?' · '+esc(p.storedBy):''}`:'<span class="d">ยังไม่จัดเก็บ</span>'}</dd>`}
+      ${p.nocode && p.status==='picked' ? `<dt>ที่วาง</dt><dd>ส่งมอบให้ผู้ใช้แล้ว (ก่อน 14-Dec)</dd>` : `<dt>Location ระบบ</dt><dd class="mono">${esc(p.planLoc||'-')}</dd><dt>จัดเก็บจริง</dt><dd>${p.loc?`<b class="mono">${esc(p.loc)}</b> ${p.planLoc&&p.loc.toUpperCase()!==String(p.planLoc).toUpperCase()?'<span class="chip c-a">⚠ ไม่ตรงระบบ</span>':'<span class="chip c-g">✓</span>'}${p.storedBy?' · '+esc(p.storedBy):''}`:'<span class="d">ยังไม่จัดเก็บ</span>'}</dd>`}
       ${p.pickBy||p.status==='picked'?`<dt>ผู้มารับ</dt><dd>${esc(p.pickBy||'-')} · ${tShow(p.pickT)}</dd>`:''}
       ${p.note?`<dt>หมายเหตุ</dt><dd>${esc(p.note)}</dd>`:''}</dl>
     <h3 class="rxh">ประวัติ</h3>
@@ -1069,18 +1127,16 @@ P.receiving = () => {
   const cnt = st => rng.filter(p=>p.status===st).length;
   const rows = rng.filter(p=>!R.st || (R.st==='today' ? p.t0>=d0 : p.status===R.st)).sort((a,b)=>b.t0-a.t0);
   const cards = `<div class="ovgrid rxgrid">
-    ${rxCard(all.filter(p=>p.t0>=d0).length, 'รับวันนี้', 'กล่องที่สแกนรับวันนี้', '', 'today')}
-    ${rxCard(cnt('waiting'), 'รอจัดเก็บ', 'รับแล้ว ยังไม่ขึ้นชั้น', cnt('waiting')?'amber':'', 'waiting')}
-    ${rxCard(cnt('stored'), 'จัดเก็บแล้ว', 'ขึ้นชั้นแล้ว', '', 'stored')}
-    ${rxCard(cnt('waitpick'), 'รอผู้ใช้มารับ', NOCODE+' รอที่จุดรับ', cnt('waitpick')?'amber':'', 'waitpick')}
-    ${rxCard(cnt('picked'), 'ผู้ใช้รับแล้ว', NOCODE+' ที่มารับแล้ว', '', 'picked')}
-    ${rxCard(cnt('other'), 'ผิดปกติ', 'มีหมายเหตุ เช่น ของเสียหาย', cnt('other')?'red':'', 'other')}</div>`;
+    ${rxCard(all.filter(p=>p.t0>=d0).length, 'รับวันนี้', 'กล่องที่สแกนรับวันนี้', all.some(p=>p.t0>=d0)?'':'zero', 'today')}
+    ${rxCard(cnt('waiting'), 'รอจัดเก็บ', 'รับแล้ว ยังไม่ขึ้นชั้น', cnt('waiting')?'amber':'zero', 'waiting')}
+    ${rxCard(cnt('stored'), 'จัดเก็บแล้ว', 'ขึ้นชั้นแล้ว', cnt('stored')?'green':'zero', 'stored')}
+    ${rxCard(cnt('other'), 'ผิดปกติ', 'มีหมายเหตุ เช่น ของเสียหาย', cnt('other')?'red':'zero', 'other')}</div>`;
   let body;
   if (R.view==='po') {
     const pos = [...new Set([...rng.map(p=>p.po), ...[...new Set(M.incomingPlan.map(r=>r.po))].filter(po=>{ const x = poInfo(po); return R.f==='all' || (R.f!=='today' && R.f!=='7' && x.open && x.late>=0) || (x.d && dKey(x.d)===dKey(new Date())); })])].filter(Boolean);
     const prow = po => { const x = poInfo(po), bx = all.filter(p=>p.po===po); return {po, x, bx, sup:(x.ls[0]&&x.ls[0].supplier)||'', w:bx.filter(p=>p.status==='waiting').length, s:bx.filter(p=>p.status==='stored').length, k:bx.filter(p=>p.status==='waitpick').length}; };
     const list = pos.map(prow).sort((a,b)=>(b.x.open-a.x.open)||String(a.po).localeCompare(String(b.po)));
-    body = panel('รับเข้าตาม PO', list.length ? table([{h:'PO',f:r=>`<span class="mono"><b>${esc(r.po)}</b></span>`},{h:'ผู้ขาย',k:'sup'},{h:'วันนัด',f:r=>r.x.d?esc(fmtD(r.x.d)):'-',c:'nw'},{h:'รับแล้ว (รายการ)',c:'num',f:r=>`<b>${r.x.done}</b>/${r.x.ls.length||'-'}`},{h:'กล่องที่รับ',k:'n',c:'num',f:r=>r.bx.length},{h:'รอจัดเก็บ',c:'num',f:r=>r.w?`<b style="color:#a15c00">${r.w}</b>`:'0'},{h:'จัดเก็บแล้ว',c:'num',f:r=>r.s},{h:'รอผู้ใช้มารับ',c:'num',f:r=>r.k},{h:'สถานะ',f:r=>!r.x.ls.length?'<span class="chip c-n">ไม่อยู่ในแผน</span>':!r.x.open?'<span class="chip c-g">รับครบ</span>':r.x.late>0?`<span class="chip c-r">ค้าง ${r.x.late} วัน</span>`:'<span class="chip c-a">รอรับ</span>'}],
+    body = panel('รับเข้าตาม PO', list.length ? table([{h:'PO',f:r=>`<span class="mono"><b>${esc(r.po)}</b></span>`},{h:'ผู้ขาย',k:'sup'},{h:'วันนัด',f:r=>r.x.d?esc(fmtD(r.x.d)):'-',c:'nw'},{h:'รับแล้ว (รายการ)',c:'num',f:r=>`<b>${r.x.done}</b>/${r.x.ls.length||'-'}`},{h:'กล่องที่รับ',k:'n',c:'num',f:r=>r.bx.length},{h:'รอจัดเก็บ',c:'num',f:r=>r.w?`<b style="color:#a15c00">${r.w}</b>`:'0'},{h:'จัดเก็บแล้ว',c:'num',f:r=>r.s},{h:'สถานะ',f:r=>!r.x.ls.length?'<span class="chip c-n">ไม่อยู่ในแผน</span>':!r.x.open?'<span class="chip c-g">รับครบ</span>':r.x.late>0?`<span class="chip c-r">ค้าง ${r.x.late} วัน</span>`:'<span class="chip c-a">รอรับ</span>'}],
       list, {rowAttr:r=>`class="click" data-rx="po:${esc(r.po)}" data-q="${esc([r.po,r.sup].join(' ').toLowerCase())}"`}) : rxEmpty('ไม่มี PO ในช่วงนี้'),
       {flush:true, sub:'แตะ PO เพื่อดูทุกกล่องที่รับของ PO นั้น'});
   } else {
@@ -1089,12 +1145,12 @@ P.receiving = () => {
       {h:'รับ / สั่ง',f:qtyCell,c:'nw'},{h:'กล่อง',f:p=>esc(p.box||'-'),c:'num'},{h:'คนรับ',f:p=>esc(p.by||'-')},{h:'สถานะ',f:stChip},{h:'Location',f:locTd}], rows, {rowAttr:rowOpen})
       : rxEmpty('ยังไม่มีการรับของในช่วงนี้ (นับเมื่อพนักงานสแกนป้ายครั้งแรก)'), {flush:true, sub:`${rows.length} กล่อง · แตะแถวเพื่อดูสถานะ ประวัติ หรือแก้ไข`});
   }
-  return '<div class="rxv">' + head('รับเข้า', 'ของที่รับแล้ว (สแกนป้ายครั้งแรก) จาก Google Sheet ทุกเครื่องเห็นเหมือนกัน อัปเดตทุก 15 วินาที') + cards +
+  return '<div class="rxv">' + head('รับเข้า', 'กล่องที่สแกนรับแล้วจากทุกเครื่อง · อัปเดตอัตโนมัติทุก 15 วินาที · แตะการ์ดเพื่อกรอง') + cards +
     `<div class="rxbar">${rangeSeg('f', R.f)}<div class="seg"><button class="${R.view==='box'?'on':''}" data-rx="view:box">ทีละกล่อง</button><button class="${R.view==='po'?'on':''}" data-rx="view:po">ตาม PO</button></div>${rxSearch('ค้นหา PO, Item, ชื่อสินค้า, Location, คนรับ')}<span class="rxn d"></span>${R.st?`<button class="btn sm" data-rx="st:${R.st}">ล้างตัวกรองสถานะ ✕</button>`:''}</div>` + body + '</div>' + rxDrawer();
 };
 
 P.putaway = () => {
-  const all = pkgs(), t = ['waiting','stored','pickup','itemloc','other'].includes(S.tab.putaway) ? S.tab.putaway : 'waiting';
+  const all = pkgs(), t = ['waiting','stored','itemloc','other'].includes(S.tab.putaway) ? S.tab.putaway : 'waiting';
   const waiting = all.filter(p=>p.status==='waiting').sort((a,b)=>a.t0-b.t0);
   const stored = all.filter(p=>p.status==='stored' && inRange({t0:p.storedT||p.t0, status:'stored'}, S.pw.f)).sort((a,b)=>(b.storedT||0)-(a.storedT||0));
   const wpick = all.filter(p=>p.status==='waitpick').sort((a,b)=>a.t0-b.t0), picked = all.filter(p=>p.status==='picked').sort((a,b)=>b.pickT-a.pickT);
@@ -1102,7 +1158,7 @@ P.putaway = () => {
   /* where each item is right now: every stored package, grouped by item and location */
   const byItem = new Map(); all.filter(p=>p.status==='stored').forEach(p=>{ const k = p.item || (NOCODE+': '+p.desc); if (!byItem.has(k)) byItem.set(k, {item:p.item, desc:p.desc, uom:p.uom, plan:p.planLoc, locs:new Map()}); const g = byItem.get(k), lk = (p.loc||'-').toUpperCase(); if (!g.locs.has(lk)) g.locs.set(lk, {loc:lk, n:0, qty:0}); const L = g.locs.get(lk); L.n++; L.qty += +p.qty||0; });
   const items = [...byItem.values()].map(g=>({...g, L:[...g.locs.values()].sort((a,b)=>b.qty-a.qty)})).sort((a,b)=>(b.L.length-a.L.length)||String(a.item).localeCompare(String(b.item)));
-  const tb_ = tabs('putaway', [['waiting','รอจัดเก็บ',waiting.length],['stored','จัดเก็บแล้ว'],['pickup','รอผู้ใช้มารับ / รับแล้ว',wpick.length],['itemloc','Location ของสินค้า',items.filter(g=>g.L.length>1).length?`${items.filter(g=>g.L.length>1).length} แยกหลายที่`:''],['other','ผิดปกติ',other.length]]);
+  const tb_ = tabs('putaway', [['waiting','รอจัดเก็บ',waiting.length],['stored','จัดเก็บแล้ว'],['itemloc','Location ของสินค้า',items.filter(g=>g.L.length>1).length?`${items.filter(g=>g.L.length>1).length} แยกหลายที่`:''],['other','ผิดปกติ',other.length]]);
   const bar = extra => `<div class="rxbar">${extra||''}${rxSearch('ค้นหา Item, ชื่อสินค้า, PO, Location')}<span class="rxn d"></span></div>`;
   let body = '';
   if (t==='waiting') body = bar() + panel('รอจัดเก็บ', waiting.length ? table([{h:'รอมาแล้ว',f:p=>`<span class="chip ${ageTone(p.t0)}">${tAge(p.t0)}</span>`,c:'nw'},{h:'Item',f:itemTd},{h:'สินค้า',f:p=>esc(p.desc)},{h:'จำนวน',f:p=>`${esc(p.qty)} ${esc(p.uom)}`,c:'nw'},{h:'ไปเก็บที่ (Location ระบบ)',f:p=>p.planLoc?`<b class="mono">${esc(p.planLoc)}</b>`:'<span class="chip c-r">ไม่มี Location</span>'},{h:'PO / Line / กล่อง',f:p=>`<span class="mono">${esc(p.po)}</span> <span class="d">/ ${esc(p.line)} / ${esc(p.box||'-')}</span>`,c:'nw'},{h:'รับเมื่อ',f:p=>`${tShow(p.t0)}${p.by?' · '+esc(p.by):''}`,c:'nw'}], waiting, {rowAttr:rowOpen}) : rxEmpty('ไม่มีของรอจัดเก็บ 🎉'),
@@ -2201,48 +2257,51 @@ document.addEventListener('change', async e => {
 
 P.data = () => {
   const t = S.tab.data, im = window.ITEM_META;
-  const h = head('Data Management', 'Source data used by Digital Stock. Item Master now uses the real SL8 item list. Import is manual (Excel or CSV) while there is no direct SL8 connection.');
-  const tb_ = tabs('data', [['datasets','Source Data'],['history','Import History',M.importHistory.length]]);
+  const h = head('ข้อมูล / นำเข้าไฟล์', 'ข้อมูลตั้งต้นที่ระบบใช้ · อัปไฟล์จาก SL8 ด้วยมือทุกวัน (ยังไม่เชื่อม SL8 โดยตรง)');
+  const tb_ = tabs('data', [['datasets','ข้อมูลตั้งต้น'],['history','ประวัติการนำเข้า',M.importHistory.length]]);
   let body = '';
   if (t==='datasets') {
     const recs = id => id==='item' ? (IM.rows?IM.rows.length:im.unique) : id==='loc' ? (IM.locs?IM.locs.length:'-') : id==='plan' ? M.incomingPlan.length : M.datasets.find(x=>x.id===id).records;
     const list = [{id:'item',name:'Item Master',st:'Warning',up:'04-Dec-2026',real:1},{id:'loc',name:'Location Master',st:'Warning',up:'Assumed'},...M.datasets.filter(x=>!['item','loc'].includes(x.id)).map(x=>x.id==='plan'?{id:'plan',name:x.name,up:'04-Dec-2026',real:1}:({id:x.id,name:x.name,st:x.err?'Error':x.warn?'Warning':'Valid',up:x.updated.split(' ')[0]}))];
-    const nav = panel('Datasets', `<div class="ds">${list.map(x=>`<button class="dsi ${x.id===S.ds?'on':''}" data-ds="${x.id}"><b>${esc(x.name)}</b>${x.real?'<span class="chip c-g">Real data</span>':chip(x.st)}<span>${typeof recs(x.id)==='number'?nf(recs(x.id)):'-'} records</span><span>${esc(x.up)}</span></button>`).join('')}<button class="dsi" data-tab="data:history"><b>Import History</b><span></span><span>${M.importHistory.length} recent imports</span></button></div>`, {flush:true});
+    const DSN = {item:'รายการสินค้า (Item Master)', loc:'ตำแหน่งจัดเก็บ (Location)', plan:'แผนรับเข้า'}, dsChip = x => x.real ? '<span class="chip c-g">ข้อมูลจริง</span>' : x.st==='Error' ? '<span class="chip c-r">มีข้อผิดพลาด</span>' : x.st==='Warning' ? '<span class="chip c-a">ต้องตรวจ</span>' : '<span class="chip c-g">ใช้ได้</span>';
+    const nav = panel('ชุดข้อมูล', `<div class="ds">${list.map(x=>`<button class="dsi ${x.id===S.ds?'on':''}" data-ds="${x.id}"><b>${esc(DSN[x.id]||x.name+' (ตัวอย่าง)')}</b>${dsChip(x)}<span>${typeof recs(x.id)==='number'?nf(recs(x.id)):'-'} รายการ</span><span>${esc(x.up)}</span></button>`).join('')}<button class="dsi" data-tab="data:history"><b>ประวัติการนำเข้า</b><span></span><span>${M.importHistory.length} ครั้งล่าสุด</span></button></div>`, {flush:true});
     let right = '';
     if (S.ds==='item') {
-      right = panel('Item Master', `<div class="kvrow" style="margin-bottom:12px"><div><div class="l">Source</div><div class="v">${esc(IM.meta?IM.meta.file:im.file)}</div></div><div><div class="l">Last updated</div><div class="v">${IM.meta&&IM.meta.at?esc(new Date(IM.meta.at).toLocaleString('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})):'04-Dec-2026'}</div></div><div><div class="l">Total records</div><div class="v">${nf(recs('item'))}</div></div><div><div class="l">In stock (On Hand &gt; 0)</div><div class="v">${nf(IM.rows?IM.rows.filter(r=>r[3]>0).length:im.withStock)}</div></div><div><div class="l">On order</div><div class="v">${nf(IM.rows?IM.rows.filter(r=>r[4]>0).length:im.onOrder)}</div></div></div>
-        <div class="note-bar" style="margin:0"><b>Note</b><span>Import the SL8 Item Detail export (.xls) every day to refresh On Hand / Ordered. Unit Cost is not loaded. Locations are real (from Data.xlsx, 08-Dec-2026). Blank = no location yet. Updates: Location Master > Import Excel.</span></div>`, {r:`<label class="btn pri sm" style="cursor:pointer">${SV.up}Import ไฟล์รายวัน (แผนรับเข้า + OH)<input type="file" id="sl8in" accept=".xls,.xlsx,.csv" hidden></label><button class="btn sm" data-add="item">+ Add item</button>`}) +
-      panel('Data validation', `<div class="vsum"><div class="c-g"><div class="l">Rows in file</div><div class="v">${nf(im.rowsInFile)}</div></div><div class="c-a"><div class="l">Duplicate rows removed</div><div class="v">${nf(im.dupExtraRows)}</div></div><div class="c-g"><div class="l">Unique items kept</div><div class="v">${nf(im.unique)}</div></div></div>
-        <ul class="issues"><li>${im.dupItems} item numbers appeared twice. The first row was kept and the second ignored (no merging).</li><li>${im.exactDupRows} of them were exact copies. The other ${im.dupItems-im.exactDupRows} had a different On Hand value, which may mean SL8 lists them in more than one warehouse. Please confirm.</li></ul>
-        <details style="margin-top:8px"><summary style="cursor:pointer;font-size:12.5px;color:var(--blue)">Show duplicate items (${im.dupItems})</summary>${table([{h:'Item Number',f:r=>`<span class="mono">${esc(r[0])}</span>`},{h:'Description',f:r=>esc(r[2])},{h:'Unit',f:r=>esc(r[3])},{h:'On Hand per row',c:'num',f:r=>r[1].map(nf).join(' / ')},{h:'Kept',c:'num',f:r=>nf(r[1][0])}], window.ITEM_DUPS)}</details>`, {style:'margin-top:14px'}) +
-      `<section class="panel" style="margin-top:14px"><div class="ph"><h3>Item list</h3><span class="sub">${IM.changes?`${IM.changes} change(s) this session, not saved permanently`:'Search, filter, add or edit'}</span></div>
-        <div class="tb"><input class="inp wide" id="imq" value="${esc(IM.q)}" placeholder="Search item number or description">
-        <select class="inp" id="imunit">${['All',...im.units].map(u=>`<option ${u===IM.unit?'selected':''} value="${u}">${u==='All'?'All units':u}</option>`).join('')}</select>
+      right = panel('รายการสินค้า (Item Master)', `<div class="kvrow" style="margin-bottom:12px"><div><div class="l">ไฟล์ล่าสุด</div><div class="v">${esc(IM.meta?IM.meta.file:im.file)}</div></div><div><div class="l">อัปล่าสุด</div><div class="v">${IM.meta&&IM.meta.at?esc(new Date(IM.meta.at).toLocaleString('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})):'04-Dec-2026'}</div></div><div><div class="l">ทั้งหมด</div><div class="v">${nf(recs('item'))}</div></div><div><div class="l">มีของ (On Hand &gt; 0)</div><div class="v">${nf(IM.rows?IM.rows.filter(r=>r[3]>0).length:im.withStock)}</div></div><div><div class="l">กำลังสั่ง</div><div class="v">${nf(IM.rows?IM.rows.filter(r=>r[4]>0).length:im.onOrder)}</div></div></div>
+        <div class="note-bar" style="margin:0"><b>หมายเหตุ</b><span>อัปไฟล์รายวันเพื่ออัปเดต On Hand และจำนวนที่กำลังสั่ง ระบบไม่อ่านราคา (Unit Cost) · ตำแหน่งมาจาก Data.xlsx (08-Dec-2026) ช่องว่าง = ยังไม่มีตำแหน่ง · แก้ตำแหน่งได้ที่ ตำแหน่งจัดเก็บ > นำเข้า Excel</span></div>`, {r:`<label class="btn pri sm" style="cursor:pointer">${SV.up}Import ไฟล์รายวัน (แผนรับเข้า + OH)<input type="file" id="sl8in" accept=".xls,.xlsx,.csv" hidden></label><button class="btn sm" data-add="item">+ เพิ่มสินค้า</button>`}) +
+      panel('ตรวจข้อมูล', `<div class="vsum"><div class="c-g"><div class="l">แถวในไฟล์</div><div class="v">${nf(im.rowsInFile)}</div></div><div class="c-a"><div class="l">แถวซ้ำที่ตัดออก</div><div class="v">${nf(im.dupExtraRows)}</div></div><div class="c-g"><div class="l">สินค้าที่เก็บไว้</div><div class="v">${nf(im.unique)}</div></div></div>
+        <ul class="issues"><li>รหัสสินค้าซ้ำ ${im.dupItems} รหัส ระบบเก็บแถวแรกไว้ ไม่รวมกัน</li><li>ในนั้น ${im.exactDupRows} รหัสซ้ำทุกช่อง อีก ${im.dupItems-im.exactDupRows} รหัส On Hand ไม่เท่ากัน อาจอยู่หลายคลังใน SL8 ควรตรวจ</li></ul>
+        <details style="margin-top:8px"><summary style="cursor:pointer;font-size:12.5px;color:var(--blue)">ดูรหัสที่ซ้ำ (${im.dupItems})</summary>${table([{h:'Item Number',f:r=>`<span class="mono">${esc(r[0])}</span>`},{h:'Description',f:r=>esc(r[2])},{h:'Unit',f:r=>esc(r[3])},{h:'On Hand per row',c:'num',f:r=>r[1].map(nf).join(' / ')},{h:'Kept',c:'num',f:r=>nf(r[1][0])}], window.ITEM_DUPS)}</details>`, {style:'margin-top:14px'}) +
+      `<section class="panel" style="margin-top:14px"><div class="ph"><h3>รายการสินค้า</h3><span class="sub">${IM.changes?`${IM.changes} รายการที่แก้ในรอบนี้ ยังไม่บันทึกถาวร`:'ค้นหา กรอง เพิ่ม หรือแก้ไข'}</span></div>
+        <div class="tb"><input class="inp wide" id="imq" value="${esc(IM.q)}" placeholder="ค้นหารหัสหรือชื่อสินค้า">
+        <select class="inp" id="imunit">${['All',...im.units].map(u=>`<option ${u===IM.unit?'selected':''} value="${u}">${u==='All'?'ทุกหน่วย':u}</option>`).join('')}</select>
         <select class="inp" id="imstock">${['All','In stock','On order','Edited / new'].map(u=>`<option ${u===IM.stock?'selected':''}>${u}</option>`).join('')}</select></div>
         <div id="imTable">${IM.rows?imTable():imLoading()}</div></section>`;
     } else if (S.ds==='loc') {
       const zones = IM.locs ? [...new Set(IM.locs.map(l=>l.zone))].sort() : [];
-      right = panel('Location Master', `<div class="kvrow" style="margin-bottom:12px"><div><div class="l">Source</div><div class="v">Data.xlsx (real) + Sheet</div></div><div><div class="l">Total locations</div><div class="v">${IM.locs?nf(IM.locs.length):'-'}</div></div><div><div class="l">Zones</div><div class="v">${zones.join(', ')||'-'}</div></div><div><div class="l">Format</div><div class="v mono">Zone-Rack-Level</div></div></div>
-        <div class="note-bar" style="margin:0"><b>Note</b><span>Real locations. Items marked #N/A in the file have no location yet and show "ไม่มี Location". To update, press Import Excel and pick the file with columns Item and Loc (sheet "Master data"). Import only adds and updates: no row is removed, and a blank or "STOCK" never replaces a real location. You see a summary before anything is saved.</span></div>`, {r:`<button class="btn pri sm" data-add="loc">+ Add location</button><label class="btn sm" style="cursor:pointer">${SV.up}Import Excel<input type="file" id="locin" accept=".xls,.xlsx,.csv" hidden></label>`}) +
-      `<section class="panel" style="margin-top:14px"><div class="ph"><h3>Location list</h3><span class="sub">${IM.changes?`${IM.changes} change(s) this session, not saved permanently`:'Search, filter, add or edit'}</span></div>
-        <div class="tb"><input class="inp wide mono" id="locq" value="${esc(IM.lq)}" placeholder="Search location"><select class="inp" id="loczone">${['All',...zones].map(z=>`<option ${z===IM.lzone?'selected':''} value="${z}">${z==='All'?'All zones':'Zone '+z}</option>`).join('')}</select></div>
+      right = panel('ตำแหน่งจัดเก็บ (Location)', `<div class="kvrow" style="margin-bottom:12px"><div><div class="l">ที่มา</div><div class="v">Data.xlsx (ข้อมูลจริง) + Sheet</div></div><div><div class="l">ตำแหน่งทั้งหมด</div><div class="v">${IM.locs?nf(IM.locs.length):'-'}</div></div><div><div class="l">โซน</div><div class="v">${zones.join(', ')||'-'}</div></div><div><div class="l">รูปแบบ</div><div class="v mono">Zone-Rack-Level</div></div></div>
+        <div class="note-bar" style="margin:0"><b>หมายเหตุ</b><span>ตำแหน่งจริง สินค้าที่เป็น #N/A ในไฟล์ยังไม่มีตำแหน่ง จะขึ้นว่า "ไม่มี Location" · อัปเดตโดยกด นำเข้า Excel แล้วเลือกไฟล์ที่มีคอลัมน์ Item และ Loc (ชีต "Master data") · การนำเข้าเพิ่มและแก้เท่านั้น ไม่ลบแถว และช่องว่างหรือ "STOCK" จะไม่ทับตำแหน่งจริง · มีสรุปให้ดูก่อนบันทึก</span></div>`, {r:`<button class="btn pri sm" data-add="loc">+ เพิ่มตำแหน่ง</button><label class="btn sm" style="cursor:pointer">${SV.up}นำเข้า Excel<input type="file" id="locin" accept=".xls,.xlsx,.csv" hidden></label>`}) +
+      `<section class="panel" style="margin-top:14px"><div class="ph"><h3>รายการตำแหน่ง</h3><span class="sub">${IM.changes?`${IM.changes} รายการที่แก้ในรอบนี้ ยังไม่บันทึกถาวร`:'ค้นหา กรอง เพิ่ม หรือแก้ไข'}</span></div>
+        <div class="tb"><input class="inp wide mono" id="locq" value="${esc(IM.lq)}" placeholder="ค้นหาตำแหน่ง"><select class="inp" id="loczone">${['All',...zones].map(z=>`<option ${z===IM.lzone?'selected':''} value="${z}">${z==='All'?'ทุกโซน':'โซน '+z}</option>`).join('')}</select></div>
         <div id="locTable">${IM.locs?locTable():imLoading()}</div></section>`;
     } else if (S.ds==='plan') {
       const pl = M.incomingPlan;
-      right = panel('Ordered Delivery Plan', `<div class="kvrow" style="margin-bottom:12px"><div><div class="l">Source</div><div class="v">Purchasing, updated daily (sheet "แผนรับเข้า")</div></div><div><div class="l">Total lines</div><div class="v">${pl.length}</div></div><div><div class="l">POs</div><div class="v">${new Set(pl.map(r=>r.po)).size}</div></div><div><div class="l">No item code</div><div class="v">${pl.filter(r=>!r.item).length}</div></div></div>
-        <div class="note-bar" style="margin:0"><b>Daily update</b><span>Each day, add the new file with "Add Delivery Plan". Lines already in the plan (same PO + Line + Item) are skipped, only new lines are added.</span></div>`, {r:`<button class="btn pri sm" data-add="planImport">${SV.up}Add Delivery Plan (Excel)</button><button class="btn sm" data-add="plan">+ Add line</button>`}) +
-      panel('Data preview', table([{h:'Line',k:'line',c:'num'},{h:'PO',f:r=>`<span class="mono">${esc(r.po)}</span>`},{h:'Item',f:itemCell},{h:'Item Description',k:'desc'},{h:'Ordered',k:'ordered',c:'num'},{h:'U/M',k:'uom'},{h:'Name',k:'supplier'},{h:'Due Date',k:'due',c:'nw'},{h:'Promise Date',k:'promise',c:'nw'},{h:'Source',f:r=>`${esc(r.src)}${r.flag?` <span class="chip c-b">${esc(r.flag)}</span>`:''}`}], pl), {style:'margin-top:14px', flush:true});
+      right = panel('แผนรับเข้า', `<div class="kvrow" style="margin-bottom:12px"><div><div class="l">ที่มา</div><div class="v">ฝ่ายจัดซื้อ อัปเดตทุกวัน (ชีต "แผนรับเข้า")</div></div><div><div class="l">รายการทั้งหมด</div><div class="v">${pl.length}</div></div><div><div class="l">จำนวน PO</div><div class="v">${new Set(pl.map(r=>r.po)).size}</div></div><div><div class="l">ไม่มีรหัสไอเทม</div><div class="v">${pl.filter(r=>!r.item).length}</div></div></div>
+        <div class="note-bar" style="margin:0"><b>อัปทุกวัน</b><span>ใช้ปุ่ม นำเข้าไฟล์รายวัน ด้านบน (แผนรับเข้า + On Hand ในไฟล์เดียว) รายการที่มีอยู่แล้ว (PO + Line + Item เดียวกัน) จะข้าม เพิ่มเฉพาะรายการใหม่</span></div>`, {r:`<button class="btn pri sm" data-add="planImport">${SV.up}เพิ่มแผนรับเข้า (Excel)</button><button class="btn sm" data-add="plan">+ เพิ่มรายการ</button>`}) +
+      panel('ตัวอย่างข้อมูล', table([{h:'Line',k:'line',c:'num'},{h:'PO',f:r=>`<span class="mono">${esc(r.po)}</span>`},{h:'Item',f:itemCell},{h:'ชื่อสินค้า',k:'desc'},{h:'สั่ง',k:'ordered',c:'num'},{h:'หน่วย',k:'uom'},{h:'ผู้ขาย',k:'supplier'},{h:'ครบกำหนด',k:'due',c:'nw'},{h:'วันนัดส่ง',k:'promise',c:'nw'},{h:'ที่มา',f:r=>`${esc(r.src)}${r.flag?` <span class="chip c-b">${esc(r.flag)}</span>`:''}`}], pl), {style:'margin-top:14px', flush:true});
     } else {
       const d = M.datasets.find(x=>x.id===S.ds);
-      right = panel(d.name, `<div class="kvrow" style="margin-bottom:12px"><div><div class="l">Source</div><div class="v">${esc(d.source)}</div></div><div><div class="l">Last updated</div><div class="v">${esc(d.updated)}</div></div><div><div class="l">Total records</div><div class="v">${d.records.toLocaleString()}</div></div><div><div class="l">Columns</div><div class="v">${d.cols.length}</div></div></div>
+      right = panel(d.name, `<div class="kvrow" style="margin-bottom:12px"><div><div class="l">Source</div><div class="v">${esc(d.source)}</div></div><div><div class="l">อัปล่าสุด</div><div class="v">${esc(d.updated)}</div></div><div><div class="l">Total records</div><div class="v">${d.records.toLocaleString()}</div></div><div><div class="l">Columns</div><div class="v">${d.cols.length}</div></div></div>
         <div class="drop"><b>Drop an Excel (.xlsx) or CSV file here</b><br>or use the import buttons. Import is not active in the prototype.</div>`, {r:`${btn('Import Excel','pri sm',SV.up)}${btn('Import CSV','sm',SV.up)}${btn('Template','sm',SV.dl)}`}) +
       panel('Data validation', `<div class="vsum"><div class="c-g"><div class="l">Valid rows</div><div class="v">${d.ok.toLocaleString()}</div></div><div class="c-a"><div class="l">Warnings</div><div class="v">${d.warn}</div></div><div class="c-r"><div class="l">Errors</div><div class="v">${d.err}</div></div></div>${d.issues.length?`<ul class="issues">${d.issues.map(i=>`<li>${esc(i)}</li>`).join('')}</ul>`:'<div class="foot">No issues found.</div>'}`, {style:'margin-top:14px'}) +
       panel('Data preview', table(d.cols.map((c,i)=>({h:esc(c),f:r=>r[i]===''?'<span class="chip c-a">Missing</span>':esc(r[i])})), d.rows),
         {style:'margin-top:14px', flush:true, sub:`Showing ${d.rows.length} of ${d.records.toLocaleString()} (mock)`, tb:tb(`${search('Search in '+d.name)}${sel(['All rows','Valid only','Warnings','Errors'])}`)});
     }
-    body = `<div class="g g12"><div class="col">${nav}</div><div class="col" style="gap:0">${right}</div></div>` + mockNote('Item Master is real SL8 data. Other datasets are still mock.');
+    const upAt = SY.itemsAt || (IM.meta && IM.meta.at) || '', upToday = !!upAt && dKey(new Date(upAt))===dKey(new Date());
+    const daily = `<div class="daily ${upToday?'':'due'}"><div><b>${upToday?'✓ อัปไฟล์รายวันแล้ว':'ยังไม่ได้อัปไฟล์รายวันวันนี้'}</b><span>ไฟล์รายวัน = แผนรับเข้า + On Hand (ไฟล์เดียว) · อัปล่าสุด ${upAt?esc(tShow(Date.parse(upAt))):'-'}${IM.meta&&IM.meta.file?' · '+esc(IM.meta.file):''}</span></div><label class="btn pri" style="cursor:pointer">${SV.up}นำเข้าไฟล์รายวัน<input type="file" id="dailyin" accept=".xls,.xlsx,.csv" hidden></label></div>`;
+    body = daily + `<div class="g g12"><div class="col">${nav}</div><div class="col" style="gap:0">${right}</div></div>` + mockNote('รายการสินค้า ตำแหน่ง และแผนรับเข้าเป็นข้อมูลจริง ชุดอื่นยังเป็นข้อมูลตัวอย่าง');
   }
-  if (t==='history') body = panel('Import history', table([{h:'Imported at',k:'time',c:'nw'},{h:'Dataset',k:'ds'},{h:'File name',f:r=>`<span class="mono">${esc(r.file)}</span>`},{h:'Format',k:'fmt'},{h:'Rows',c:'num',f:r=>r.rows.toLocaleString()},{h:'Validation',f:r=>chip(r.res)},{h:'Imported by',k:'by'}], M.importHistory),
+  if (t==='history') body = panel('ประวัติการนำเข้า', table([{h:'เวลา',k:'time',c:'nw'},{h:'ชุดข้อมูล',k:'ds'},{h:'ไฟล์',f:r=>`<span class="mono">${esc(r.file)}</span>`},{h:'ชนิด',k:'fmt'},{h:'แถว',c:'num',f:r=>r.rows.toLocaleString()},{h:'ผลตรวจ',f:r=>chip(r.res)},{h:'นำเข้าโดย',k:'by'}], M.importHistory),
     {flush:true, tb:tb(`${search('Search file name')}${sel(['All datasets',...M.datasets.map(d=>d.name)])}${sel(['Last 30 days','Last 7 days'])}`)}) + mockNote();
   return h + tb_ + body;
 };
@@ -2353,7 +2412,7 @@ function staffHome(){
   ${Q_('data-s="go:receive"', '#1f56b8', IC.receiving, 'รับของเข้า', `รอรับวันนี้ ${todo} รายการ`)}
   ${Q_('data-s="go:backlog"', '#b3261e', '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', 'ค้างรับ', nLate ? `${nLate} PO ค้างจากวันก่อน` : 'ไม่มี PO ค้าง', nLate>0, ' last')}
   </div>
-  ${sundry?`<div class="snote">📦 มีของไม่มีรหัสไอเทม ${sundry} รายการ ที่ไม่ต้องจัดเก็บ ให้วางไว้ที่จุดรอรับ (Pickup area)</div>`:''}
+  ${sundry?`<div class="snote">📦 มีของไม่มีรหัสไอเทม ${sundry} รายการ สแกนรับแล้ววางที่จุดรอจัดเก็บเหมือนของอื่น ใส่ตำแหน่งตอนเก็บขึ้นชั้น</div>`:''}
   <p class="sfoot">${SY.on ? 'ข้อมูลบันทึกลง Google Sheet จริง · ของจะนับว่ารับแล้วเมื่อสแกนป้ายครั้งแรก' : 'โหมดพนักงาน: ยังไม่ได้เชื่อม Google Sheet ข้อมูลอยู่ในเครื่องนี้เท่านั้น'}</p></div>`;
 }
 
@@ -2407,7 +2466,7 @@ function stReceive(){
     return `<div class="swrap">${sTop('พิมพ์ป้าย','Print label','back')}${sSteps(S4,3)}
       <div class="slabel">${label(sLbl(r, W.qty, W.box))}</div>
       ${(W.box||1)>1?`<p class="sunit">จะพิมพ์ ${W.box} ป้าย: กล่อง 1/${W.box} ถึง ${W.box}/${W.box} (แต่ละกล่องมี QR ของตัวเอง)</p>`:''}
-      <div class="snote">${r.item?`ขั้นต่อไป: แปะป้ายบนกล่อง แล้ววางที่ <b>จุดรอจัดเก็บ</b>`:`ขั้นต่อไป: แปะใบ PO หน้าสินค้า แล้ววางที่ <b>จุดรอรับ (Pickup area)</b> ไม่ต้องจัดเก็บ`}</div>
+      <div class="snote">${r.item?`ขั้นต่อไป: แปะป้ายบนกล่อง แล้ววางที่ <b>จุดรอจัดเก็บ</b>`:`ขั้นต่อไป: แปะป้ายบนกล่อง แล้ววางที่ <b>จุดรอจัดเก็บ</b> (ไม่มีรหัสไอเทม ใส่ตำแหน่งตอนเก็บ)`}</div>
       ${sBtn('print','พิมพ์ป้าย (PDF) และไปรายการถัดไป','Download label PDF, then print','pri')}</div>`;
   }
 }
@@ -2458,7 +2517,7 @@ function doneCard(){
     <span class="sdone-sub mono">${r.item?esc(r.item):'ไม่มีรหัสไอเทม'} · PO ${esc(r.po)} / ${esc(r.line)}${r.box?' · กล่อง '+esc(r.box):''}${r.qty!==''&&r.qty!=null?' · '+esc(r.qty)+' '+esc(r.uom||''):''}</span>
     ${r.status==='stored'&&r.loc?`<span class="sdone-loc">ที่ <b class="mono">${esc(r.loc)}</b></span>`:''}
     ${who?`<span class="sdone-sub">ผู้มารับ: <b>${esc(who)}</b></span>`:''}
-    ${next?`<span class="sdone-next">${esc(next)}${r.status==='waiting'?` <b class="mono">${esc(plan||'-')}</b>`:''}</span>`:''}
+    ${next?`<span class="sdone-next">${r.status==='waiting' && !plan ? 'ขั้นต่อไป: ใส่ตำแหน่งตอนนำขึ้นชั้น (ของไม่มีรหัสไอเทม)' : esc(next)}${r.status==='waiting' && plan?` <b class="mono">${esc(plan)}</b>`:''}</span>`:''}
     <button class="sbtn pri" data-s="donenext"><b>📷 สแกนกล่องต่อไป</b><span>เปิดกล้องทันที · Scan next label</span></button>
   </div>`;
 }
@@ -2513,47 +2572,58 @@ const finderUrl = () => APP_URL.replace(/[^/]*$/, '') + 'find.html';
 /* Poster drawn as one SVG (1000 x 1414, A-series ratio) so every print size is the same picture */
 let FPN = 0;
 const storeUrl = () => APP_URL.replace(/#.*$/, '') + '#store';
+const staffUrl = () => APP_URL.replace(/#.*$/, '') + '#staff';
+/* store: false = find item, true = put away, 'staff' = staff home (supervisor only) */
 function findPoster(store){
-  const url = store ? storeUrl() : finderUrl(), m = qrMatrix(url); if (!m) return `<p>${esc(url)}</p>`;
-  const id = 'fp' + (++FPN), B = store ? '#14703d' : '#0b48ad', R = '#e2142d', q = 520, u = q / m.n, qx = (1000 - q) / 2, qy = 286;
+  const K = store==='staff' ? 2 : store ? 1 : 0, P = (a, b, c) => [a, b, c][K];
+  const url = P(finderUrl(), storeUrl(), staffUrl()), m = qrMatrix(url); if (!m) return `<p>${esc(url)}</p>`;
+  const id = 'fp' + (++FPN), B = P('#0b48ad', '#14703d', '#14284b'), R = '#e2142d', q = 520, u = q / m.n, qx = (1000 - q) / 2, qy = 286;
   let d = ''; for (let r=0;r<m.n;r++) for (let c=0;c<m.n;c++) if (m.dark(r,c)) d += `M${c} ${r}h1v1h-1z`;
   const ray = (x1,y1,x2,y2) => `<path d="M${x1} ${y1}L${x2} ${y2}" stroke="${R}" stroke-width="15" stroke-linecap="round"/>`;
   const step = (x,n,a,b) => `<circle cx="${x}" cy="1212" r="38" fill="${R}"/><text x="${x}" y="1228" text-anchor="middle" font-size="44" font-weight="700" fill="#fff">${n}</text><text x="${x+52}" y="1205" font-size="32" font-weight="700">${a}</text><text x="${x+52}" y="1245" font-size="32">${b}</text>`;
-  return `<svg class="fposter" viewBox="0 0 1000 1414" role="img" aria-label="${store?'ป้าย QR เปิดหน้าเก็บของ':'ป้าย QR ค้นหาไอเทมในคลัง'}" font-family="'Noto Sans Thai','IBM Plex Sans','Leelawadee UI',Tahoma,sans-serif" fill="#14202f">
+  return `<svg class="fposter" viewBox="0 0 1000 1414" role="img" aria-label="${P('ป้าย QR ค้นหาไอเทมในคลัง','ป้าย QR เปิดหน้าเก็บของ','ป้าย QR เปิดหน้าพนักงาน')}" font-family="'Noto Sans Thai','IBM Plex Sans','Leelawadee UI',Tahoma,sans-serif" fill="#14202f">
     <defs><clipPath id="${id}"><rect width="1000" height="1414" rx="38"/></clipPath></defs>
     <g clip-path="url(#${id})"><rect width="1000" height="1414" fill="#fff"/>
       <path d="M0 150V272C150 196 350 164 680 146Z" fill="${R}"/><path d="M0 0H1000V128C800 176 560 134 340 160C200 176 90 196 0 222Z" fill="${B}"/>
       <path d="M0 1350C260 1318 620 1376 1000 1326V1414H0Z" fill="${R}"/><path d="M0 1364C280 1334 640 1388 1000 1342V1414H0Z" fill="${B}"/></g>
     <g fill="none" stroke="#fff" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"><path d="M92 134V66L156 28L220 66V134"/></g>
     <g fill="#fff"><path d="M138 70h14v9h8v-9h14v28h-36z"/><path d="M116 104h14v9h8v-9h14v28h-36zM160 104h14v9h8v-9h14v28h-36z"/><rect x="250" y="28" width="4" height="106"/></g>
-    <text x="284" y="106" font-size="66" font-weight="700" fill="#fff" textLength="${store?440:560}" lengthAdjust="spacingAndGlyphs">${store?'เก็บของขึ้นชั้น':'ค้นหาไอเทมในคลัง'}</text>
+    <text x="284" y="106" font-size="66" font-weight="700" fill="#fff" textLength="${P(560,440,520)}" lengthAdjust="spacingAndGlyphs">${P('ค้นหาไอเทมในคลัง','เก็บของขึ้นชั้น','ระบบสโตร์ พนักงาน')}</text>
     <path d="M878 108L898 56H918L898 108ZM914 108L934 56H954L934 108Z" fill="${R}"/>
     <rect x="186" y="242" width="628" height="628" rx="46" fill="#dbe3f0"/><rect x="190" y="236" width="620" height="620" rx="44" fill="#fff" stroke="#c9d5e8" stroke-width="3"/>
     <path transform="translate(${qx} ${qy}) scale(${u})" d="${d}" fill="#000" shape-rendering="crispEdges"/>
     ${ray(836,262,858,222)}${ray(858,292,900,262)}${ray(866,328,912,330)}${ray(164,800,118,792)}${ray(160,832,116,856)}${ray(176,860,152,900)}
     <path d="M150 920H884Q912 920 904 946L884 1014Q876 1040 850 1040H116Q88 1040 96 1014L116 946Q124 920 150 920Z" fill="${B}"/>
     <path d="M62 932H88L58 1028H32ZM942 932H968L938 1028H912Z" fill="${R}"/>
-    <text x="500" y="1000" font-size="58" font-weight="700" fill="#fff" text-anchor="middle" textLength="690" lengthAdjust="spacingAndGlyphs">${store?'สแกน QR เพื่อเปิดหน้าเก็บของ':'สแกน QR เพื่อค้นหารหัสไอเทม'}</text>
-    <text x="500" y="1112" font-size="38" text-anchor="middle">${store?'เปิดครั้งเดียว สแกนได้ทุกกล่อง':'เห็นชื่อและตำแหน่งจัดเก็บได้ทันที'} <tspan fill="${R}" font-weight="700">•</tspan> ${store?'สำหรับพนักงานสโตร์':'ไม่ต้องล็อกอิน'}</text>
-    ${store ? step(66,1,'เปิดกล้องมือถือ','สแกน QR นี้')+step(392,2,'กดเปิดกล้อง','สแกนป้ายกล่อง')+step(722,3,'ดูตำแหน่ง','กดยืนยัน') : step(66,1,'เปิดกล้องมือถือ','สแกน QR')+step(392,2,'พิมพ์รหัสไอเทม','หรือชื่อสินค้า')+step(722,3,'ดูชื่อและ','ตำแหน่งจัดเก็บ')}
+    <text x="500" y="1000" font-size="58" font-weight="700" fill="#fff" text-anchor="middle" textLength="690" lengthAdjust="spacingAndGlyphs">${P('สแกน QR เพื่อค้นหารหัสไอเทม','สแกน QR เพื่อเปิดหน้าเก็บของ','สแกน QR เพื่อเปิดหน้าพนักงาน')}</text>
+    <text x="500" y="1112" font-size="38" text-anchor="middle">${P('เห็นชื่อและตำแหน่งจัดเก็บได้ทันที','เปิดครั้งเดียว สแกนได้ทุกกล่อง','รับของ จัดเก็บ ค้นหาไอเทม')} <tspan fill="${R}" font-weight="700">•</tspan> ${P('ไม่ต้องล็อกอิน','สำหรับพนักงานสโตร์','สำหรับพนักงานสโตร์')}</text>
+    ${P(step(66,1,'เปิดกล้องมือถือ','สแกน QR')+step(392,2,'พิมพ์รหัสไอเทม','หรือชื่อสินค้า')+step(722,3,'ดูชื่อและ','ตำแหน่งจัดเก็บ'), step(66,1,'เปิดกล้องมือถือ','สแกน QR นี้')+step(392,2,'กดเปิดกล้อง','สแกนป้ายกล่อง')+step(722,3,'ดูตำแหน่ง','กดยืนยัน'), step(66,1,'เปิดกล้องมือถือ','สแกน QR นี้')+step(392,2,'เข้าสู่ระบบ','ครั้งแรกครั้งเดียว')+step(722,3,'เลือกงาน','ที่จะทำ'))}
   </svg>`;
 }
+/* QR print page: one tab per kind of wall QR, one preview, pick a size, one print button. The posters themselves are unchanged. */
 function stFindQR(){
-  return `<div class="swrap">${sTop('QR ค้นหาไอเทม','QR for finding items')}
-    <div style="width:min(360px,100%);margin:0 auto;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff;line-height:0">${findPoster()}</div>
-    ${sBtn('fqprint:3','🖨 พิมพ์ดวงเล็ก (9 ดวงต่อ A4)','About 7 x 10 cm each','pri')}
-    ${sBtn('fqprint:2','🖨 พิมพ์ดวงกลาง (4 ดวงต่อ A4)','About 10 x 15 cm each')}
-    ${sBtn('fqprint:1','🖨 พิมพ์ดวงใหญ่ (A4 เต็มแผ่น)','One per A4')}
-    <a class="sbtn" href="${esc(finderUrl())}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><b>เปิดหน้าค้นหา</b><span>Open the page</span></a>
-    ${sBtn('go:find','พิมพ์ QR ของไอเทม (ไม่มี PO)','Find an item and print its own QR')}
-    <p class="sfoot">ทุกดวงเป็น QR เดียวกัน แปะกี่จุดก็ได้</p>
-    <h3 class="sh3">QR หน้าเก็บของ (สำหรับพนักงานสโตร์)</h3>
-    <div style="width:min(360px,100%);margin:0 auto;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff;line-height:0">${findPoster(true)}</div>
-    ${sBtn('sqprint:3','🖨 พิมพ์ดวงเล็ก (9 ดวงต่อ A4)','About 7 x 10 cm each','pri')}
-    ${sBtn('sqprint:1','🖨 พิมพ์ดวงใหญ่ (A4 เต็มแผ่น)','One per A4')}
-    ${sBtn('go:store','เปิดหน้าเก็บของ','Open the put-away page')}</div>`;
-}
-function findQrPrint(k, store){
+  const sup = canSup(), K = [['find','ค้นหาไอเทม'],['store','เก็บของ']].concat(sup ? [['staff','พนักงาน']] : []);
+  const k = K.some(x=>x[0]===W.qrk) ? W.qrk : 'find', n = [1,2,3].includes(+W.qrn) ? +W.qrn : 3;
+  const INFO = {
+    find:  ['ใช้แปะ: หน้าชั้นวาง จุดเบิกของ และหน้าห้องสโตร์', 'ทุกคนสแกนได้ ไม่ต้องล็อกอิน · เห็นชื่อและตำแหน่งจัดเก็บ', finderUrl()],
+    store: ['ใช้แปะ: จุดรอจัดเก็บ หรือโต๊ะรับของ', 'สำหรับพนักงานสโตร์ · เปิดกล้องสแกนกล่องแล้วยืนยันตำแหน่ง', storeUrl()],
+    staff: ['ใช้แปะ: ในห้องสโตร์ หรือแจกพนักงานใหม่', 'เปิดหน้าพนักงาน ต้องเข้าสู่ระบบก่อนใช้งาน · เห็นเฉพาะ Supervisor', staffUrl()] }[k];
+  const SZ = [[3,'9 ดวง','ประมาณ 7×10 ซม.'],[2,'4 ดวง','ประมาณ 10×15 ซม.'],[1,'เต็ม A4','21×30 ซม.']];
+  const mini = m => `<span class="qzg" style="grid-template-columns:repeat(${m},1fr)">${'<i></i>'.repeat(m*m)}</span>`;
+  return `<div class="swrap qpage">${sTop('พิมพ์ป้าย QR','Print wall QR codes')}
+    <div class="qtabs" role="tablist">${K.map(([id,l])=>`<button role="tab" aria-selected="${id===k}" class="${id===k?'on':''}" data-s="qrk:${id}">${l}</button>`).join('')}</div>
+    <div class="qbody">
+      <div class="qprev"><div class="qposter">${findPoster(k==='find' ? false : k==='store' ? true : 'staff')}</div></div>
+      <div class="qside">
+        <div class="qinfo"><b>${INFO[0]}</b><span>${INFO[1]}</span></div>
+        <div class="qlbl">ขนาดที่จะพิมพ์ (กระดาษ A4)</div>
+        <div class="qsizes">${SZ.map(([v,l,s])=>`<button class="qsz${v===n?' on':''}" data-s="qrs:${v}" aria-pressed="${v===n}">${mini(v)}<b>${l}</b><small>${s}</small></button>`).join('')}</div>
+        <button class="qprint" data-s="qrprint">🖨 พิมพ์ ${n===1 ? 'เต็มแผ่น A4' : SZ.find(x=>x[0]===n)[1] + ' ต่อแผ่น A4'}</button>
+        <p class="qnote">ทุกดวงในแผ่นเป็น QR เดียวกัน แปะได้หลายจุด · ป้ายที่แปะไปแล้วยังใช้ได้</p>
+        <div class="qlinks">${k==='store' ? `<button data-s="go:store">เปิดหน้าเก็บของ ›</button>` : `<a href="${esc(INFO[2])}" target="_blank" rel="noopener">เปิดหน้านี้ ↗</a>`}${k==='find' ? `<button data-s="go:find">พิมพ์ QR ของไอเทม (ไม่มี PO) ›</button>` : ''}</div>
+      </div>
+    </div></div>`;
+}function findQrPrint(k, store){
   const n = Math.min(3, Math.max(1, +k||1));
   let box = document.getElementById('rqPrint'); if (!box) { box = document.createElement('div'); box.id = 'rqPrint'; document.body.appendChild(box); }
   box.innerHTML = `<section class="fqs" style="grid-template-columns:repeat(${n},1fr);grid-template-rows:repeat(${n},1fr)">${Array.from({length:n*n}, ()=>`<div ${n===1?'style="border:0;padding:8mm"':''}>${findPoster(store)}</div>`).join('')}</section>`;
@@ -2621,7 +2691,7 @@ function staffView(){ return !W.flow ? staffHome() : {receive:stReceive, putaway
 function sAct(cmd){
   const [c, a] = [cmd.split(':')[0], cmd.slice(cmd.indexOf(':')+1)];
   if (c==='home') { sReset(); if (location.hash==='#store') history.replaceState(null, '', '#staff'); }
-  else if (c==='go') { sReset(); W.flow = a==='backlog' ? 'receive' : a; if (a==='store') history.replaceState(null, '', '#store'); if (a==='backlog') W.rf = 'late'; else if (a==='receive') W.rf = 'open'; SC.res = null; if (a==='scan') setTimeout(()=>{ if (document.getElementById('wsc')) camOpen('wsc'); }, 60); }
+  else if (c==='go') { sReset(); W.flow = a==='backlog' ? 'receive' : a; if (a==='store') history.replaceState(null, '', '#store'); if (a==='backlog') W.rf = 'late'; else if (a==='receive') W.rf = 'open'; SC.res = null; if (a==='scan') setTimeout(()=>{ if (document.getElementById('wsc')) camOpen('wsc'); }, 60); if (a==='store') setTimeout(()=>contOpen('put'), 60); }
   else if (c==='apadd') { AP.lines.push({item:'',desc:'',qty:1,uom:'EA'}); }
   else if (c==='apdel') { AP.lines.splice(+a,1); }
   else if (c==='apq') { const [i,dd] = a.split(':'); AP.lines[+i].qty = Math.max(1,(+AP.lines[+i].qty||1)+(+dd)); }
@@ -2647,7 +2717,14 @@ function sAct(cmd){
   else if (c==='printpos') { const rows = M.incomingPlan.filter(r=>W.pos.has(r.po)); printLabels(rows.map(r=>({l:sLbl(r, r.received||r.plan), boxes:1})), 'PO-x'+W.pos.size); markPrinted(rows); rows.forEach(r=>logPrint(r, r.received||r.plan, 1)); render(); return; }
   else if (c==='fqprint') { findQrPrint(a); return; }
   else if (c==='sqprint') { findQrPrint(a, true); return; }
+  else if (c==='tqprint') { if (canSup()) findQrPrint(a, 'staff'); return; }
+  else if (c==='qrk') { W.qrk = a; render(); return; }
+  else if (c==='qrs') { W.qrn = +a; render(); return; }
+  else if (c==='qrprint') { const q = W.qrk==='staff' && canSup() ? 'staff' : W.qrk==='store' ? true : false; findQrPrint([1,2,3].includes(+W.qrn) ? +W.qrn : 3, q); return; }
   else if (c==='putcam') { contOpen('put'); return; }
+  else if (c==='pnw') { NOTE.why = a; noteDraw(); return; }
+  else if (c==='pnsave') { return noteSave(); }
+  else if (c==='pnclose') { noteClose(); return; }
   else if (c==='putok') { return putSave(); }
   else if (c==='putedit') { PUT.edit = true; PUT.msg = ''; putDraw(); return; }
   else if (c==='putopt') { PUT.loc = PUT.opts[+a]; PUT.edit = false; PUT.msg = ''; putDraw(); return; }
@@ -2693,7 +2770,7 @@ const slSave = () => { try { localStorage.setItem('dss-scanlog', JSON.stringify(
 function waitList(){
   const last = new Map(); SL.forEach(r=>{ if (r.code) last.set(String(r.code).toUpperCase(), r); });
   const now = Date.now();
-  return [...last.values()].filter(r=>r.status==='waiting').map(r=>{
+  return [...last.values()].filter(r=>r.status==='waiting' || r.status==='waitpick' /* 14-Dec: no pickup step any more, old rows wait for put-away */).map(r=>{
     const m = r.item ? master(r.item) : null, t = r.savedAt ? Date.parse(r.savedAt) : NaN, h = isNaN(t) ? null : Math.max(0, Math.round((now-t)/36e5));
     return {label:r.code, item:r.item||'', desc:r.desc||'', po:r.po||'', line:r.line, box:r.box, qty:r.qty??'', uom:r.uom||'', plan:(m&&m[5])||r.loc||r.planLoc||'', since:r.time||'', age:h===null?'-':h>=24?`${Math.floor(h/24)}d ${h%24}h`:`${h}h`, t:isNaN(t)?0:t};
   }).sort((a,b)=>a.t-b.t);
@@ -2804,7 +2881,7 @@ function camUI(){
       <div class="cflash" id="camFlash"><i id="camIcon">✓</i><b id="camFlashT"></b></div>
       <div class="cbot">
         <div id="camStat" class="camStat">เล็ง QR ให้อยู่ในกรอบ</div>
-        <div class="crow"><button type="button" id="camNcBtn" class="cchip"></button><button type="button" id="camUndo" class="cchip" disabled>↶ ยกเลิก</button></div>
+        <div class="crow"><button type="button" id="camNcBtn" class="cchip"></button><button type="button" id="camUndo" class="cchip" disabled>↶ ยกเลิก</button><button type="button" id="camNote" class="cchip" hidden>📝 หมายเหตุ</button></div>
       </div>
     </div>
     <label class="sbtn camPhoto"><b>แนบรูป / ถ่ายรูป QR</b><span>Use a photo instead</span><input type="file" id="camFile" accept="image/*" hidden></label></div>`;
@@ -2813,12 +2890,14 @@ function camUI(){
   o.addEventListener('click', e=>{ if (e.target===o) camClose(); });
   o.querySelector('#camFile').onchange = e=>{ const f = e.target.files[0]; e.target.value = ''; if (f) camFromFile(f); };
   o.querySelector('#camUndo').onclick = contUndo;
+  o.querySelector('#camNote').onclick = noteOpen;
   o.querySelector('#camDoneBtn').onclick = camClose;
+  o.querySelector('#camNcBtn').hidden = true; /* every box goes to รอจัดเก็บ */
   o.querySelector('#camNcBtn').onclick = ()=>{ CONT.nc = CONT.nc==='waitpick' ? 'waiting' : 'waitpick'; try { localStorage.setItem('dss-contnc', CONT.nc); } catch(x) {} contUI(); };
   return o;
 }
 /* ---------- Continuous receiving: camera stays open, every new box label is saved at once with a beep ----------
-   Item -> รอจัดเก็บ. No item code -> รอผู้ใช้มารับ or รอจัดเก็บ (staff picks). The last save can be undone for 5 s before it is sent. */
+   Every box -> รอจัดเก็บ (no item code too, since 14-Dec). The last save can be undone for 5 s before it is sent. */
 const CONT = { on:false, mode:'recv', n:0, list:[], hold:null, seen:new Map(), nc: (()=>{ try { return localStorage.getItem('dss-contnc') || 'waitpick'; } catch(e) { return 'waitpick'; } })() };
 function beep(kind){
   try {
@@ -2835,6 +2914,7 @@ function contUI(msg, tone){
   if (msg != null) { s.innerHTML = msg; s.className = 'camStat ' + (tone||''); }
   document.getElementById('camCnt').textContent = CONT.n;
   document.getElementById('camUndo').disabled = !CONT.hold;
+  const nb = document.getElementById('camNote'); if (nb) nb.hidden = !(CONT.mode==='put' && PUT.last);
   document.getElementById('camNcBtn').textContent = `ไม่มีรหัสไอเทม → ${stTh(CONT.nc)} ⇄`;
 }
 /* big full-screen flash so staff see the result without reading: green ✓ saved, orange ! already, red ✕ wrong */
@@ -2850,7 +2930,7 @@ function contCommit(){ const h = CONT.hold; if (!h) return; clearTimeout(h.t); C
 function contUndo(){
   const h = CONT.hold; if (!h) return; clearTimeout(h.t); CONT.hold = null;
   const i = SL.findIndex(x=>x.id===h.row.id); if (i>=0) SL.splice(i,1); slSave();
-  PUT.list = PUT.list.filter(x=>x.id!==h.row.id); PUT.key = '';
+  PUT.list = PUT.list.filter(x=>x.id!==h.row.id); PUT.key = ''; if (PUT.last && PUT.last.id===h.row.id) PUT.last = null;
   CONT.list = CONT.list.filter(x=>x.id!==h.row.id); CONT.n = Math.max(0, CONT.n-1); CONT.seen.delete(String(h.row.code).toUpperCase());
   contUI(`↶ ยกเลิกแล้ว · ${esc(h.row.item||'ไม่มีรหัสไอเทม')} กล่อง ${esc(h.row.box||'-')}`, 'warn');
 }
@@ -2863,7 +2943,7 @@ function contHit(text){
   const prev = lastOfCode(r.code);
   if (prev) { beep('dup'); contFlash('dup', 'รับไปแล้ว'); return contUI(`! ${esc(r.item||'ไม่มีรหัสไอเทม')} กล่อง ${esc(r.box||'-')} · ${esc(stTh(prev.status))}`, 'warn'); }
   contCommit();
-  const status = r.sundry ? CONT.nc : 'waiting', d = new Date(), t = `${TODAY} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+  const status = 'waiting', d = new Date(), t = `${TODAY} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
   const row = {id:newId(), time:t, code:r.code, type:r.type, po:r.po, line:r.line, box:r.box, item:r.item, desc:r.desc, qty:r.qty??'', uom:r.uom, planLoc:r.loc||'', loc:'', onhand:r.onhand??'', status, note:''};
   SL.push(row); slSave(); CONT.n++; CONT.list.push(row);
   CONT.hold = {row, t:setTimeout(contCommit, 5000)};
@@ -2872,7 +2952,7 @@ function contHit(text){
 }
 function contOpen(mode='recv'){
   contCommit(); PUT.key = '';
-  Object.assign(CONT, {on:true, mode, n:0, list:[], hold:null, seen:new Map()});
+  Object.assign(CONT, {on:true, mode, n:0, list:[], hold:null, seen:new Map()}); PUT.last = null;
   beep.ac && beep.ac.state==='suspended' && beep.ac.resume();
   camOpen('__cont'); contUI('เล็ง QR ให้อยู่ในกรอบ', '');
 }
@@ -2881,7 +2961,7 @@ document.addEventListener('visibilitychange', ()=>{ if (document.hidden) contCom
    The location typed here goes to the scan log only; the main Locations list is not changed. */
 const PUT = { r:null, prev:null, opts:[], loc:'', edit:false, stop:false, note:'', msg:'', key:'', at:0, list:[], recv:false, ask:false, pick:false, wait:false, by:'' };
 /* One box label scanned with the phone's own camera (or on the scan page): no status to choose. The shared log decides the step:
-   never scanned -> confirm receipt, รอจัดเก็บ -> confirm location, รอผู้ใช้มารับ -> who collects it. The Sheet must be read first (at most 60 s old), otherwise a received box could look new. */
+   never scanned -> confirm receipt, รอจัดเก็บ -> confirm location (every box, item code or not). The Sheet must be read first (at most 60 s old), otherwise a received box could look new. */
 const Q = { code:'', off:false, t:0 };
 const qFresh = () => !SY.on || Date.now() - SY.at < 60000;
 function quick(code){ SC.pend = ''; putClose(); Object.assign(Q, {code, off:false}); clearTimeout(Q.t); Q.t = setTimeout(()=>{ if (Q.code===code) { Q.off = true; qStep(); } }, 12000); qStep(); }
@@ -2896,7 +2976,7 @@ function qStep(){
 function qRecv(){
   const r = PUT.r; if (!r) return;
   if (lastOfCode(r.code)) { toast('กล่องนี้รับไปแล้ว'); PUT.r = null; return qStep(); }   /* someone else saved it while this screen was open */
-  Q.code = ''; putClose(); Object.assign(SC, {res:r, status:r.sundry?'waitpick':'waiting', note:'', loc:r.loc||'', qty:r.qty!=null?String(r.qty):''}); scanSave();
+  Q.code = ''; putClose(); Object.assign(SC, {res:r, status:'waiting', note:'', loc:r.loc||'', qty:r.qty!=null?String(r.qty):''}); scanSave();
 }
 function qPick(){
   const r = PUT.r, by = String(PUT.by||'').trim(); if (!r) return;
@@ -2923,22 +3003,61 @@ function putTake(raw, quick){
   if (opts.length) putLocs(chkLoc(r.item, opts[0])).forEach(x=>{ if (!opts.includes(x)) opts.push(x); });
   Object.assign(PUT, {r, prev, opts, loc:opts[0]||'', edit:!opts.length, stop:false, note:'', msg:'', recv:false, ask:false, pick:false, wait:false, by:''});
   if (quick && !prev) { if (qFresh()) { PUT.recv = true; PUT.edit = false; if (!opts.length && r.item && !MA.rows && !MA.err) loadMA(); } else { PUT.ask = true; PUT.note = 'เชื่อมชีตไม่ได้ จึงเช็กไม่ได้ว่ากล่องนี้รับแล้วหรือยัง เลือกงานที่กำลังทำ'; } }
-  else if (quick && st==='waitpick') PUT.pick = true;
   else if (st==='stored') { PUT.loc = normLoc(prev.loc); PUT.edit = false; PUT.stop = true; PUT.note = `กล่องนี้เก็บแล้ว (${prev.time||''}) ถ้าย้ายที่ให้กด "ย้ายที่"`; }
   else if (st==='picked') { PUT.edit = false; PUT.stop = true; PUT.note = 'ผู้ใช้รับของกล่องนี้ไปแล้ว ไม่ต้องเก็บ'; }
   else if (st==='other') { PUT.edit = false; PUT.stop = true; PUT.note = `กล่องนี้แจ้งผิดปกติไว้${prev.note?': '+prev.note:''} ให้หัวหน้าตรวจก่อน`; }
-  else if (st==='waitpick') PUT.note = 'กล่องนี้รอผู้ใช้มารับ ถ้าจะเก็บขึ้นชั้นแทน ให้ใส่ตำแหน่งแล้วยืนยัน';
   else if (r.type==='Package' && !prev) PUT.note = 'ยังไม่ได้สแกนรับ ถ้ายืนยันจะนับว่ารับและเก็บพร้อมกัน';
   else if (opts.length>1 && chkLoc(r.item, opts[0])) PUT.note = 'สองไฟล์ระบุตำแหน่งไม่ตรงกัน เลือกที่วางจริง';
   putDraw(); return null;
 }
-function putHit(text){
+/* ---------- หมายเหตุ after a put-away scan: wrong place / damaged / short / other. Adds an edit row; the first record stays ---------- */
+const NOTE = { row:null, why:'' };
+const NOTE_WHY = { moved:'วางที่อื่น', damaged:'ของเสียหาย', short:'ของไม่ครบ', other:'อื่นๆ' };
+function noteOpen(){ if (!PUT.last) return; NOTE.row = PUT.last; NOTE.why = ''; noteDraw(); }
+function noteDraw(msg){
+  const r = NOTE.row; let o = document.getElementById('putSh'); if (!o) { o = document.createElement('div'); o.id = 'putSh'; o.setAttribute('role','dialog'); document.body.appendChild(o); }
+  o.setAttribute('aria-label','หมายเหตุ'); o.className = 'edit'; o.hidden = false;
+  const keepLoc = (document.getElementById('pnLoc')||{}).value, keepTxt = (document.getElementById('pnTxt')||{}).value;
+  o.innerHTML = `<div class="psh"><div class="psh-it"><b>${esc(r.desc||'')}</b><span class="mono">${esc(r.item||'ไม่มีรหัสไอเทม')}${r.box?` · กล่อง ${esc(r.box)}`:''} · เก็บที่ ${esc(r.loc)}</span></div>
+    <b style="font-size:16px">หมายเหตุ เลือกเหตุผล</b>
+    <div class="pnw">${Object.entries(NOTE_WHY).map(([k,v])=>`<button type="button" class="${NOTE.why===k?'on':''}" data-s="pnw:${k}">${v}</button>`).join('')}</div>
+    ${NOTE.why==='moved' ? `<label style="font-size:15px;font-weight:600">ตำแหน่งที่วางจริง<input id="pnLoc" class="mono" maxlength="40" value="${esc(keepLoc||'')}" placeholder="เช่น F01-1-1" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>` : ''}
+    ${NOTE.why ? `<label style="font-size:15px;font-weight:600">รายละเอียด${NOTE.why==='other'?'':' (ถ้ามี)'}<input id="pnTxt" value="${esc(keepTxt||'')}" style="text-transform:none" maxlength="120" placeholder="${NOTE.why==='moved'?'เช่น ที่เต็ม':NOTE.why==='short'?'เช่น ขาด 2 ชิ้น':'พิมพ์สั้นๆ'}" autocomplete="off"></label>` : ''}
+    <div class="psh-h ${msg?'bad':''}">${esc(msg||'')}</div>
+    ${sBtn('pnsave','✓ บันทึกหมายเหตุ','','ok')}${sBtn('pnclose','ยกเลิก','')}</div>`;
+  const f = document.getElementById(NOTE.why==='moved' ? 'pnLoc' : 'pnTxt'); if (f) f.focus();
+}
+function noteClose(){ NOTE.row = null; NOTE.why = ''; const o = document.getElementById('putSh'); if (o) { o.hidden = true; o.innerHTML = ''; } PUT.at = Date.now(); }
+function noteSave(){
+  const r = NOTE.row; if (!r) return;
+  if (!NOTE.why) return noteDraw('เลือกเหตุผลก่อน');
+  const txt = String((document.getElementById('pnTxt')||{}).value||'').trim();
+  let loc = r.loc, status = r.status, add;
+  if (NOTE.why==='moved') {
+    loc = normLoc((document.getElementById('pnLoc')||{}).value||'');
+    if (!isReal(loc)) return noteDraw('ใส่ตำแหน่งที่วางจริง เช่น F01-1-1');
+    if (loc===normLoc(r.loc)) return noteDraw('ตำแหน่งเดียวกับที่บันทึกไว้');
+    add = `วางไม่ตรงตำแหน่ง: ระบบ ${r.loc} วางจริง ${loc}${txt?' ('+txt+')':''}`;
+  } else {
+    if (NOTE.why==='other' && !txt) return noteDraw('พิมพ์รายละเอียดก่อน');
+    status = 'other'; add = NOTE_WHY[NOTE.why] + (txt ? ': ' + txt : '');
+  }
+  contCommit();   /* send the stored row first, the note row comes after it */
+  const d = new Date(), t = `${TODAY} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+  const e = {...r, id:newId(), time:t, loc, status, note:[r.note, add].filter(Boolean).join(' · '), device:'edit', user:AUTH.user||''};
+  SL.push(e); slSave(); queue('scan', [e]);
+  const k = PUT.list.findIndex(x=>x.id===r.id); if (k>=0) PUT.list[k] = e;
+  PUT.last = null; noteClose(); beep('ok');
+  contUI(status==='other' ? `📝 บันทึกแล้ว: ${esc(add)} · หัวหน้าจะเห็นในหน้า ผิดปกติ` : `📝 แก้ตำแหน่งแล้ว → <b class="mono">${esc(loc)}</b>`, status==='other' ? 'warn' : 'ok');
+}
+function putHit(text){  if (NOTE.row) return;   /* note sheet open */
   const key = String(text).trim().toUpperCase(), now = Date.now();
   if (PUT.r) { if (key===PUT.key) PUT.at = now; return; }
   if (key===PUT.key && now - PUT.at < 3000) { PUT.at = now; return; }   /* the label just handled is still in front of the camera */
   PUT.key = key; PUT.at = now;
   const x = putTake(text);
-  if (!x) { beep(PUT.stop ? 'dup' : 'ok'); return; }
+  if (!x) { if (!PUT.stop && !PUT.edit && isReal(PUT.loc)) return putSave();   /* 14-Dec: scan = stored at once, the location is shown big; wrong place -> หมายเหตุ */
+    beep(PUT.stop ? 'dup' : 'ok'); return; }
   if (x.wait) { PUT.key = ''; return contUI('กำลังโหลดข้อมูล รอสักครู่...', 'warn'); }
   beep('bad'); contFlash('bad', 'สแกนไม่ได้'); contUI('✕ ' + esc(x.bad), 'bad');
 }
@@ -2951,7 +3070,7 @@ function putDraw(wait){
     <div class="psh-it"><b>${esc(r.desc||'')}</b><span class="mono">${esc(r.item||'ไม่มีรหัสไอเทม')}${r.box?` · กล่อง ${esc(r.box)}`:''}${q!==''&&q!=null?` · ${esc(q)} ${esc(r.uom||'')}`:''}</span></div>`;
   const foot = sBtn('putnext','ปิด ไม่บันทึก','') + '<button type="button" class="psh-lk" data-s="qfull">ของไม่ครบ / มีปัญหา</button>';
   if (Q.code && (PUT.wait || PUT.recv || PUT.ask || PUT.pick)) {
-    const locBox = r.sundry ? '<div class="psh-loc"><span>วางที่</span><b style="font-size:26px">จุดรอรับ (Pickup area)</b></div>' : PUT.loc ? `<div class="psh-loc"><span>ตำแหน่งเก็บ</span><b class="mono">${esc(PUT.loc)}</b></div>` : `<div class="psh-n">${MA.rows||MA.err?'ยังไม่มีตำแหน่งในระบบ ใส่ได้ตอนเก็บ':'กำลังหาตำแหน่ง ยืนยันรับได้เลย'}</div>`;
+    const locBox = r.sundry ? '<div class="psh-loc"><span>วางที่</span><b style="font-size:26px">จุดรอจัดเก็บ</b></div>' : PUT.loc ? `<div class="psh-loc"><span>ตำแหน่งเก็บ</span><b class="mono">${esc(PUT.loc)}</b></div>` : `<div class="psh-n">${MA.rows||MA.err?'ยังไม่มีตำแหน่งในระบบ ใส่ได้ตอนเก็บ':'กำลังหาตำแหน่ง ยืนยันรับได้เลย'}</div>`;
     o.innerHTML = `<div class="psh">${head}${PUT.wait ? `<div class="psh-n">${esc(wait||'')}</div>${sBtn('putnext','ปิด ไม่บันทึก','')}`
       : PUT.recv ? locBox + sBtn('qrecv','✓ ยืนยันรับของ','','ok') + foot
       : PUT.ask ? sBtn('qrecv','รับของเข้า','','ok') + sBtn('qstore','เก็บขึ้นชั้น','') + foot
@@ -2983,7 +3102,7 @@ function putSave(){
   const row = {id:newId(), time:t, code:r.code, type:r.type, po:r.po, line:r.line, box:r.box, item:r.item, desc:r.desc, qty:q??'', uom:r.uom, planLoc:r.loc||'', loc, onhand:r.onhand??'', status:'stored', note};
   if (Q.code) { Q.code = ''; SL.push(row); slSave(); putClose(); queue('scan', [row]); DONE.row = row; doneFeedback(); render(); window.scrollTo(0,0); return; }
   contCommit(); SL.push(row); slSave(); PUT.list.push(row); putClose();
-  if (CONT.on) { CONT.n++; CONT.list.push(row); CONT.hold = {row, t:setTimeout(()=>{ contCommit(); if (CONT.on) contUI(); }, 5000)}; contFlash('ok', 'เก็บแล้ว'); contUI(`✓ ${esc(r.item||'ไม่มีรหัสไอเทม')} → ${esc(loc)}`, 'ok'); }
+  if (CONT.on) { CONT.n++; CONT.list.push(row); PUT.last = row; CONT.hold = {row, t:setTimeout(()=>{ contCommit(); if (CONT.on) contUI(); }, 5000)}; beep('ok'); contFlash('ok', 'จัดเก็บเสร็จ'); contUI(`<div class="cloc"><span>✓ จัดเก็บเสร็จ · วางที่</span><b class="mono">${esc(loc)}</b><i>${esc(r.desc||r.item||'ไม่มีรหัสไอเทม')}${r.box?' · กล่อง '+esc(r.box):''}</i></div>`, 'ok big'); }
   else { queue('scan', [row]); render(); toast(`เก็บแล้วที่ ${loc}`); }
 }
 const camMsg = t => { const m = document.getElementById('camMsg'); if (m) m.textContent = t; };
@@ -3234,8 +3353,8 @@ const SC = { res:null, status:'', note:'', loc:'', qty:'' };
 const ST_ITEM = [['stored','จัดเก็บแล้ว','Stored','ok'],['waiting','รอจัดเก็บ','Waiting for put-away','warn'],['other','อื่นๆ','Other','n']];
 /* No item code: wait for the requester, or put away (wait -> stored). When the requester collects it: ผู้ใช้รับแล้ว + who */
 const ST_SUN = [['waitpick','รอผู้ใช้มารับ','Waiting for pickup','warn'],['picked','ผู้ใช้รับแล้ว','Picked up','ok'],['waiting','รอจัดเก็บ','Waiting for put-away','warn'],['stored','จัดเก็บแล้ว','Stored','ok']];
-const stName = k => ({stored:'Stored',waiting:'Waiting for put-away',other:'Other',waitpick:'Waiting for pickup',picked:'Picked up'}[k]||k);
-const stTh = k => ({stored:'จัดเก็บแล้ว',waiting:'รอจัดเก็บ',other:'อื่นๆ',waitpick:'รอผู้ใช้มารับ',picked:'ผู้ใช้รับแล้ว'}[k]||k);
+const stName = k => ({stored:'Stored',waiting:'Waiting for put-away',other:'Other',waitpick:'Waiting for put-away',picked:'Picked up'}[k]||k);
+const stTh = k => ({stored:'จัดเก็บแล้ว',waiting:'รอจัดเก็บ',other:'อื่นๆ',waitpick:'รอจัดเก็บ',picked:'ผู้ใช้รับแล้ว'}[k]||k);
 const stTone = k => ({stored:'g',picked:'g',waiting:'a',waitpick:'a',other:'n'}[k]||'n');
 /* Item lookup for every page: the SL8 list first, then Master all part + Part Data (LOC). A Master row has r[7]='Master' and no SL8 On Hand. */
 let IDX = {src:null, n:-1, m:new Map()};
@@ -3264,10 +3383,9 @@ function decode(raw){
   return {err: IM.rows ? `ไม่พบ "${v}" ในแผนรับเข้า หรือ Item Master` : 'กำลังโหลด Item Master กรุณาลองใหม่อีกครั้ง'};
 }
 const lastOfCode = code => { const c = String(code||'').toUpperCase(); for (let i=SL.length-1;i>=0;i--) if (String(SL[i].code||'').toUpperCase()===c) return SL[i]; return null; };
-/* Suggest the next status: 1st scan -> รอจัดเก็บ (Sundry: รอผู้ใช้มารับ), 2nd scan of a waiting label -> จัดเก็บแล้ว (Sundry: ผู้ใช้รับแล้ว). Staff can still change it. */
+/* Suggest the next status: 1st scan -> รอจัดเก็บ, 2nd scan of a waiting label -> จัดเก็บแล้ว (no item code too). Staff can still change it. */
 function nextStatus(r){ if (!r || r.err || r.type!=='Package') return ''; const p = lastOfCode(r.code); const s = p ? p.status : '';
-  if (r.sundry) return s==='waitpick' ? 'picked' : s==='waiting' ? 'stored' : s ? '' : 'waitpick';
-  return s==='waiting' ? 'stored' : s ? '' : 'waiting'; }
+  return s==='waiting' || s==='waitpick' ? 'stored' : s ? '' : 'waiting'; }
 function scanDo(v, full){ DONE.row = null; const r = decode(v); if (!full && r && !r.err && r.type==='Package') { SC.res = null; render(); return quick(r.code); }
   SC.res = r; SC.status = nextStatus(r); SC.note = ''; SC.loc = r && !r.err ? (r.loc||'') : ''; SC.qty = r && !r.err && r.qty!=null ? String(r.qty) : ''; render(); }
 function qtyWarn(){ const r = SC.res; if (!r || r.qty===''||r.qty==null || String(SC.qty).trim()==='' || +SC.qty===+r.qty) return '';
@@ -3304,7 +3422,7 @@ function stScan(){
     <div class="slist">${r.lines.map(l=>`<button class="srow" style="width:100%;text-align:left;cursor:pointer" data-s="scex:${pkgId(l,1)}"><div><b>${esc(l.desc)}</b><span class="mono">Line ${esc(l.line)} · ${l.item?esc(l.item):'ไม่มีรหัสไอเทม'} · ${esc(l.received||l.plan)} ${esc(l.uom||'')}</span></div>${(()=>{ const p = lastStatus(l.po, l.line); return p?`<div class="sr"><span class="chip c-${stTone(p.status)}">${esc(stTh(p.status))}</span></div>`:''; })()}</button>`).join('')}</div>`;
   }
   else if (r) {
-    const opts = r.sundry ? ST_SUN : ST_ITEM, prev = r.type==='Package' ? lastOfCode(r.code) : (r.po ? lastStatus(r.po, r.line) : null);
+    const opts = ST_ITEM, prev = r.type==='Package' ? lastOfCode(r.code) : (r.po ? lastStatus(r.po, r.line) : null);
     res = `<div class="scard" style="text-align:left;align-items:stretch">
       <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><span class="stag">${r.type==='Package'?'ป้ายกล่อง':r.type==='PO'?'เลข PO':'รหัสสินค้า'}${r.sundry?' · ไม่มีรหัสไอเทม':''}</span>${prev?`<span>สถานะล่าสุด: <b class="chip c-${stTone(prev.status)}">${esc(stTh(prev.status))}</b> (${esc(prev.time)})</span>`:''}</div>
       <b class="big">${esc(r.desc)}</b>
@@ -3327,7 +3445,7 @@ function stScan(){
     ${!r&&!DONE.row?`<div class="sdemo"><span>ทดลองโดยไม่ใช้เครื่องสแกน:</span>${ex1?sBtn('scex:'+pkgId(ex1),'ป้ายกล่อง '+esc(ex1.item),''):''}${ex2?sBtn('scex:'+pkgId(ex2),'ป้ายไม่มีรหัสไอเทม '+esc(ex2.desc),''):''}</div>`:''}
     ${res}
     <div class="sbar"><h3 class="sh3">ประวัติการสแกน (${SL.length})</h3></div>
-    <div class="sstat"><span class="chip c-g">จัดเก็บแล้ว ${cnt('stored')}</span><span class="chip c-a">รอจัดเก็บ ${cnt('waiting')}</span><span class="chip c-a">รอรับ ${cnt('waitpick')}</span><span class="chip c-g">รับแล้ว ${cnt('picked')}</span><span class="chip c-n">อื่นๆ ${cnt('other')}</span></div>
+    <div class="sstat"><span class="chip c-g">จัดเก็บแล้ว ${cnt('stored')}</span><span class="chip c-a">รอจัดเก็บ ${cnt('waiting')+cnt('waitpick')}</span><span class="chip c-n">อื่นๆ ${cnt('other')}</span></div>
     <div class="sxl">${sBtn('xlout','ดาวน์โหลด Excel','Save scan results to Excel','pri')}<label class="sbtn" style="cursor:pointer"><b>เปิด Excel เดิมเพื่อทำต่อ</b><span>Open a saved Excel to continue</span><input type="file" id="xlin" accept=".xlsx" hidden></label></div>
     <div class="panel">${scanLogTable(30)}</div>
     <p class="sfoot">ข้อมูลการสแกนเก็บในเครื่องนี้ชั่วคราว ให้กด "ดาวน์โหลด Excel" เพื่อเก็บไว้ทุกครั้ง</p></div>`;
@@ -3360,7 +3478,7 @@ async function excelOut(){
       const d = parseD(r.promise)||parseD(r.due)||parseD(r.addedAt), late = !s && d && d < t0;
       const st = s ? stTh(s.status) : late ? 'ค้างรับ' : 'ยังไม่รับ', t = s ? ({g:'g',a:'a',n:'n'}[stTone(s.status)]||'n') : late ? 'r' : 'n';
       const short = s && /^รับ(ไม่ครบ|เกิน)/.test(s.note||'');
-      return {d, t, short, v:[d?fmtD(d):'', r.po, +r.line||r.line, r.item||'ไม่มีรหัสไอเทม', r.desc, +r.ordered||r.ordered||'', s&&s.qty!==''&&s.qty!=null ? +s.qty : '', r.uom, r.supplier, r.item?(m?m[5]:r.loc)||'ไม่มี Location':'Pickup area', m?m[3]:'', st, s?s.time:'', s?s.note:''] }; })
+      return {d, t, short, v:[d?fmtD(d):'', r.po, +r.line||r.line, r.item||'ไม่มีรหัสไอเทม', r.desc, +r.ordered||r.ordered||'', s&&s.qty!==''&&s.qty!=null ? +s.qty : '', r.uom, r.supplier, r.item?(m?m[5]:r.loc)||'ไม่มี Location':'ใส่ตอนจัดเก็บ', m?m[3]:'', st, s?s.time:'', s?s.note:''] }; })
       .sort((a,b)=>(a.d||0)-(b.d||0) || String(a.v[1]).localeCompare(String(b.v[1])) || a.v[2]-b.v[2]);
     const ws1 = sheet('แผนรับเข้า + สถานะ', `Digital Stock · ข้อมูล ณ ${TODAY} ${String(new Date().getHours()).padStart(2,'0')}:${String(new Date().getMinutes()).padStart(2,'0')} · ${lines.length} รายการ`,
       ['วันนัด','PO','Line','Item','รายละเอียด','สั่ง','รับจริง','หน่วย','ผู้ขาย','Location','On Hand','สถานะ','สแกนล่าสุด','หมายเหตุ'], lines, [12,11,6,18,40,8,8,6,30,14,9,15,16,34],
@@ -3471,7 +3589,7 @@ function render(){
   $('#mStaff').classList.toggle('on', S.mode==='staff'); $('#mFull').classList.toggle('on', S.mode!=='staff');
   if (S.mode==='staff') { $('#crumb').textContent = 'โหมดพนักงาน / Staff mode'; $('#ptitle').textContent = 'Digital Stock'; $('#view').innerHTML = staffView(); if (ro) { ro.disconnect(); ro = null; } return; }
   renderNav();
-  $('#crumb').textContent = `${GROUP[S.page]} / Phase 01 prototype`;
+  $('#crumb').textContent = GROUP[S.page]==='ใช้งานจริง' ? 'Digital Stock' : GROUP[S.page];
   $('#ptitle').textContent = TITLE[S.page];
   $('#view').innerHTML = P[S.page]();
   rxFilter();
@@ -3585,7 +3703,7 @@ document.addEventListener('change', e => {
   if (id==='loczone') { IM.lzone = e.target.value; IM.lpage = 0; if (IM.locs) $('#locTable').innerHTML = locTable(); }
 });
 $('#mForm').addEventListener('submit', saveForm);
-document.addEventListener('change', e=>{ if (e.target.dataset && e.target.dataset.ap && e.target.dataset.ap.startsWith('item:') && S.mode==='staff') setTimeout(render,0); if (e.target.id==='xlin' && e.target.files[0]) { excelIn(e.target.files[0]); e.target.value=''; } if (e.target.id==='sl8in' && e.target.files[0]) { importSL8(e.target.files[0]); e.target.value=''; } if (e.target.id==='wday' && e.target.value) { W.day = e.target.value; W.pos.clear(); render(); } if (e.target.id==='locin' && e.target.files[0]) { importLocs(e.target.files[0]); e.target.value=''; } if (e.target.id==='slotin' && e.target.files[0]) { importSlot(e.target.files[0]); e.target.value=''; } });
+document.addEventListener('change', e=>{ if (e.target.dataset && e.target.dataset.ap && e.target.dataset.ap.startsWith('item:') && S.mode==='staff') setTimeout(render,0); if (e.target.id==='xlin' && e.target.files[0]) { excelIn(e.target.files[0]); e.target.value=''; } if ((e.target.id==='sl8in' || e.target.id==='dailyin') && e.target.files[0]) { importSL8(e.target.files[0]); e.target.value=''; } if (e.target.id==='wday' && e.target.value) { W.day = e.target.value; W.pos.clear(); render(); } if (e.target.id==='locin' && e.target.files[0]) { importLocs(e.target.files[0]); e.target.value=''; } if (e.target.id==='slotin' && e.target.files[0]) { importSlot(e.target.files[0]); e.target.value=''; } });
 $('#pvClose').addEventListener('click', ()=>{ $('#pvModal').hidden = true; });
 $('#pvDl').addEventListener('click', downloadPDF);
 $('#pvSeg').addEventListener('click', e=>{ const b = e.target.closest('[data-pvl]'); if (b) { PR.layout = b.dataset.pvl; prSave(); renderPreview(); } });
