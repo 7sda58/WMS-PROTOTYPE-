@@ -702,7 +702,7 @@ tr[data-q][hidden],.rxitem[hidden]{display:none}
       <img class="tlogo" id="tlogo" alt="Heil Trailer">
       <div><div class="crumb" id="crumb">Overview</div><div class="ptitle" id="ptitle">Dashboard</div></div>
       <label class="gsearch"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#5a6577" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="gs" placeholder="Search PO, item, location, MR..."></label>
-      <div class="modeseg" role="group" aria-label="Screen mode"><button id="mStaff" data-mode="staff">พนักงาน Staff</button><button id="mFull" data-mode="full">Supervisor</button></div>
+      <div class="modeseg" role="group" aria-label="Screen mode"><button id="mStaff" data-mode="staff">พนักงาน Staff</button><button id="mFull" data-mode="full">Admin</button></div>
       <div class="tmeta"><span class="dt" id="tdate"></span><span class="sh" id="tshift"></span><span class="mockpill">MOCK DATA</span><span class="av" id="tuser" title="ยังไม่ได้เข้าสู่ระบบ">WH</span></div>
     </header>
     <main class="content" id="view">Loading prototype...</main>
@@ -2709,7 +2709,7 @@ function stFindQR(){
   const INFO = {
     find:  ['ใช้แปะ: หน้าชั้นวาง จุดเบิกของ และหน้าห้องสโตร์', 'ทุกคนสแกนได้ ไม่ต้องล็อกอิน · เห็นชื่อและตำแหน่งจัดเก็บ', finderUrl()],
     store: ['ใช้แปะ: จุดรอจัดเก็บ หรือโต๊ะรับของ', 'สำหรับพนักงานสโตร์ · เปิดกล้องสแกนกล่องแล้วยืนยันตำแหน่ง', storeUrl()],
-    staff: ['ใช้แปะ: ในห้องสโตร์ หรือแจกพนักงานใหม่', 'เปิดหน้าพนักงาน ต้องเข้าสู่ระบบก่อนใช้งาน · เห็นเฉพาะ Supervisor', staffUrl()] }[k];
+    staff: ['ใช้แปะ: ในห้องสโตร์ หรือแจกพนักงานใหม่', 'เปิดหน้าพนักงาน ต้องเข้าสู่ระบบก่อนใช้งาน · เห็นเฉพาะ Admin', staffUrl()] }[k];
   const SZ = [[3,'9 ดวง','ประมาณ 7×10 ซม.'],[2,'4 ดวง','ประมาณ 10×15 ซม.'],[1,'เต็ม A4','21×30 ซม.']];
   const mini = m => `<span class="qzg" style="grid-template-columns:repeat(${m},1fr)">${'<i></i>'.repeat(m*m)}</span>`;
   return `<div class="swrap qpage">${sTop('พิมพ์ป้าย QR','Print wall QR codes')}
@@ -2905,7 +2905,7 @@ const canSup = () => !loginReq() || AUTH.role === 'supervisor';
 const NET_HINT ='เชื่อมต่อ Google Sheet ไม่ได้ ตรวจอินเทอร์เน็ต แล้วลองใหม่ ถ้ายังไม่ได้ ให้หัวหน้าเช็ก Apps Script: Deploy > Manage deployments ต้องเป็น New version และ Who has access = Anyone';
 function userPill(){
   const el = document.getElementById('tuser'); if (!el) return;
-  if (AUTH.user) { el.textContent = AUTH.user; el.className = 'av user'; el.title = `${AUTH.user} (${AUTH.role==='supervisor'?'Supervisor':'พนักงาน'}) แตะเพื่อออกจากระบบ`; }
+  if (AUTH.user) { el.textContent = AUTH.user; el.className = 'av user'; el.title = `${AUTH.user} (${AUTH.role==='supervisor'?'Admin':'พนักงาน'}) แตะเพื่อออกจากระบบ`; }
   else { el.textContent = 'WH'; el.className = 'av'; el.title = loginReq() ? 'ยังไม่ได้เข้าสู่ระบบ' : 'ระบบยังไม่เปิดการเข้าสู่ระบบ (ยังไม่มีผู้ใช้ในแท็บ Users)'; }
 }
 class AuthError extends Error {}
@@ -3752,7 +3752,7 @@ function go(p, scroll=true){
   if (/^s-[A-Za-z0-9-]+$/.test(p)) { S.mode = 'staff'; sReset(); W.flow = 'scan'; const code = p.slice(2); SC.pend = code; const run = () => scanDo(code); IM.rows ? run() : (render(), loadWait.push(run)); return; }
   if (p==='store') { S.mode = 'staff'; sReset(); W.flow = 'store'; render(); return; }   /* own link for putting boxes on the shelf */
   if (/^rq-RQ\d{6}-\d+$/i.test(p)) { RQS.open = p.slice(3).toUpperCase(); S.tab.issuing = 'key'; p = 'issuing'; }   /* QR on a printed request form */
-  if (p!=='staff' && !canSup()) { toast('โหมด Supervisor ใช้ได้เฉพาะบัญชี supervisor'); p = 'staff'; }
+  if (p!=='staff' && !canSup()) { toast('โหมด Admin ใช้ได้เฉพาะบัญชี Admin'); p = 'staff'; }
   if (p==='staff') { S.mode = 'staff'; render(); if (location.hash!=='#staff') history.replaceState(null,'','#staff'); return; }
   if (!P[p]) p = 'overview';
   S.mode = 'full'; S.page = p; render(); closeMenu();
