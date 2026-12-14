@@ -262,6 +262,17 @@ body.staff .content{background:#eef1f5}
 .stile:active{transform:translateY(1px)}
 .stile svg{width:40px;height:40px;stroke:#fff;fill:none;stroke-width:1.7;margin-bottom:auto}
 .stile b{font-size:28px;line-height:1.15}.stile .en{font-size:14px;opacity:.8}.stile .ct{font-size:15px;margin-top:6px;background:rgba(255,255,255,.18);border-radius:6px;padding:3px 8px;align-self:flex-start}
+/* staff home: compact buttons, all on one phone screen */
+.shead{display:flex;justify-content:space-between;align-items:center;gap:10px}.shead span{color:var(--mut);font-size:14px}
+.sqr{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;border-radius:8px;min-height:36px;padding:0 12px;font:600 14px inherit;font-family:inherit;color:var(--navy);cursor:pointer}.sqr svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8}
+.shome{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.sq{display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 12px;background:#fff;border:1px solid var(--line);border-left:5px solid var(--c);border-radius:12px;cursor:pointer;text-align:left;color:inherit;text-decoration:none;font:inherit;box-shadow:0 1px 2px rgba(20,40,75,.06)}
+.sq:hover{border-color:#c2cbd8;border-left-color:var(--c)}.sq:active{transform:translateY(1px)}
+.sq svg{width:26px;height:26px;flex:none;stroke:var(--c);fill:none;stroke-width:1.8}
+.sq b{display:block;font-size:17px;line-height:1.25}.sq small{display:block;font-size:13px;color:var(--mut);margin-top:1px}.sq small.hot{color:#b3261e;font-weight:600}
+.sq.big{grid-column:1/-1;min-height:72px;background:var(--c);border-color:var(--c);color:#fff}.sq.big svg{stroke:#fff}.sq.big small{color:rgba(255,255,255,.88)}.sq .go{margin-left:auto;font-size:14px;font-weight:600;white-space:nowrap}
+.sq.last{grid-column:1/-1}
+@media(min-width:900px){.shome{grid-template-columns:repeat(3,minmax(0,1fr))}.sq.last{grid-column:auto}}
 .snote{background:#fff7e6;border:1px solid #f0d9a6;color:#6d4500;border-radius:10px;padding:12px 14px;font-size:16px}
 .sfoot{color:var(--mut);font-size:13px;text-align:center;margin:4px 0}
 .stop{display:flex;align-items:center;gap:12px}
@@ -2329,13 +2340,19 @@ function staffHome(){
   const scanToday = SL.filter(r=>!isEdit(r) && dKey(parseD(r.time))===tdKey).length;
   const sundry = pl.filter(r=>!r.item).length;
   const nLate = [...new Set(pl.map(r=>r.po))].map(poInfo).filter(x=>x.open && x.late>0).length;
-  /* Put away and Find item have no tile: put away has its own link (#store, see stStore), opened from a QR on the wall. The old pages still exist (go:putaway, go:find). Issue stays hidden until it runs on real data. */
-  const T = [['receive','รับของเข้า','Receive',`${todo} รายการรอรับวันนี้`,'#1f56b8',IC.receiving],['backlog','ค้างรับ','Overdue POs',`${nLate} PO ค้างจากวันก่อน`,'#b3261e','<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>']];
-  return `<div class="swrap"><div class="shello"><h2>วันนี้ทำอะไร?</h2><p>เลือกงานที่ต้องการ ระบบจะพาทำทีละขั้นตอน</p></div>
-  <button class="stile wide" data-s="cont" style="--c:#1f8a4c"><svg viewBox="0 0 24 24"><path d="M3 8h3l2-3h8l2 3h3v12H3z"/><circle cx="12" cy="13" r="4"/></svg><b>รับของต่อเนื่อง</b><span class="en">กล้องเปิดค้าง เล็ง QR ทีละกล่อง ติ๊ด! บันทึกรับทันที</span></button>
-  <button class="stile wide" data-s="go:scan" style="--c:#b4530a"><svg viewBox="0 0 24 24"><path d="M3 7V3h4M17 3h4v4M21 17v4h-4M7 21H3v-4M7 12h10"/></svg><b>สแกนป้าย</b><span class="en">ดูตำแหน่ง On Hand แก้จำนวน หรือแจ้งของผิดปกติ</span><span class="ct">สแกนแล้ววันนี้ ${scanToday} ครั้ง</span></button>
-  <div class="stiles">${T.map(t=>`<button class="stile" data-s="go:${t[0]}" style="--c:${t[4]}"><svg viewBox="0 0 24 24">${t[5]}</svg><b>${t[1]}</b><span class="en">${t[2]}</span><span class="ct">${t[3]}</span></button>`).join('')}</div>
-  <button class="stile wide" data-s="go:findqr" style="--c:#0f6b6b"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM18 18h3v3h-3z"/></svg><b>QR ค้นหา / เก็บของ</b><span class="en">พิมพ์ QR ไปแปะตามจุด: ค้นหาไอเทม และเปิดหน้าเก็บของ</span></button>
+  /* Compact home: every task on one phone screen. ค้นหาไอเทม opens find.html (the same page as the printed QR, with a back link);
+     จัดเก็บ opens the put-away page (#store). Printing the wall QR posters is the small 🖨 QR button. Old pages still exist (go:putaway, go:find). */
+  const nWait = M.waitingPutaway.length;
+  const Q_ = (attr, c, ic, th, sub, hot, cl='') => `<${attr.startsWith('href')?'a':'button'} class="sq${cl}" ${attr} style="--c:${c}"><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg><span><b>${th}</b>${sub?`<small${hot?' class="hot"':''}>${sub}</small>`:''}</span></${attr.startsWith('href')?'a':'button'}>`;
+  return `<div class="swrap"><div class="shead"><span>เลือกงานที่ต้องการ</span><button class="sqr" data-s="go:findqr" title="พิมพ์ QR ค้นหาไอเทม และ QR เก็บของ ไปแปะตามจุด"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM18 18h3v3h-3z"/></svg>พิมพ์ QR</button></div>
+  <div class="shome">
+  <button class="sq big" data-s="cont" style="--c:#1f8a4c"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h3l2-3h8l2 3h3v12H3z"/><circle cx="12" cy="13" r="4"/></svg><span><b>รับของต่อเนื่อง</b><small>เล็ง QR ทีละกล่อง ติ๊ด! บันทึกทันที</small></span><span class="go">เปิดกล้อง ›</span></button>
+  ${Q_('data-s="go:scan"', '#b4530a', '<path d="M3 7V3h4M17 3h4v4M21 17v4h-4M7 21H3v-4M7 12h10"/>', 'สแกนป้าย', `วันนี้ ${scanToday} ครั้ง`)}
+  ${Q_('href="find.html?from=app"', '#0f6b6b', '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/>', 'ค้นหาไอเทม', 'รหัส ชื่อ ตำแหน่ง')}
+  ${Q_('data-s="go:store"', '#6a3fb5', '<path d="M3 21V9l9-6 9 6v12"/><path d="M7 21v-8h10v8M7 17h10"/>', 'จัดเก็บ', nWait ? `รอเก็บ ${nWait} กล่อง` : 'ไม่มีกล่องรอเก็บ')}
+  ${Q_('data-s="go:receive"', '#1f56b8', IC.receiving, 'รับของเข้า', `รอรับวันนี้ ${todo} รายการ`)}
+  ${Q_('data-s="go:backlog"', '#b3261e', '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', 'ค้างรับ', nLate ? `${nLate} PO ค้างจากวันก่อน` : 'ไม่มี PO ค้าง', nLate>0, ' last')}
+  </div>
   ${sundry?`<div class="snote">📦 มีของไม่มีรหัสไอเทม ${sundry} รายการ ที่ไม่ต้องจัดเก็บ ให้วางไว้ที่จุดรอรับ (Pickup area)</div>`:''}
   <p class="sfoot">${SY.on ? 'ข้อมูลบันทึกลง Google Sheet จริง · ของจะนับว่ารับแล้วเมื่อสแกนป้ายครั้งแรก' : 'โหมดพนักงาน: ยังไม่ได้เชื่อม Google Sheet ข้อมูลอยู่ในเครื่องนี้เท่านั้น'}</p></div>`;
 }

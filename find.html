@@ -6,13 +6,15 @@
 <meta name="robots" content="noindex">
 <title>ค้นหาไอเทม · Digital Stock</title>
 <!-- Item finder for everyone (no login): item code or name -> name + location.
-     Reads the same public files as index.html (item-master.json, master-all.json). Stock on hand is not shown here on purpose. Read only: writes nothing. -->
+     Reads the same public files as index.html (item-master.json, master-all.json). Read only: writes nothing.
+     On Hand: shown only when the Sheet answers (a phone logged in to the main app, or a server with no users yet). Others see the page as before. -->
 <style>
 :root{--navy:#14284b;--line:#d8dee8;--mut:#56637a;--bg:#edf1f6}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:#14202f;font:17px/1.5 "IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",Tahoma,system-ui,sans-serif}
 header{background:var(--navy);color:#fff;padding:14px 16px}
 header b{font-size:20px;display:block}header span{font-size:14px;opacity:.85}
+header{display:flex;align-items:center;gap:12px}#back{flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid rgba(255,255,255,.45);border-radius:10px;color:#fff;text-decoration:none;font-weight:600;font-size:16px}#back[hidden]{display:none}
 main{max-width:640px;margin:0 auto;padding:14px 14px 40px}
 .box{position:sticky;top:0;z-index:2;background:var(--bg);padding:8px 0 12px}
 .box label{display:block;font-weight:600;margin-bottom:6px}
@@ -31,11 +33,16 @@ input:focus-visible,button:focus-visible{outline:3px solid #7fa8ea;outline-offse
 .loc i{font-style:normal;display:block;font-size:15px;margin-top:2px}
 .loc.no{background:#fff4dc;color:#7a3a05}.loc.no b{font-family:inherit;font-size:18px;line-height:1.4}
 .loc i.chk{color:#8a4b00;font-weight:600}
+.oh{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin-top:8px;padding:8px 12px;border-radius:10px;background:#eef3fb;color:#14284b}
+.oh small{font-size:13.5px}.oh b{font:700 22px/1.3 ui-monospace,Consolas,monospace}.oh b.z{color:#b3261e}.oh span{font-size:14.5px;color:var(--mut)}
+.oh.no{background:#f1f3f6;color:var(--mut)}.oh.no b{font-family:inherit;font-size:15px;font-weight:600;line-height:1.4}
+.ohat{color:var(--mut);font-size:13px;text-align:center;margin:4px 0 0}
 mark{background:#ffe9a8;color:inherit;border-radius:3px}
 </style>
+<script src="config.js"></script>
 </head>
 <body>
-<header><b>ค้นหาไอเทม</b><span>Digital Stock · Heil Trailer Asia</span></header>
+<header><a id="back" href="./#staff" hidden>‹ กลับ</a><div><b>ค้นหาไอเทม</b><span>Digital Stock · Heil Trailer Asia</span></div></header>
 <main>
   <div class="box"><label for="q">รหัสไอเทม หรือชื่อสินค้า</label>
     <div class="in"><input id="q" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="เช่น 9489-0191-T"><button id="x" type="button" aria-label="ล้างคำค้น" hidden>✕</button></div></div>
@@ -78,6 +85,33 @@ async function load(){
   if (!D.all) try { const j = await getJSON('master-all.json'); j.rows.forEach(r => add(r[0], r[1], r[2], [sl.get(String(r[0]).trim().toLowerCase()), ...String(r[4] || '').split(' / ')])); D.all = true; D.at = j.at || ''; } catch(e) { D.errAll = true; }
   draw();
 }
+/* On Hand from the Sheet tab Items (updated with each daily OH upload). Same login as the main app: the token in dss-auth.
+   Kept on this phone for 15 minutes so each QR scan does not download it again. An auth answer removes it (logged out / account closed). */
+const OH = {m:null, at:'', err:false};
+const ohUrl = () => { let u = ''; try { u = window.DSS_SHEET || localStorage.getItem('dss-sheet') || ''; } catch(e) {} return /^https:\/\//.test(u) || /\/mocksheet$/.test(u) ? u : ''; };
+const ohTok = () => { try { const o = JSON.parse(localStorage.getItem('dss-auth') || 'null'); return o && o.token || ''; } catch(e) { return ''; } };
+function ohSet(rows, at){ OH.m = new Map(rows.filter(r => r && r[0]).map(r => [String(r[0]).trim().toLowerCase(), [+r[3] || 0, +r[4] || 0, String(r[2] || '')]])); OH.at = at || ''; }
+async function ohLoad(){
+  const url = ohUrl(), tok = ohTok(); if (!url) return;
+  try { const c = JSON.parse(localStorage.getItem('dss-oh') || 'null');
+    if (c && c.tok === tok && Array.isArray(c.rows)) { ohSet(c.rows, c.at); draw(); if (Date.now() - c.t < 15 * 60e3) return; } } catch(e) {}
+  try {
+    const r = await fetch(url + (url.includes('?') ? '&' : '?') + 'items=1' + (tok ? '&k=' + encodeURIComponent(tok) : '') + '&t=' + Date.now()), j = await r.json();
+    if (!j.ok) { if (j.error === 'auth') { OH.m = null; try { localStorage.removeItem('dss-oh'); } catch(e) {} draw(); } return; }
+    const rows = (j.items || []).map(x => [x[0], '', x[2], x[3], x[4]]);
+    ohSet(rows, j.itemsAt); try { localStorage.setItem('dss-oh', JSON.stringify({rows, at: j.itemsAt || '', t: Date.now(), tok})); } catch(e) {}
+  } catch(e) { OH.err = true; }
+  draw();
+}
+const ohAt = s => { const d = new Date(s); if (!s || isNaN(d)) return String(s || ''); const p = n => String(n).padStart(2, '0');
+  return p(d.getDate()) + '-' + 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[d.getMonth()] + '-' + d.getFullYear() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); };
+function ohBox(o){
+  if (!OH.m) return '';
+  const v = OH.m.get(o.it.toLowerCase());
+  if (!v) return '<div class="oh no"><small>On Hand</small><b>ไม่มีในไฟล์ On Hand</b></div>';
+  const u = esc(v[2] || o.u || '');
+  return `<div class="oh"><small>On Hand</small><b${v[0] <= 0 ? ' class="z"' : ''}>${nf(v[0])}</b>${u ? `<span>${u}</span>` : ''}${v[1] > 0 ? `<span>· กำลังสั่ง ${nf(v[1])}</span>` : ''}</div>`;
+}
 function search(q){
   const lq = q.toLowerCase(), words = lq.split(/\s+/).filter(Boolean), fq = flat(lq), out = [];
   for (const [k, o] of DB) {
@@ -100,14 +134,17 @@ function draw(){
   if (flat(q).length < 2) { out.innerHTML = `<div class="msg">พิมพ์อย่างน้อย 2 ตัวอักษร ไม่ต้องใส่ขีดก็ได้<br>ค้นจาก ${nf(DB.size)} รายการ${busy ? ' (กำลังโหลดเพิ่ม)' : D.at ? '<br>ข้อมูล Master ณ ' + esc(D.at) : ''}</div>`; return; }
   const L = search(q);
   const tail = busy ? '<div class="msg">กำลังโหลดรายการเพิ่ม...</div>' : D.errMain || D.errAll || D.errExtra ? `<div class="msg">โหลดรายการได้ไม่ครบ ผลค้นหาอาจไม่ครบ${retry}</div>` : '';
-  out.innerHTML = (L.length ? `<p class="n">${L.length > 30 ? `แสดง 30 จาก ${nf(L.length)} รายการ พิมพ์เพิ่มเพื่อให้แคบลง` : `พบ ${nf(L.length)} รายการ`}</p>` + L.slice(0, 30).map(o => `<div class="it"><div class="code">${esc(o.it)}</div><div class="name">${esc(o.d || '-')}${o.u ? ` <small>(${esc(o.u)})</small>` : ''}</div>${locBox(o)}</div>`).join('')
+  out.innerHTML = (L.length ? `<p class="n">${L.length > 30 ? `แสดง 30 จาก ${nf(L.length)} รายการ พิมพ์เพิ่มเพื่อให้แคบลง` : `พบ ${nf(L.length)} รายการ`}</p>` + L.slice(0, 30).map(o => `<div class="it"><div class="code">${esc(o.it)}</div><div class="name">${esc(o.d || '-')}${o.u ? ` <small>(${esc(o.u)})</small>` : ''}</div>${locBox(o)}${ohBox(o)}</div>`).join('') + (OH.m && OH.at ? `<p class="ohat">ข้อมูล On Hand ณ ${esc(ohAt(OH.at))}</p>` : '')
     : busy ? '' : `<div class="msg">ไม่พบ "${esc(q)}"<br>ตรวจรหัสอีกครั้ง หรือสอบถามที่สโตร์</div>`) + tail;
 }
 let tm; $('q').addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(draw, 120); });
 $('q').addEventListener('keydown', e => { if (e.key === 'Enter') { draw(); e.target.blur(); } });
 $('x').addEventListener('click', () => { $('q').value = ''; draw(); $('q').focus(); });
 $('out').addEventListener('click', e => { if (e.target.id === 're') load(); });
-load();
+/* Opened from the main app (button ค้นหาไอเทม): show a back link. People who scan the wall QR see the page as before. */
+if (/(^|[?&])from=app(&|$)/.test(location.search)) { const b = $('back'); b.hidden = false;
+  b.addEventListener('click', e => { if (history.length > 1 && document.referrer.indexOf(location.origin) === 0) { e.preventDefault(); history.back(); } }); }
+load(); ohLoad();
 </script>
 </body>
 </html>
