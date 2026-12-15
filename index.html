@@ -701,7 +701,7 @@ tr[data-q][hidden],.rxitem[hidden]{display:none}
   .navpill{position:absolute;top:0;left:8px;right:8px;height:0;border-radius:6px;background:var(--navy3);z-index:0;pointer-events:none}
   .navpill.anim{transition:transform .22s ease,height .22s ease}
   .ni .nl,.grp,.brand>div,.sfoot{transition:opacity .15s}
-  body.navmini .app{grid-template-columns:64px minmax(0,1fr)}
+  body.navmini:not(.staff) .app{grid-template-columns:64px minmax(0,1fr)}
   body.navmini .ni{justify-content:center;padding:9px 0}
   body.navmini .ni .nl,body.navmini .brand>div,body.navmini .sfoot{opacity:0;pointer-events:none;position:absolute;width:1px;overflow:hidden}
   body.navmini .grp{height:1px;padding:0;margin:10px 12px;background:rgba(255,255,255,.12);font-size:0}
