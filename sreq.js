@@ -307,7 +307,7 @@ P.sreq = () => {
    Min = use/day x LT (0 = 5) + Safety      Max = Min + use/day x LT      To Order = On Hand + Ordered - Min
    Status = Urgent when On Hand + Ordered <= Min      Suggested order = (Max - On Hand - Ordered) rounded up to the MOQ */
 const ZS = {AX:2.33, AY:2.05, AZ:1.88, BX:1.88, BY:1.65, BZ:1.55, CX:1.28, CY:1.17, CZ:1.04};
-const CC = { q:'', sort:'st', dir:1, f:{}, open:'', dd:null, key:'', rows:[] };
+const CC = { q:'', sort:'st', dir:1, f:{st:new Set(['Urgent'])}, open:'', dd:null, key:'', rows:[], full:false, how:false };
 const stdev = (a, pop) => { const n = a.length; if (n < (pop?1:2)) return 0; const m = a.reduce((x,y)=>x+y,0)/n; return Math.sqrt(a.reduce((x,y)=>x+(y-m)*(y-m),0)/(pop?n:n-1)); };
 const f1 = v => v==null || isNaN(v) ? '-' : (Math.abs(v) >= 100 ? Math.round(v) : Math.round(v*10)/10).toLocaleString();
 const fi = v => v==null || isNaN(v) ? '-' : Math.round(v).toLocaleString();
@@ -345,7 +345,7 @@ function ccRows(){
   });
   CC.key = key; CC.rows = list; return list;
 }
-const CST = { urgent:['Urgent','r'], normal:['Normal','g'], nouse:['ไม่มียอดใช้','n'], nodata:['ไม่มียอด SL8','n'] };
+const CST = { urgent:['Urgent','r'], normal:['Normal','g'], nouse:['No usage','n'], nodata:['No SL8 data','n'] };
 const ccSt = s => `<span class="chip c-${CST[s][1]}">${CST[s][0]}</span>`;
 /* columns: key, label, value for filter/sort, filterable (Excel-like dropdown) */
 const CCOL = [
@@ -363,7 +363,8 @@ function ccView(){
   return r.sort((a,b)=>{ if (CC.sort==='st') return d*(ST_ORDER[a.st]-ST_ORDER[b.st]) || a.toOrder-b.toOrder || a.item.localeCompare(b.item);
     const x = c[2](a), y = c[2](b); if (typeof x==='number' || typeof y==='number') return d*((x??-Infinity)-(y??-Infinity)); return d*String(x).localeCompare(String(y)); });
 }
-function ccTable(){
+function ccTable(){ return CC.full ? ccFull() : ccSimple(); }
+function ccFull(){
   const rows = ccView(), all = ccRows();
   if (!all.length) return '<p class="d" style="padding:18px">ยังไม่มีรายการ ให้กด "นำเข้าไฟล์ Consumable" แล้วเลือกไฟล์ควบคุมวัสดุสิ้นเปลือง</p>';
   const th = CCOL.map(([k,l,,flt])=>{ const on = CC.f[k], num = !['item','desc','uom','vendor','grp','st'].includes(k);
@@ -375,6 +376,29 @@ function ccTable(){
       <td class="n mono">${r.moq==null?'<span class="d">-</span>':nf(r.moq)}</td><td class="n mono">${r.sug?`<b class="ccsug">${nf(r.sug)}</b>`:'<span class="d">-</span>'}</td></tr>${op?`<tr class="ccx"><td colspan="${CCOL.length}">${ccDetail(r)}</td></tr>`:''}`; }).join('');
   return `<div class="srtw"><table class="t srt cct"><thead><tr>${th}</tr></thead><tbody>${body || `<tr><td colspan="${CCOL.length}" class="d" style="padding:16px">ไม่พบรายการตามที่กรอง</td></tr>`}</tbody></table></div>
     <p class="d" style="font-size:12px;margin-top:8px">แสดง ${rows.length} จาก ${all.length} รายการ · กดที่แถวเพื่อดูยอดใช้รายเดือนและวิธีคิด</p>`;
+}
+/* simple view: one row per item, few columns, a bar shows On Hand + Ordered against Min and Max */
+function stockBar(r){
+  if (r.oh==null) return '';
+  const have = r.oh + r.ord, top = Math.max(r.max, have, 1) * 1.1, w = v => Math.max(0, Math.min(100, v/top*100)).toFixed(1);
+  return `<div class="ccbar2 ${r.st==='urgent'?'bad':''}" title="On Hand + Ordered ${nf(have)} · Min ${fi(r.min)} · Max ${fi(r.max)}"><span class="oh" style="width:${w(r.oh)}%"></span><span class="od" style="width:${w(r.ord)}%"></span>${r.avg?`<i class="mn" style="left:${w(r.min)}%"></i><i class="mx" style="left:${w(r.max)}%"></i>`:''}</div>`;
+}
+function ccSimple(){
+  const rows = ccView(), all = ccRows();
+  if (!all.length) return '<p class="d" style="padding:18px">ยังไม่มีรายการ ให้กด "นำเข้าไฟล์ Consumable" แล้วเลือกไฟล์ควบคุมวัสดุสิ้นเปลือง</p>';
+  const sh = (k, l, cls='') => `<th class="${cls}"><button type="button" class="ccsort" data-cc="sort:${k}">${l}${CC.sort===k?(CC.dir>0?' ▲':' ▼'):''}</button></th>`;
+  const body = rows.map(r=>{ const op = CC.open===r.item;
+    return `<tr class="cc-${r.st} ${op?'on':''}" data-cc="row:${esc(r.item)}">
+      <td><div class="mono srtcode">${esc(r.item)}</div>${r.req?`<span class="chip c-${r.req.kind==='out'?'r':'a'}">แจ้งขอ: ${r.req.kind==='out'?'หมดแล้ว':'ใกล้หมด'}</span>`:''}</td>
+      <td class="ccdesc"><b>${esc(r.desc)}</b><div class="d">${esc(r.vendor||'')}</div></td>
+      <td class="n"><div class="ccnum"><b class="mono">${r.oh==null?'-':nf(r.oh)}</b> <small>${esc(r.uom||'')}</small></div>${stockBar(r)}</td>
+      <td class="n mono">${r.ord==null?'-':r.ord?nf(r.ord):'<span class="d">0</span>'}</td>
+      <td class="n mono">${r.avg?`${fi(r.min)} <span class="d">/ ${fi(r.max)}</span>`:'<span class="d">-</span>'}</td>
+      <td>${ccSt(r.st)}</td>
+      <td class="n">${r.sug?`<b class="ccsug mono">${nf(r.sug)}</b>${r.moq?`<div class="d">MOQ ${nf(r.moq)}</div>`:''}`:'<span class="d">-</span>'}</td></tr>${op?`<tr class="ccx"><td colspan="7">${ccDetail(r)}</td></tr>`:''}`; }).join('');
+  return `<div class="srtw"><table class="t srt ccs"><thead><tr>${sh('item','ITEM')}${sh('desc','Description')}${sh('oh','On Hand','n')}${sh('ord','Ordered','n')}${sh('min','Min / Max','n')}${sh('st','Status')}${sh('sug','Order Qty','n')}</tr></thead>
+    <tbody>${body || '<tr><td colspan="7" class="d" style="padding:16px">ไม่พบรายการ</td></tr>'}</tbody></table></div>
+    <p class="d" style="font-size:12px;margin-top:8px">แสดง ${rows.length} จาก ${all.length} รายการ · กดที่แถวเพื่อดูรายละเอียด · แถบสี: <span class="cckey oh"></span> On Hand <span class="cckey od"></span> Ordered <span class="cckey mn"></span> Min <span class="cckey mx"></span> Max</p>`;
 }
 function ccDetail(r){
   const mx = Math.max(1, ...r.use.map(v=>v||0)), L = r.lt || 5;
@@ -388,8 +412,12 @@ function ccDetail(r){
     <tr><td>Max</td><td>Min ${fi(r.min)} + ใช้/วัน ${f1(r.day)} × LT ${L}</td><td class="mono">${fi(r.max)}</td></tr>
     <tr><td>To Order</td><td>On Hand ${r.oh==null?'-':nf(r.oh)} + Ordered ${r.ord==null?'-':nf(r.ord)} − Min ${fi(r.min)}</td><td class="mono">${fi(r.toOrder)}</td></tr>
     ${r.st==='urgent'?`<tr><td>ต้องสั่ง</td><td>เติมถึง Max: ${fi(r.max)} − ${nf(r.oh+r.ord)}${r.moq?` แล้วปัดขึ้นให้ครบ MOQ ${nf(r.moq)}`:''}</td><td class="mono"><b>${nf(r.sug)}</b></td></tr>`:''}</table>`;
-  const rq = r.req ? `<p class="srnote" style="margin-top:8px">พนักงานแจ้งขอ: ${r.req.kind==='out'?'หมดแล้ว':'ใกล้หมด'} นับได้ ${esc(r.req.qty)} ${esc(r.uom||'')} โดย ${esc(r.req.user||'-')} เมื่อ ${fmtT(r.req.time)} · ${stChip(r.req.status)}</p>` : '';
-  return `<div class="ccdet"><div><h4>ยอดใช้รายเดือน</h4>${bars}</div><div><h4>วิธีคิด</h4>${calc}</div></div>${rq}`;
+  const rq = r.req ? `<p class="srnote" style="margin:0 0 10px">พนักงานแจ้งขอ: ${r.req.kind==='out'?'หมดแล้ว':'ใกล้หมด'} นับได้ ${esc(r.req.qty)} ${esc(r.uom||'')} โดย ${esc(r.req.user||'-')} เมื่อ ${fmtT(r.req.time)} · ${stChip(r.req.status)}</p>` : '';
+  const have = r.oh==null ? null : r.oh + r.ord;
+  const say = have==null ? 'ไม่มียอด On Hand จาก SL8' : !r.avg ? `ไม่มียอดใช้ในช่วงนี้ · On Hand ${nf(r.oh)} ${esc(r.uom||'')}`
+    : `ใช้เฉลี่ยเดือนละ <b>${f1(r.avg)}</b> ${esc(r.uom||'')} · On Hand ${nf(r.oh)} + Ordered ${nf(r.ord)} = <b>${nf(have)}</b> ` +
+      (r.st==='urgent' ? `<span class="ccbad">ต่ำกว่า Min ${fi(r.min)}</span> → ควรสั่ง <b class="ccsug">${nf(r.sug)}</b> (เติมให้ถึง Max ${fi(r.max)}${r.moq?` · MOQ ${nf(r.moq)}`:''})` : `<span class="ccok">สูงกว่า Min ${fi(r.min)} ยังไม่ต้องสั่ง</span>`);
+  return `<div class="ccdet1"><p class="ccsay">${say}</p>${rq}<div class="ccdet"><div><h4>ยอดใช้รายเดือน</h4>${bars}</div><div>${r.avg?`<details${CC.how?' open':''}><summary data-cc="how">ดูวิธีคิด Safety / Min / Max</summary>${calc}</details>`:''}</div></div></div>`;
 }
 function ccDropdown(){
   if (!CC.dd) return ''; const k = CC.dd, c = colOf(k), sel = CC.f[k];
@@ -413,14 +441,16 @@ P.cctl = () => {
   const acts = `<button class="btn sm" data-sr="reload">รีเฟรช</button><button class="btn sm" data-cc="xl">ดาวน์โหลด Excel</button><label class="btn sm" style="cursor:pointer">นำเข้าไฟล์ Consumable<input id="ccxl" type="file" accept=".xlsx,.xls" hidden></label>`;
   const h = head('ควบคุมวัสดุสิ้นเปลือง', 'Safety / Min / Max คำนวณจากยอดใช้รายเดือน (สูตรเดียวกับไฟล์ Consumable) · On Hand / Ordered จาก SL8', acts);
   const warn = !SY.on ? '<div class="srbar bad">ยังไม่ได้เชื่อม Google Sheet</div>' : SR.err ? `<div class="srbar bad">${esc(SR.err)}</div>` : all.length && !all.some(r=>r.has) ? '<div class="srbar">ยังไม่มียอดใช้รายเดือน ให้นำเข้าไฟล์ Consumable อีกครั้ง (ไฟล์ต้องมีแท็บ Data)</div>' : '';
-  const fset = (k, v) => CC.f[k] && CC.f[k].size===1 && CC.f[k].has(v);
-  const kpi = `<div class="srkpi"><button class="r ${fset('st','Urgent')?'on':''}" data-cc="kst:Urgent"><b>${n('urgent')}</b><span>Urgent (ต้องสั่ง)</span></button><button class="a ${fset('st','Normal')?'on':''}" data-cc="kst:Normal"><b>${n('normal')}</b><span>Normal</span></button><button class="n ${fset('st','ไม่มียอดใช้')?'on':''}" data-cc="kst:ไม่มียอดใช้"><b>${n('nouse')}</b><span>ไม่มียอดใช้</span></button><button class="x" data-sr="go:sreq"><b>${nReq}</b><span>มีพนักงานแจ้งขอค้าง</span></button></div>`;
-  const nf_ = Object.values(CC.f).filter(Boolean).length;
-  const bar = `<div class="ccbar"><input id="ccq" class="srin" value="${esc(CC.q)}" placeholder="ค้นหา รหัส / ชื่อ / Vendor" autocomplete="off">${nf_||CC.q?`<button class="btn sm" data-cc="reset">ล้างตัวกรอง (${nf_ + (CC.q?1:0)})</button>`:''}</div>`;
+  const fset = (k, v) => CC.f[k] && CC.f[k].size===1 && CC.f[k].has(v), stv = CC.f.st && CC.f.st.size===1 ? [...CC.f.st][0] : '';
+  const tabs = `<div class="cctabs">${[['Urgent','Urgent','r',n('urgent')],['Normal','Normal','g',n('normal')],['No usage','No usage','n',n('nouse')],['','ทั้งหมด','',all.length]].map(([v,l,c,k])=>`<button class="${stv===v?'on':''} ${c}" data-cc="tab:${v}"><b>${k}</b><span>${l}</span></button>`).join('')}${nReq?`<button data-sr="go:sreq" class="x"><b>${nReq}</b><span>มีพนักงานแจ้งขอ</span></button>`:''}</div>`;
+  const opts = (k) => { const c = colOf(k), v = [...new Set(all.map(r=>String(c[2](r))))].sort((a,b)=>a.localeCompare(b)), cur = CC.f[k] && CC.f[k].size===1 ? [...CC.f[k]][0] : '';
+    return `<select class="ccsel" data-ccsel="${k}"><option value="">${k==='vendor'?'Vendor: ทั้งหมด':'U/M: ทั้งหมด'}</option>${v.map(x=>`<option ${x===cur?'selected':''}>${esc(x)}</option>`).join('')}</select>`; };
+  const nf_ = Object.entries(CC.f).filter(([k,v])=>v && k!=='st').length;
+  const bar = `<div class="ccbar">${CC.full?'':tabs}<div class="ccbar1"><input id="ccq" class="srin" value="${esc(CC.q)}" placeholder="ค้นหา รหัส / ชื่อ / Vendor" autocomplete="off">${CC.full?'':opts('vendor')+opts('uom')}${nf_||CC.q?`<button class="btn sm" data-cc="reset">ล้างตัวกรอง</button>`:''}<button class="btn sm ccmode" data-cc="full">${CC.full?'กลับไปแบบง่าย':'ดูแบบละเอียด (ทุกคอลัมน์)'}</button></div></div>`;
   const src = IM && IM.meta ? `On Hand / Ordered จากไฟล์ SL8 ${esc(IM.meta.file||'')} ${IM.meta.at?'('+fmtT(IM.meta.at)+')':''}` : 'On Hand / Ordered จากรายการสินค้าในระบบ (ยังไม่ได้นำเข้าไฟล์ On Hand วันนี้)';
   const mo = (all.find(r=>r.months.length)||{months:[]}).months;
   const foot = `<p class="d" style="font-size:12px;margin-top:4px">${src}${mo.length?` · ยอดใช้ ${esc(mo[0])}-${esc(mo[mo.length-1])} จากไฟล์ Consumable`:''} · Urgent = On Hand + Ordered ≤ Min · ต้องสั่ง = เติมถึง Max แล้วปัดขึ้นตาม MOQ · ไม่แสดงราคาและต้นทุน</p>`;
-  return h + warn + kpi + panel('รายการวัสดุสิ้นเปลือง', bar + `<div id="cctb">${ccTable()}</div>` + foot, {flush:false}) + ccDropdown();
+  return h + warn + panel('รายการวัสดุสิ้นเปลือง', bar + `<div id="cctb">${ccTable()}</div>` + foot, {flush:false}) + ccDropdown();
 };
 function ccAct(cmd, el){
   const c = cmd.split(':')[0], a = cmd.slice(cmd.indexOf(':')+1);
@@ -431,6 +461,9 @@ function ccAct(cmd, el){
   if (c==='ddclear') { CC.f[CC.dd] = null; CC.dd = null; return render(); }
   if (c==='ddok') { const box = [...document.querySelectorAll('#ccpop .cclist input')], on = box.filter(x=>x.checked).map(x=>x.value);
     CC.f[CC.dd] = on.length===box.length ? null : new Set(on); CC.dd = null; return render(); }
+  if (c==='tab') { CC.f.st = a ? new Set([a]) : null; CC.open = ''; return render(); }
+  if (c==='full') { CC.full = !CC.full; CC.dd = null; return render(); }
+  if (c==='how') { CC.how = !CC.how; return; }
   if (c==='kst') { CC.f.st = CC.f.st && CC.f.st.size===1 && CC.f.st.has(a) ? null : new Set([a]); return render(); }
   if (c==='reset') { CC.f = {}; CC.q = ''; return render(); }
   if (c==='xl') return ccExcel();
@@ -439,13 +472,14 @@ document.addEventListener('click', e=>{
   const b = e.target.closest('[data-cc]');
   if (!b) { if (CC.dd && !e.target.closest('#ccpop')) { CC.dd = null; render(); } return; }
   if (b.tagName==='TR' && e.target.closest('a,button,input')) return;
-  e.preventDefault(); ccAct(b.dataset.cc, b);
+  if (b.tagName!=='SUMMARY') e.preventDefault(); ccAct(b.dataset.cc, b);
 });
 document.addEventListener('input', e=>{
   if (e.target.id==='ccq') { CC.q = e.target.value; CC.open = ''; ccRedraw(); }
   if (e.target.id==='ccddq') { const q = e.target.value.trim().toLowerCase(); document.querySelectorAll('#ccpop .cclist label').forEach(l=>l.hidden = !!q && !l.dataset.v.includes(q)); }
 });
 document.addEventListener('change', e=>{
+  if (e.target.matches('[data-ccsel]')) { const k = e.target.dataset.ccsel; CC.f[k] = e.target.value ? new Set([e.target.value]) : null; CC.open = ''; return render(); }
   if (e.target.matches('[data-ccall]')) document.querySelectorAll('#ccpop .cclist label:not([hidden]) input').forEach(x=>x.checked = e.target.checked);
 });
 document.addEventListener('keydown', e=>{ if (e.key==='Escape' && CC.dd) { CC.dd = null; render(); } });
@@ -482,7 +516,21 @@ st.textContent = `
 .srbar{background:var(--blb);color:var(--bl);border-radius:10px;padding:10px 12px;margin-bottom:10px}.srbar.bad{background:var(--rb);color:var(--r)}
 .srt td{vertical-align:top}
 .srkpi button{font:inherit;text-align:left;cursor:pointer;background:#fff;border:1px solid var(--line);border-left-width:4px;color:inherit}.srkpi button:hover{background:#f6f9fe}.cclist label[hidden]{display:none}.srkpi button.on{outline:2px solid var(--navy);outline-offset:-1px}
-.ccbar{display:flex;gap:8px;align-items:center;margin-bottom:10px}.ccbar .srin{height:42px;font-size:15px;font-weight:500;max-width:380px}
+.ccbar{display:flex;flex-direction:column;gap:10px;margin-bottom:12px}.ccbar1{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.ccbar .srin{height:40px;font-size:15px;font-weight:500;max-width:320px;flex:1 1 220px}.ccmode{margin-left:auto}
+.ccsel{height:40px;border:1.5px solid #9fb0cc;border-radius:10px;padding:0 10px;font:inherit;font-size:14px;background:#fff;max-width:240px}
+.cctabs{display:flex;gap:8px;flex-wrap:wrap}.cctabs button{display:flex;align-items:baseline;gap:8px;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:8px 16px;cursor:pointer;font:inherit}.cctabs b{font-size:22px}.cctabs span{font-size:14px;color:var(--mut);font-weight:600}
+.cctabs button.on{border-color:var(--navy);background:var(--navy)}.cctabs button.on b,.cctabs button.on span{color:#fff}.cctabs .r b{color:var(--r)}.cctabs .g b{color:var(--g)}.cctabs .x b{color:#7a3fb5}
+.ccs{min-width:860px;font-size:14px}.ccs td{vertical-align:middle;padding-top:10px;padding-bottom:10px}.ccs tbody tr[data-cc]{cursor:pointer}.ccs tbody tr[data-cc]:hover{background:#f6f9fe}.ccs tr.on{background:#eaf2fd}.ccs tr.cc-urgent td:first-child{box-shadow:inset 4px 0 0 var(--r)}.ccs .ccdesc b{font-weight:600}
+.ccnum b{font-size:16px}.ccnum small{color:var(--mut)}
+.ccbar2{position:relative;height:8px;width:130px;margin:6px 0 2px auto;background:#e9edf3;border-radius:4px;display:flex;overflow:visible}.ccbar2 .oh{background:#2f8f5b;border-radius:4px 0 0 4px}.ccbar2 .od{background:#8ec5a6}.ccbar2.bad .oh{background:var(--r)}.ccbar2.bad .od{background:#f0a39b}
+.ccbar2 i{position:absolute;top:-3px;width:2px;height:14px;background:#14284b}.ccbar2 i.mx{background:#9aa6b8}
+.cckey{display:inline-block;width:12px;height:8px;border-radius:2px;margin:0 3px 0 8px;vertical-align:middle}.cckey.oh{background:#2f8f5b}.cckey.od{background:#8ec5a6}.cckey.mn{width:2px;height:12px;background:#14284b}.cckey.mx{width:2px;height:12px;background:#9aa6b8}
+.ccsay{font-size:15px;line-height:1.7;margin:0 0 12px}.ccbad{color:var(--r);font-weight:700}.ccok{color:var(--g);font-weight:700}.ccdet1{position:sticky;left:16px;max-width:min(1100px,calc(100vw - 300px))}
+@media(max-width:700px){.ccs{min-width:0}.ccs thead{display:none}.ccs tbody tr[data-cc]{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:12px 12px 12px 16px;border-bottom:1px solid var(--line)}.ccs tbody tr[data-cc] td{display:block;padding:0!important;border:0;text-align:left}
+.ccs td:nth-child(1){grid-column:1}.ccs td:nth-child(6){grid-column:2;grid-row:1;text-align:right}.ccs td:nth-child(2){grid-column:1/3}.ccs td:nth-child(3){grid-column:1}.ccs td:nth-child(3) .ccbar2{margin-left:0}.ccs td:nth-child(7){grid-column:2;grid-row:3/5;text-align:right;align-self:center}
+.ccs td:nth-child(4),.ccs td:nth-child(5){grid-column:1;font-size:13px;color:var(--mut)}.ccs td:nth-child(4)::before{content:'Ordered '}.ccs td:nth-child(5)::before{content:'Min / Max '}.ccs td:nth-child(7)::before{content:'Order Qty';display:block;font-size:12px;color:var(--mut)}
+.ccs tr.cc-urgent td:first-child{box-shadow:none}.ccs tr.cc-urgent{box-shadow:inset 4px 0 0 var(--r)}.ccx td{display:block}.ccdet{grid-template-columns:1fr}.ccdet1{position:static;max-width:none}.ccbars{overflow-x:auto}.cctabs button{padding:6px 12px}.cctabs b{font-size:18px}.ccmode{margin-left:0}}
+details summary{cursor:pointer;color:var(--bl);font-weight:600;font-size:13px;margin-bottom:8px}
 .cct{min-width:1500px;font-size:13px}.cct th{white-space:nowrap;position:sticky;top:0;background:#f4f6fa}.cct tbody tr[data-cc]{cursor:pointer}.cct tbody tr[data-cc]:hover{background:#f6f9fe}.cct tr.on{background:#eaf2fd}
 .ccth{display:inline-flex;align-items:center;gap:2px}.ccsort{border:0;background:none;font:inherit;font-weight:700;color:inherit;cursor:pointer;padding:2px}
 .ccdd{width:20px;height:20px;border:1px solid #c5cedb;border-radius:4px;background:#fff;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0}.ccdd svg{width:10px;height:10px;fill:none;stroke:#445;stroke-width:1.6}.ccdd.on{background:var(--navy);border-color:var(--navy)}.ccdd.on svg{stroke:#fff;fill:#fff}
@@ -491,7 +539,7 @@ st.textContent = `
 .ccpop{position:fixed;z-index:60;width:290px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px rgba(15,30,60,.22);padding:10px;display:flex;flex-direction:column;gap:6px}
 .ccpop .srin{height:36px;font-size:14px;font-weight:500}.cclist{max-height:280px;overflow:auto;border:1px solid #eef1f5;border-radius:6px}.cclist label,.ccall{display:flex;align-items:center;gap:8px;padding:6px 8px;font-size:13px;cursor:pointer}.cclist label:hover{background:#f4f7fb}.cclist span{flex:1}.cclist i{font-style:normal;color:var(--mut);font-size:12px}
 .ccpopf{display:flex;justify-content:flex-end;gap:6px}
-.ccx td{background:#fafbfd;padding:14px 16px!important}.ccdet{display:grid;grid-template-columns:auto minmax(0,560px);gap:32px;position:sticky;left:16px;max-width:min(1100px,calc(100vw - 300px))}.ccx .srnote{position:sticky;left:16px;max-width:min(1100px,calc(100vw - 300px))}.ccdet h4{margin:0 0 8px;font-size:13px}
+.ccx td{background:#fafbfd;padding:14px 16px!important}.ccdet{display:grid;grid-template-columns:auto minmax(0,560px);gap:32px}.ccdet h4{margin:0 0 8px;font-size:13px}
 .ccbars{display:flex;gap:6px;align-items:flex-end}.ccbars div{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:44px}.ccbars span{width:22px;background:#9fb6dd;border-radius:3px 3px 0 0;min-height:1px}.ccbars b{font-size:11px;font-weight:600}.ccbars i{font-style:normal;font-size:11px;color:var(--mut)}
 .cccalc{border-collapse:collapse;font-size:13px}.cccalc td{padding:3px 10px 3px 0;border-bottom:1px solid #eef1f5}.cccalc td:first-child{font-weight:700;white-space:nowrap}.cccalc td:last-child{text-align:right}
 @media(max-width:900px){.ccdet{grid-template-columns:1fr}}.srt th.n,.srt td.n{text-align:right}.srt tr.closed{opacity:.6}.srt .d{font-size:12px}.srfar{color:var(--r);font-weight:700}.sract{white-space:nowrap}.sract .btn{margin-left:4px}
