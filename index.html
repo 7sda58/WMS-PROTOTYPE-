@@ -1029,7 +1029,7 @@ P.overview = () => {
     ${card(SRO ? SRO.need : '-', 'ต้องเปิด PR', '', !SRO || !SRO.items ? 'ยังไม่ได้นำเข้าไฟล์ Consumable' : SRO.need ? `จะขาดก่อนของมา ${SRO.risk}${SRO.nPr?` · เปิด PR แล้ว ${SRO.nPr}`:''}` : `ครบตาม Min${SRO.nPr?` · เปิด PR แล้ว ${SRO.nPr}`:''}`, (!SRO||!SRO.need ? 'zero ' : SRO.risk ? 'red ' : 'amber ')+(sel==='cc'?'on':''), 'cc')}
   </div>
   ${panel(`สิ่งที่ต้องทำต่อ${TD_.length?` (${TD_.length})`:''}`, todo, {flush:true, style:'margin-bottom:14px'})}
-  ${panel(detail[0], detail[2], {sub: detail[1], flush:true})}
+  <div id="ovdet" style="scroll-margin-top:70px">${panel(detail[0], detail[2], {sub: detail[1], flush:true})}</div>
   <div class="ovtwo">
     ${panel(`ตำแหน่งไม่ตรงระบบ (${moved.length})`, moved.length ? table([{h:'เวลา',k:'time',c:'nw'},{h:'สินค้า',f:r=>`${esc(r.desc)}<br><span class="mono d">${esc(r.item||'')}</span>`},{h:'ในระบบ → วางจริง',f:r=>`<span class="mono">${esc(r.planLoc)} → <b>${esc(r.loc)}</b></span>`},{h:'หมายเหตุ',f:r=>esc(r.note||'')}], moved) : '<p class="ovempty">ไม่มี ทุกกล่องวางตรงตำแหน่ง</p>', {sub:'พนักงานวางไม่ตรง Location ในระบบ แก้ได้ที่หน้า จัดเก็บ > จัดเก็บแล้ว แตะแถวแล้วกด แก้ไข', flush:true})}
     ${panel(`Item ในแผนที่ยังไม่มี Location (${noLoc.length})`, noLoc.length ? table([{h:'Item',f:r=>`<span class="mono">${esc(r.item)}</span>`},{h:'สินค้า',k:'desc'},{h:'PO',f:r=>`<span class="mono">${esc(r.po)}</span>`}], noLoc.slice(0,30)) : '<p class="ovempty">ทุก Item ในแผนมี Location แล้ว</p>', {sub:'ควรกำหนด Location ก่อนของมาถึง', flush:true})}
@@ -3870,7 +3870,7 @@ document.addEventListener('click', e => {
   const el = e.target.closest('[data-go],[data-tab],[data-po],[data-poitem],[data-lopt],[data-case],[data-ds],[data-sl8t],[data-sl8s],[data-invf],[data-goput],[data-goiss],[data-proto],[data-add],[data-edit],[data-pg],[data-s],[data-mode],[data-print],[data-pick],[data-pickall],[data-ov],#poGo');
   if (!el) return;
   const d = el.dataset;
-  if (d.ov) { S.ov = d.ov; return render(); }
+  if (d.ov) { S.ov = d.ov; render(); if (el.closest('.todo')) { const t = document.getElementById('ovdet'); if (t) t.scrollIntoView({behavior:'smooth', block:'start'}); } return; }
   if (el.tagName === 'A') e.preventDefault();
   if (d.pick) { const i = +d.pick; S.sel.has(i) ? S.sel.delete(i) : S.sel.add(i); return render(); }
   if (d.pickall) { const pl = M.incomingPlan, rows = pl.map((r,i)=>i).filter(i=>S.planDate==='All'||pl[i].promise===S.planDate); const all = rows.every(i=>S.sel.has(i)); rows.forEach(i=>all?S.sel.delete(i):S.sel.add(i)); return render(); }
