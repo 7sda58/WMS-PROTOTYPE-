@@ -380,7 +380,7 @@ function ccView(){
     && (!CC.risk || x.risk) && Object.entries(CC.f).every(([k,set])=>!set || set.has(String(colOf(k)[2](x)))));
   const c = colOf(CC.sort), d = CC.dir;
   return r.sort((a,b)=>{ if (CC.sort==='st') return d*(ST_ORDER[a.st]-ST_ORDER[b.st]) || (b.risk-a.risk) || ((a.days??1e9)-(b.days??1e9)) || a.item.localeCompare(b.item);
-    const x = c[2](a), y = c[2](b); if (typeof x==='number' || typeof y==='number') return d*((x??-Infinity)-(y??-Infinity)); return d*String(x).localeCompare(String(y)); });
+    const x = c[2](a), y = c[2](b); if (typeof x==='number' || typeof y==='number') { if (x==null) return y==null ? 0 : 1; if (y==null) return -1; return d*(x-y) || a.item.localeCompare(b.item); } return d*String(x).localeCompare(String(y)); });
 }
 function ccTable(){ return CC.full ? ccFull() : ccSimple(); }
 function ccFull(){
@@ -457,7 +457,7 @@ function ccExcel(){
     .concat(rows.map(r=>[r.item, r.desc, r.uom, r.vendor, r.grp, +r.avg.toFixed(2), +r.day.toFixed(2), r.spikes.map(i=>r.months[i]).join(' '), r.lt, Math.round(r.ss), Math.round(r.min), Math.round(r.max), r.oh, r.days==null?null:Math.floor(r.days), r.ord, r.toOrder==null?null:Math.round(r.toOrder), CST[r.st][0]+(r.risk?' (จะขาดก่อนของมา)':''), r.moq, r.sug||null, Math.round(r.min0), Math.round(r.max0), r.req?(r.req.kind==='out'?'หมดแล้ว':'ใกล้หมด')+' '+r.req.qty:'']));
   loadXLSX().then(()=>{ const ws = XLSX.utils.aoa_to_sheet(aoa), wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Consumable'); XLSX.writeFile(wb, `ควบคุมวัสดุสิ้นเปลือง-${dKey(new Date())}.xlsx`); }).catch(e=>toast(e.message||String(e)));
 }
-const ccRedraw = () => { const t = document.getElementById('cctb'); if (t) t.innerHTML = ccTable(); else render(); };
+const ccRedraw = () => { const t = document.getElementById('cctb'); if (t) { t.innerHTML = ccTable(); const sel = document.querySelector('[data-ccsort]'); if (sel) { const v = CC.sort+':'+CC.dir; sel.value = [...sel.options].some(o=>o.value===v) ? v : sel.options[0].value; } } else render(); };
 P.cctl = () => {
   const all = ccRows(), n = s => all.filter(r=>r.st===s).length, nReq = all.filter(r=>r.req).length, IM = window.DSS.IM;
   const acts = `<button class="btn sm" data-sr="reload">รีเฟรช</button><button class="btn sm" data-cc="xl">ดาวน์โหลด Excel</button><label class="btn sm" style="cursor:pointer">นำเข้าไฟล์ Consumable<input id="ccxl" type="file" accept=".xlsx,.xls" hidden></label>`;
@@ -468,8 +468,10 @@ P.cctl = () => {
   const tabs = `<div class="cctabs">${nRisk?`<button class="${CC.risk?'on':''} r" data-cc="risk"><b>${nRisk}</b><span>จะขาดก่อนของมา</span></button>`:''}${[['Urgent','Urgent','r',n('urgent')],['Normal','Normal','g',n('normal')],['No usage','No usage','n',n('nouse')],['','ทั้งหมด','',all.length]].map(([v,l,c,k])=>`<button class="${!CC.risk&&stv===v?'on':''} ${c}" data-cc="tab:${v}"><b>${k}</b><span>${l}</span></button>`).join('')}${nReq?`<button data-sr="go:sreq" class="x"><b>${nReq}</b><span>มีพนักงานแจ้งขอ</span></button>`:''}</div>`;
   const opts = (k) => { const c = colOf(k), v = [...new Set(all.map(r=>String(c[2](r))))].sort((a,b)=>a.localeCompare(b)), cur = CC.f[k] && CC.f[k].size===1 ? [...CC.f[k]][0] : '';
     return `<select class="ccsel" data-ccsel="${k}"><option value="">${k==='vendor'?'Vendor: ทั้งหมด':'U/M: ทั้งหมด'}</option>${v.map(x=>`<option ${x===cur?'selected':''}>${esc(x)}</option>`).join('')}</select>`; };
+  const SORTS = [['st:1','สถานะ (ต้องสั่งก่อน)'],['oh:-1','On Hand มาก → น้อย'],['oh:1','On Hand น้อย → มาก'],['sug:-1','Order Qty มาก → น้อย'],['days:1','พอใช้ น้อยที่สุดก่อน'],['avg:-1','ใช้/เดือน มาก → น้อย'],['item:1','ITEM A → Z']];
+  const cur = CC.sort + ':' + CC.dir, sortSel = () => `<select class="ccsel" data-ccsort aria-label="เรียงตาม">${SORTS.some(x=>x[0]===cur)?'':'<option selected>เรียงตาม: ตามหัวคอลัมน์</option>'}${SORTS.map(([v,l])=>`<option value="${v}" ${v===cur?'selected':''}>เรียงตาม: ${l}</option>`).join('')}</select>`;
   const nf_ = Object.entries(CC.f).filter(([k,v])=>v && k!=='st').length;
-  const bar = `<div class="ccbar">${CC.full?'':tabs}<div class="ccbar1"><input id="ccq" class="srin" value="${esc(CC.q)}" placeholder="ค้นหา รหัส / ชื่อ / Vendor" autocomplete="off">${CC.full?'':opts('vendor')+opts('uom')}${nf_||CC.q?`<button class="btn sm" data-cc="reset">ล้างตัวกรอง</button>`:''}<button class="btn sm ccmode" data-cc="full">${CC.full?'กลับไปแบบง่าย':'ดูแบบละเอียด (ทุกคอลัมน์)'}</button></div></div>`;
+  const bar = `<div class="ccbar">${CC.full?'':tabs}<div class="ccbar1"><input id="ccq" class="srin" value="${esc(CC.q)}" placeholder="ค้นหา รหัส / ชื่อ / Vendor" autocomplete="off">${CC.full?'':opts('vendor')+opts('uom')}${sortSel()}${nf_||CC.q?`<button class="btn sm" data-cc="reset">ล้างตัวกรอง</button>`:''}<button class="btn sm ccmode" data-cc="full">${CC.full?'กลับไปแบบง่าย':'ดูแบบละเอียด (ทุกคอลัมน์)'}</button></div></div>`;
   const src = IM && IM.meta ? `On Hand / Ordered จากไฟล์ SL8 ${esc(IM.meta.file||'')} ${IM.meta.at?'('+fmtT(IM.meta.at)+')':''}` : 'On Hand / Ordered จากรายการสินค้าในระบบ (ยังไม่ได้นำเข้าไฟล์ On Hand วันนี้)';
   const mo = (all.find(r=>r.months.length)||{months:[]}).months;
   const foot = `<p class="d" style="font-size:12px;margin-top:4px">${src}${mo.length?` · ยอดใช้ ${esc(mo[0])}-${esc(mo[mo.length-1])} จากไฟล์ Consumable`:''} · Min = ใช้/วัน × LT + Safety · Max = ใช้/วัน × (LT + 30) + Safety · Urgent = On Hand + Ordered ≤ Min · Order Qty = Max − (On Hand + Ordered) ปัดขึ้นตาม MOQ · ไม่แสดงราคาและต้นทุน</p>`;
@@ -503,6 +505,7 @@ document.addEventListener('input', e=>{
   if (e.target.id==='ccddq') { const q = e.target.value.trim().toLowerCase(); document.querySelectorAll('#ccpop .cclist label').forEach(l=>l.hidden = !!q && !l.dataset.v.includes(q)); }
 });
 document.addEventListener('change', e=>{
+  if (e.target.matches('[data-ccsort]')) { const [k, d] = e.target.value.split(':'); if (d) { CC.sort = k; CC.dir = +d; } return ccRedraw(); }
   if (e.target.matches('[data-ccsel]')) { const k = e.target.dataset.ccsel; CC.f[k] = e.target.value ? new Set([e.target.value]) : null; CC.open = ''; return render(); }
   if (e.target.matches('[data-ccall]')) document.querySelectorAll('#ccpop .cclist label:not([hidden]) input').forEach(x=>x.checked = e.target.checked);
 });
@@ -545,7 +548,7 @@ st.textContent = `
 .cctabs{display:flex;gap:8px;flex-wrap:wrap}.cctabs button{display:flex;align-items:baseline;gap:8px;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:8px 16px;cursor:pointer;font:inherit}.cctabs b{font-size:22px}.cctabs span{font-size:14px;color:var(--mut);font-weight:600}
 .cctabs button.on{border-color:var(--navy);background:var(--navy)}.cctabs button.on b,.cctabs button.on span{color:#fff}.cctabs .r b{color:var(--r)}.cctabs .g b{color:var(--g)}.cctabs .x b{color:#7a3fb5}
 .ccs{min-width:860px;font-size:14px}.ccs td{vertical-align:middle;padding-top:10px;padding-bottom:10px}.ccs tbody tr[data-cc]{cursor:pointer}.ccs tbody tr[data-cc]:hover{background:#f6f9fe}.ccs tr.on{background:#eaf2fd}.ccs tr.cc-urgent td:first-child{box-shadow:inset 4px 0 0 var(--r)}.ccs .ccdesc b{font-weight:600}
-.ccdays{font-size:12px;color:var(--mut);margin-top:2px}.ccdays.bad{color:var(--r);font-weight:700}.ccbars .sp span{background:#f0b76a;position:relative}.ccbars em{position:absolute;left:0;right:0;bottom:0;border-top:2px dashed #8a4b00}.ccbars small{font-size:10px;color:#8a4b00}.cccalc tr.old td{color:var(--mut);font-size:12px}.ccnum b{font-size:16px}.ccnum small{color:var(--mut)}
+.ccdays{font-size:12px;color:var(--mut);margin-top:2px}.ccdays.bad{color:var(--r);font-weight:700}.ccbars .sp span{background:#f0b76a;position:relative}.ccbars em{position:absolute;left:0;right:0;bottom:0;border-top:2px dashed #8a4b00}.ccbars small{font-size:10px;color:#8a4b00}.cccalc tr.old td{color:var(--mut);font-size:12px}.ccs td:nth-child(5){white-space:nowrap}.ccnum b{font-size:16px}.ccnum small{color:var(--mut)}
 .ccbar2{position:relative;height:8px;width:130px;margin:6px 0 2px auto;background:#e9edf3;border-radius:4px;display:flex;overflow:visible}.ccbar2 .oh{background:#2f8f5b;border-radius:4px 0 0 4px}.ccbar2 .od{background:#8ec5a6}.ccbar2.bad .oh{background:var(--r)}.ccbar2.bad .od{background:#f0a39b}
 .ccbar2 i{position:absolute;top:-3px;width:2px;height:14px;background:#14284b}.ccbar2 i.mx{background:#9aa6b8}
 .cckey{display:inline-block;width:12px;height:8px;border-radius:2px;margin:0 3px 0 8px;vertical-align:middle}.cckey.oh{background:#2f8f5b}.cckey.od{background:#8ec5a6}.cckey.mn{width:2px;height:12px;background:#14284b}.cckey.mx{width:2px;height:12px;background:#9aa6b8}

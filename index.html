@@ -687,6 +687,33 @@ tr[data-q][hidden],.rxitem[hidden]{display:none}
   .rxitem{padding:10px 12px}
 }
 @media(max-width:600px){.tmeta .dt,.tmeta .sh{display:none}.content{padding-top:12px}.phead h1{font-size:20px}.locs{grid-template-columns:1fr}.hb{grid-template-columns:minmax(90px,max-content) minmax(0,1fr) 54px}.db{grid-template-columns:minmax(100px,max-content) minmax(0,1fr) max-content}.vsum{grid-template-columns:1fr 1fr 1fr}}
+/* ---------- PC: collapsible menu (☰), page transitions, small polish. Phones keep their own layout ---------- */
+.nav{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) transparent;position:relative}
+.nav::-webkit-scrollbar{width:6px}.nav::-webkit-scrollbar-track{background:transparent}.nav::-webkit-scrollbar-thumb{background:rgba(255,255,255,.18);border-radius:3px}.nav::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.3)}
+@media(min-width:981px){
+  .menu{display:grid;place-items:center;transition:background .15s}.menu:hover{background:#f1f4f9}
+  .app{transition:grid-template-columns .24s ease}
+  .side{overflow:hidden}
+  .ni{position:relative;z-index:1;transition:background .15s,color .15s}.ni.on{background:transparent}
+  .navpill{position:absolute;top:0;left:8px;right:8px;height:0;border-radius:6px;background:var(--navy3);z-index:0;pointer-events:none}
+  .navpill.anim{transition:transform .22s ease,height .22s ease}
+  .ni .nl,.grp,.brand>div,.sfoot{transition:opacity .15s}
+  body.navmini .app{grid-template-columns:64px minmax(0,1fr)}
+  body.navmini .ni{justify-content:center;padding:9px 0}
+  body.navmini .ni .nl,body.navmini .brand>div,body.navmini .sfoot{opacity:0;pointer-events:none;position:absolute;width:1px;overflow:hidden}
+  body.navmini .grp{height:1px;padding:0;margin:10px 12px;background:rgba(255,255,255,.12);font-size:0}
+  body.navmini .ni .bd{position:absolute;top:2px;right:6px;margin:0;padding:0 5px;font-size:10px;line-height:15px;min-width:15px;text-align:center}
+  body.navmini .brand{justify-content:center;padding:14px 6px}body.navmini .brand .blogo{width:50px}
+  body.navmini .navpill{left:8px;right:8px}
+  body.scrolled .top{box-shadow:0 2px 10px rgba(15,30,60,.08)}
+  .btn{transition:background .15s,border-color .15s,box-shadow .15s}.btn:hover{box-shadow:0 1px 3px rgba(15,30,60,.12)}
+  .t tbody tr{transition:background .12s}
+}
+@media(min-width:981px) and (prefers-reduced-motion:no-preference){
+  .content.pgin{animation:pgin .24s ease both}
+  @keyframes pgin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+}
+@media(prefers-reduced-motion:reduce){.app,.navpill.anim{transition:none!important}}
 </style>
 
 <div class="app">
@@ -3761,19 +3788,39 @@ function drawTrend(){
 }
 
 /* ================= RENDER / ROUTING ================= */
+/* PC: the highlight of the chosen menu slides from the old item to the new one */
+let pillY = null, pillH = 0;
+function navPill(anim){
+  const nav = $('#nav'); if (!nav || innerWidth <= 980) return;
+  let pill = nav.querySelector('.navpill'); if (!pill) { pill = document.createElement('div'); pill.className = 'navpill'; nav.prepend(pill); }
+  const on = nav.querySelector('.ni.on'); if (!on) { pill.style.height = '0'; return; }
+  const y = on.offsetTop, h = on.offsetHeight;
+  if (anim && pillY !== null && pillY !== y) { pill.classList.remove('anim'); pill.style.transform = `translateY(${pillY}px)`; pill.style.height = pillH+'px'; pill.offsetHeight; pill.classList.add('anim'); }
+  else pill.classList.remove('anim');
+  pill.style.transform = `translateY(${y}px)`; pill.style.height = h+'px'; pillY = y; pillH = h;
+}
+let lastView = '';
+/* PC: fade the content in only when the screen changes (not when data refreshes) */
+function pgAnim(){
+  const k = S.mode==='staff' ? 'staff|' + W.flow : S.page;
+  if (k === lastView) return; const first = !lastView; lastView = k;
+  const v = $('#view'); if (first || innerWidth <= 980) return;
+  v.classList.remove('pgin'); void v.offsetWidth; v.classList.add('pgin');
+}
+$('#view').addEventListener('animationend', e=>{ if (e.target.id==='view') e.target.classList.remove('pgin'); });
 function renderNav(){
-  $('#nav').innerHTML = NAV.map(n=>`<div class="grp">${n.g}</div><div class="${n.demo?'navdemo':''}">${n.items.map(([id,l,b,w])=>`<button class="ni ${S.page===id?'on':''}" data-go="${id}"><svg viewBox="0 0 24 24">${IC[id]||IC.dashboard}</svg>${esc(l)}${b?`<span class="bd ${w||''}">${b}</span>`:''}</button>`).join('')}</div>`).join('');
+  $('#nav').innerHTML = NAV.map(n=>`<div class="grp">${n.g}</div><div class="${n.demo?'navdemo':''}">${n.items.map(([id,l,b,w])=>`<button class="ni ${S.page===id?'on':''}" data-go="${id}" title="${esc(l)}"><svg viewBox="0 0 24 24">${IC[id]||IC.dashboard}</svg><span class="nl">${esc(l)}</span>${b?`<span class="bd ${w||''}">${b}</span>`:''}</button>`).join('')}</div>`).join('');
 }
 function render(){
   if (S.mode!=='staff' && !canSup()) S.mode = 'staff';
   document.body.classList.toggle('staff', S.mode==='staff');
   $('#mFull').hidden = !canSup();
   $('#mStaff').classList.toggle('on', S.mode==='staff'); $('#mFull').classList.toggle('on', S.mode!=='staff');
-  if (S.mode==='staff') { $('#crumb').textContent = 'โหมดพนักงาน / Staff mode'; $('#ptitle').textContent = 'Digital Stock'; $('#view').innerHTML = staffView(); if (ro) { ro.disconnect(); ro = null; } return; }
-  renderNav();
+  if (S.mode==='staff') { $('#crumb').textContent = 'โหมดพนักงาน / Staff mode'; $('#ptitle').textContent = 'Digital Stock'; $('#view').innerHTML = staffView(); pgAnim(); if (ro) { ro.disconnect(); ro = null; } return; }
+  renderNav(); navPill(true);
   $('#crumb').textContent = GROUP[S.page]==='ใช้งานจริง' ? 'Digital Stock' : GROUP[S.page];
   $('#ptitle').textContent = TITLE[S.page];
-  $('#view').innerHTML = P[S.page]();
+  $('#view').innerHTML = P[S.page](); pgAnim();
   rxFilter();
   if (ro) { ro.disconnect(); ro = null; }
   const tr = $('#trend'); if (tr) { ro = new ResizeObserver(drawTrend); ro.observe(tr); }
@@ -3850,7 +3897,12 @@ document.addEventListener('keydown', e => {
   if (id==='wqty' || id==='wmq' || id==='wbox') render();
 });
 document.addEventListener('keydown', e => { if (e.key==='Enter' && e.target.id==='poSearch') $('#poGo').click(); if (e.key==='Enter' && e.target.id==='gs') toast('Global search is not active in the prototype.'); });
-$('#menuBtn').addEventListener('click', ()=>{ $('#side').classList.add('open'); $('#scrim').classList.add('open'); });
+$('#menuBtn').addEventListener('click', ()=>{
+  if (innerWidth > 980) { const m = !document.body.classList.contains('navmini'); document.body.classList.toggle('navmini', m); try { localStorage.setItem('dss-navmini', m?'1':''); } catch(e) {} setTimeout(()=>navPill(false), 260); return; }   /* PC: menu shrinks to icons */
+  $('#side').classList.add('open'); $('#scrim').classList.add('open'); });
+try { if (localStorage.getItem('dss-navmini')) document.body.classList.add('navmini'); } catch(e) {}
+addEventListener('scroll', ()=>document.body.classList.toggle('scrolled', scrollY > 4), {passive:true});
+addEventListener('resize', ()=>navPill(false));
 $('#scrim').addEventListener('click', closeMenu);
 window.addEventListener('hashchange', ()=>{ const p = location.hash.slice(1); if (p && (p!==S.page || p.startsWith('s-'))) go(p); });
 
@@ -3907,4 +3959,4 @@ try { const ad = SY.on ? [] : JSON.parse(localStorage.getItem('dss-addedplan')||
 window.DSS = { S, W, P, NAV, GROUP, TITLE, IC, SY, AUTH, esc, sTop, nf, master, newId, head, panel, dKey, AuthError, sheetGet, sheetPost, IM };   /* for add-on files such as sreq.js */
 }
 </script>
-<script src="sreq.js?v=20261215d"></script>
+<script src="sreq.js?v=20261215e"></script>
