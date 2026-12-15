@@ -688,10 +688,13 @@ tr[data-q][hidden],.rxitem[hidden]{display:none}
 }
 @media(max-width:600px){.tmeta .dt,.tmeta .sh{display:none}.content{padding-top:12px}.phead h1{font-size:20px}.locs{grid-template-columns:1fr}.hb{grid-template-columns:minmax(90px,max-content) minmax(0,1fr) 54px}.db{grid-template-columns:minmax(100px,max-content) minmax(0,1fr) max-content}.vsum{grid-template-columns:1fr 1fr 1fr}}
 /* ---------- PC: collapsible menu (☰), page transitions, small polish. Phones keep their own layout ---------- */
+.sidebtn{display:none}
 .nav{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) transparent;position:relative}
 .nav::-webkit-scrollbar{width:6px}.nav::-webkit-scrollbar-track{background:transparent}.nav::-webkit-scrollbar-thumb{background:rgba(255,255,255,.18);border-radius:3px}.nav::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.3)}
 @media(min-width:981px){
-  .menu{display:grid;place-items:center;transition:background .15s}.menu:hover{background:#f1f4f9}
+  .brand{flex-wrap:wrap;row-gap:8px}.brand>div{flex-basis:100%;order:3}.sidebtn{order:2;margin-left:auto}
+  body.navmini .sidebtn{margin:0}
+  .sidebtn{display:grid;place-items:center;flex:none;width:34px;height:34px;border:0;border-radius:7px;background:rgba(255,255,255,.08);color:#fff;cursor:pointer;transition:background .15s}.sidebtn:hover{background:rgba(255,255,255,.18)}
   .app{transition:grid-template-columns .24s ease}
   .side{overflow:hidden}
   .ni{position:relative;z-index:1;transition:background .15s,color .15s}.ni.on{background:transparent}
@@ -703,7 +706,7 @@ tr[data-q][hidden],.rxitem[hidden]{display:none}
   body.navmini .ni .nl,body.navmini .brand>div,body.navmini .sfoot{opacity:0;pointer-events:none;position:absolute;width:1px;overflow:hidden}
   body.navmini .grp{height:1px;padding:0;margin:10px 12px;background:rgba(255,255,255,.12);font-size:0}
   body.navmini .ni .bd{position:absolute;top:2px;right:6px;margin:0;padding:0 5px;font-size:10px;line-height:15px;min-width:15px;text-align:center}
-  body.navmini .brand{justify-content:center;padding:14px 6px}body.navmini .brand .blogo{width:50px}
+  body.navmini .brand{justify-content:center;padding:14px 6px}body.navmini .brand .blogo{display:none}
   body.navmini .navpill{left:8px;right:8px}
   body.scrolled .top{box-shadow:0 2px 10px rgba(15,30,60,.08)}
   .btn{transition:background .15s,border-color .15s,box-shadow .15s}.btn:hover{box-shadow:0 1px 3px rgba(15,30,60,.12)}
@@ -718,7 +721,7 @@ tr[data-q][hidden],.rxitem[hidden]{display:none}
 
 <div class="app">
   <aside class="side" id="side">
-    <div class="brand"><img class="blogo" id="blogo" alt="Heil Trailer"><div><b>Digital Stock</b><span>Heil Trailer Asia Limited</span></div></div>
+    <div class="brand"><button class="sidebtn" id="sideBtn" type="button" aria-label="ย่อ/ขยายเมนู" title="ย่อ/ขยายเมนู"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><img class="blogo" id="blogo" alt="Heil Trailer"><div><b>Digital Stock</b><span>Heil Trailer Asia Limited</span></div></div>
     <nav class="nav" id="nav"></nav>
     <div class="sfoot">
       <div><span class="dot"></span>Mock data, Phase 01 prototype</div>
@@ -3897,6 +3900,7 @@ document.addEventListener('keydown', e => {
   if (id==='wqty' || id==='wmq' || id==='wbox') render();
 });
 document.addEventListener('keydown', e => { if (e.key==='Enter' && e.target.id==='poSearch') $('#poGo').click(); if (e.key==='Enter' && e.target.id==='gs') toast('Global search is not active in the prototype.'); });
+$('#sideBtn').addEventListener('click', ()=>{ const m = !document.body.classList.contains('navmini'); document.body.classList.toggle('navmini', m); try { localStorage.setItem('dss-navmini', m?'1':''); } catch(e) {} setTimeout(()=>navPill(false), 260); });
 $('#menuBtn').addEventListener('click', ()=>{
   if (innerWidth > 980) { const m = !document.body.classList.contains('navmini'); document.body.classList.toggle('navmini', m); try { localStorage.setItem('dss-navmini', m?'1':''); } catch(e) {} setTimeout(()=>navPill(false), 260); return; }   /* PC: menu shrinks to icons */
   $('#side').classList.add('open'); $('#scrim').classList.add('open'); });
