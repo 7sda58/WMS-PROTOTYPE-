@@ -519,6 +519,19 @@ function ccExcel(){
   loadXLSX().then(()=>{ const ws = XLSX.utils.aoa_to_sheet(aoa), wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Consumable'); XLSX.writeFile(wb, `ควบคุมวัสดุสิ้นเปลือง-${dKey(new Date())}.xlsx`); }).catch(e=>toast(e.message||String(e)));
 }
 const ccRedraw = () => { const t = document.getElementById('cctb'); if (t) { t.innerHTML = ccTable(); const sel = document.querySelector('[data-ccsort]'); if (sel) { const v = CC.sort+':'+CC.dir; sel.value = [...sel.options].some(o=>o.value===v) ? v : sel.options[0].value; } } else render(); };
+/* for the overview page (index.html): staff requests and consumables that need action, with ready-made tables */
+window.srOverview = () => {
+  const op = SR.rows.filter(r=>isOpen(r) && !r._pend), nw = op.filter(r=>r.status==='new'), cc = ccRows();
+  const need = cc.filter(r=>r.st==='urgent' && !r.pr).sort((a,b)=>(b.risk-a.risk) || ((a.days??1e9)-(b.days??1e9)) || a.item.localeCompare(b.item));
+  const risk = cc.filter(r=>r.risk && !r.pr);
+  const reqT = op.length ? `<table class="t"><thead><tr><th>แจ้งเมื่อ</th><th>รายการ</th><th>แจ้ง</th><th class="num">นับได้</th><th class="num">SL8</th><th>คนแจ้ง</th><th>สถานะ</th></tr></thead><tbody>${op.slice().sort((a,b)=>((a.status==='new')?0:1)-((b.status==='new')?0:1) || ((b.kind==='out')-(a.kind==='out')) || String(b.time).localeCompare(String(a.time))).slice(0,30).map(r=>
+      `<tr><td class="nw">${fmtT(r.time)}</td><td><span class="mono"><b>${esc(r.item)}</b></span><br><span class="d">${esc(descOf(r)||'')}</span>${prChip(prOf(r.item))}</td><td>${kindChip(r.kind)}</td><td class="num mono">${esc(r.qty)} ${esc(r.uom||'')}</td><td class="num mono">${r.sl8===''?'-':esc(r.sl8)}</td><td>${esc(r.user||'-')}</td><td>${stChip(r.status)}</td></tr>`).join('')}</tbody></table>`
+    : '<p class="ovempty">ไม่มีรายการแจ้งขอค้าง</p>';
+  const ccT = need.length ? `<table class="t"><thead><tr><th>ITEM</th><th>รายละเอียด</th><th class="num">On Hand</th><th class="num">Ordered</th><th class="num">Min</th><th>พอใช้</th><th class="num">ควรสั่ง</th></tr></thead><tbody>${need.slice(0,30).map(r=>
+      `<tr><td class="mono"><b>${esc(r.item)}</b></td><td>${esc(r.desc)}<br><span class="d">${esc(r.vendor||'')}</span></td><td class="num mono">${r.oh==null?'-':nf(r.oh)} ${esc(r.uom||'')}</td><td class="num mono">${r.ord?nf(r.ord):'0'}</td><td class="num mono">${fi(r.min)}</td><td class="nw">${r.days==null?'-':`<span style="${r.risk?'color:var(--r);font-weight:700':''}">${daysTxt(r)}</span>`}</td><td class="num mono"><b>${r.sug?nf(r.sug):'-'}</b>${r.moq?`<br><span class="d">MOQ ${nf(r.moq)}</span>`:''}</td></tr>`).join('')}</tbody></table>${need.length>30?`<div class="foot">แสดง 30 จาก ${need.length} รายการ</div>`:''}`
+    : '<p class="ovempty">ไม่มีรายการที่ต้องเปิด PR</p>';
+  return { srv: SR.srv, nNew: nw.length, nOpen: op.length, nOut: op.filter(r=>r.kind==='out').length, need: need.length, risk: risk.length, nPr: cc.filter(r=>r.pr).length, items: cc.length, reqT, ccT };
+};
 P.cctl = () => {
   const all = ccRows(), n = s => all.filter(r=>r.st===s).length, nReq = all.filter(r=>r.req).length, IM = window.DSS.IM;
   const acts = `<button class="btn sm" data-sr="reload">รีเฟรช</button><button class="btn sm" data-cc="xl">ดาวน์โหลด Excel</button><label class="btn sm" style="cursor:pointer">นำเข้าไฟล์ Consumable<input id="ccxl" type="file" accept=".xlsx,.xls" hidden></label>${prBtn()}`;
@@ -636,7 +649,7 @@ details summary{cursor:pointer;color:var(--bl);font-weight:600;font-size:13px;ma
 `;
 document.head.appendChild(st);
 /* refresh: every 30 s while a "แจ้งขอ" screen is open, otherwise every 2 min (for the menu badge) */
-if (SY.on) { setTimeout(()=>srLoad(), 1500); setInterval(()=>{ if (document.hidden) return; const on = (S.mode==='staff' && W.flow==='sreq') || (S.mode!=='staff' && S.page==='sreq'); if (on || Date.now()-SR.at > 12e4) srLoad(); }, 3e4); }
+if (SY.on) { setTimeout(()=>srLoad(), 1500); setInterval(()=>{ if (document.hidden) return; const on = (S.mode==='staff' && W.flow==='sreq') || (S.mode!=='staff' && (S.page==='sreq' || S.page==='overview')); if (on || Date.now()-SR.at > 12e4) srLoad(); }, 3e4); }
 if (location.hash==='#sreq') go('sreq', false);
 else if (location.hash==='#ask') { go('staff', false); W.flow = 'sreq'; render(); }
 render();
