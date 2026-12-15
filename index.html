@@ -2376,7 +2376,7 @@ async function readPlanFile(file){
   for (const name of wb.SheetNames) {
     const a = X.utils.sheet_to_json(wb.Sheets[name], {header:1, raw:true, defval:null});
     const hi = a.findIndex(r=>r && r.some(c=>normH(c)==='po') && r.some(c=>normH(c)==='item'));
-    if (hi<0) continue;
+    if (hi<0 || a[hi].some(c=>normH(c)==='requisition')) continue;   /* the PR sheet also has PO and Item: not a delivery plan */
     const H = a[hi].map(normH), ix = k => H.indexOf(k), um = H.map((h,i)=>h==='u/m'?i:-1).filter(i=>i>=0);
     const g = (r,i) => i<0 || r[i]==null ? '' : r[i];
     /* no "Line" header (14-Dec file): use the blank-header column that holds only small whole numbers */
@@ -3552,7 +3552,9 @@ async function importSL8(file, pre){
     if (SY.on) {
       toast(`อ่านได้ ${nf(r.rows.length)} รายการ กำลังส่งขึ้น Google Sheet...`);
       const j = await sheetPost({action:'items', rows: r.rows, file: file.name}); SY.itemsAt = j.itemsAt;
-      toast(`${pre}On Hand: อัปเดต ${nf(r.rows.length)} รายการ ทุกเครื่องจะเห็นภายใน 15 วินาที`);
+      /* the same file may carry a PR sheet (PurchaseOrderRequisitionLines): import it after On Hand, so Ordered is already up to date */
+      let prm = ''; if (typeof window.srPrAuto==='function') { try { prm = await window.srPrAuto(file); } catch(e) { prm = 'PR: นำเข้าไม่สำเร็จ ' + (e.message||e); } }
+      toast(`${pre}On Hand: อัปเดต ${nf(r.rows.length)} รายการ${prm?' · '+prm:''} · ทุกเครื่องจะเห็นภายใน 15 วินาที`);
     } else toast(`${pre}On Hand: อัปเดต ${nf(r.rows.length)} รายการ (เฉพาะเครื่องนี้)`);
   } catch(e) { toast('นำเข้าไม่สำเร็จ: ' + (e.message||e)); }
 }
@@ -3963,4 +3965,4 @@ try { const ad = SY.on ? [] : JSON.parse(localStorage.getItem('dss-addedplan')||
 window.DSS = { S, W, P, NAV, GROUP, TITLE, IC, SY, AUTH, esc, sTop, nf, master, newId, head, panel, dKey, AuthError, sheetGet, sheetPost, IM };   /* for add-on files such as sreq.js */
 }
 </script>
-<script src="sreq.js?v=20261215f"></script>
+<script src="sreq.js?v=20261215g"></script>

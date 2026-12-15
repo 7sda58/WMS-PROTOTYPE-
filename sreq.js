@@ -297,31 +297,42 @@ async function srImport(file){
    Ordered, U/M, Due Date: the cost columns (Requisition Cost, Plan Cost, Material, Freight ...) are never read. */
 const ymd = v => { if (v instanceof Date && !isNaN(v)) return `${v.getFullYear()}-${String(v.getMonth()+1).padStart(2,'0')}-${String(v.getDate()).padStart(2,'0')}`;
   const s = String(v==null?'':v).trim(), m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(s); return m ? `${m[3]}-${m[1].padStart(2,'0')}-${m[2].padStart(2,'0')}` : s.slice(0,10); };
+/* PR rows of a workbook: the first sheet with Requisition and Item headers, or null */
+function prRows(wb){
+  for (const n of wb.SheetNames) {
+    const a = XLSX.utils.sheet_to_json(wb.Sheets[n], {header:1, raw:true, defval:null});
+    for (let h = 0; h < Math.min(10, a.length); h++) {
+      const H = (a[h]||[]).map(v=>String(v==null?'':v).replace(/\s+/g,' ').trim().toLowerCase()), c = k => H.indexOf(k);
+      const ri = c('requisition'), ii = c('item'); if (ri < 0 || ii < 0) continue;
+      const li = c('line'), di = c('date'), si = c('status'), pi = c('po'), qi = c('ordered'), ui = c('u/m'), dd = c('due date');
+      const v = (r,i) => i < 0 || r[i]==null ? '' : r[i];
+      return a.slice(h+1).filter(r=>String(v(r,ri)).trim() && String(v(r,ii)).trim())
+        .map(r=>[String(v(r,ri)).trim(), String(v(r,li)).trim(), ymd(v(r,di)), String(v(r,ii)).trim(), typeof v(r,qi)==='number' ? v(r,qi) : String(v(r,qi)).replace(/,/g,''), String(v(r,ui)).trim(), String(v(r,si)).trim(), String(v(r,pi)).trim(), ymd(v(r,dd))]);
+    }
+  }
+  return null;
+}
+async function prPost(rows, file){
+  const j = await sheetPost({action:'srPR', rows, file});
+  if (j.ok === false) throw new Error(j.msg || j.error || 'นำเข้าไม่สำเร็จ');
+  CC.key = ''; srLoad();
+  return `PR: เพิ่ม ${j.added} · อัปเดต ${j.updated}${j.done?` · มี Ordered แล้ว ${j.done}`:''}`;
+}
 async function prImport(file){
   try {
-    await loadXLSX(); const wb = XLSX.read(await file.arrayBuffer(), {type:'array', cellDates:true});
-    let rows = null;
-    for (const n of wb.SheetNames) {
-      const a = XLSX.utils.sheet_to_json(wb.Sheets[n], {header:1, raw:true, defval:null});
-      for (let h = 0; h < Math.min(10, a.length); h++) {
-        const H = (a[h]||[]).map(v=>String(v==null?'':v).replace(/\s+/g,' ').trim().toLowerCase()), c = k => H.indexOf(k);
-        const ri = c('requisition'), ii = c('item'); if (ri < 0 || ii < 0) continue;
-        const li = c('line'), di = c('date'), si = c('status'), pi = c('po'), qi = c('ordered'), ui = c('u/m'), dd = c('due date');
-        const v = (r,i) => i < 0 || r[i]==null ? '' : r[i];
-        rows = a.slice(h+1).filter(r=>String(v(r,ri)).trim() && String(v(r,ii)).trim())
-          .map(r=>[String(v(r,ri)).trim(), String(v(r,li)).trim(), ymd(v(r,di)), String(v(r,ii)).trim(), typeof v(r,qi)==='number' ? v(r,qi) : String(v(r,qi)).replace(/,/g,''), String(v(r,ui)).trim(), String(v(r,si)).trim(), String(v(r,pi)).trim(), ymd(v(r,dd))]);
-        break;
-      }
-      if (rows) break;
-    }
+    await loadXLSX(); const rows = prRows(XLSX.read(await file.arrayBuffer(), {type:'array', cellDates:true}));
     if (!rows || !rows.length) return toast('ไม่พบคอลัมน์ Requisition และ Item ในไฟล์');
     const wait = rows.filter(r=>!/^converted$/i.test(r[6])), ds = rows.map(r=>r[2]).filter(Boolean).sort();
     if (!confirm(`พบ ${rows.length} บรรทัด PR (${dm(ds[0])} - ${dm(ds[ds.length-1])})\nยังไม่เป็น PO ${wait.length} บรรทัด · เป็น PO แล้ว ${rows.length - wait.length} บรรทัด\nเพิ่ม/อัปเดต ไม่ลบของเดิม · ไม่ส่งราคาหรือต้นทุน`)) return;
-    const j = await sheetPost({action:'srPR', rows, file:file.name});
-    if (j.ok === false) return toast(j.msg || j.error || 'นำเข้าไม่สำเร็จ');
-    toast(`นำเข้า PR แล้ว: เพิ่ม ${j.added} · อัปเดต ${j.updated}${j.done?` · มี Ordered แล้ว ${j.done}`:''}`); CC.key = ''; srLoad(true);
-  } catch(e) { if (!(e instanceof AuthError)) toast('นำเข้าไม่สำเร็จ: ' + (e.message||e)); }
+    toast('นำเข้าแล้ว · ' + await prPost(rows, file.name));
+  } catch(e) { if (!(e instanceof AuthError)) toast('นำเข้า PR ไม่สำเร็จ: ' + (e.message||e)); }
 }
+/* called by the daily import (แผนรับเข้า + OH) after On Hand is saved: imports the file's PR sheet when it has one */
+window.srPrAuto = async file => {
+  if (!SY.on || SR.srv === false) return '';
+  await loadXLSX(); const rows = prRows(XLSX.read(await file.arrayBuffer(), {type:'array', cellDates:true}));
+  return rows && rows.length ? await prPost(rows, file.name) : '';
+};
 document.addEventListener('change', e=>{ if ((e.target.id==='srxl' || e.target.id==='ccxl') && e.target.files[0]) { srImport(e.target.files[0]); e.target.value=''; }
   if (e.target.id==='prxl' && e.target.files[0]) { prImport(e.target.files[0]); e.target.value=''; } });
 const prBtn = () => `<label class="btn sm" style="cursor:pointer" title="ไฟล์ PurchaseOrderRequisitionLinesExport จาก SL8 วันละครั้ง">นำเข้าไฟล์ PR<input id="prxl" type="file" accept=".xlsx,.xls" hidden></label>`;
