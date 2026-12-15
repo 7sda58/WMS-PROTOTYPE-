@@ -5,7 +5,7 @@
 (function(){
 if (!window.DSS) return;
 const { S, W, P, NAV, GROUP, TITLE, IC, SY, AUTH, esc, sTop, nf, master, newId, head, panel, dKey, AuthError, sheetGet, sheetPost } = window.DSS;
-const SR = { rows:[], items:[], ih:'', at:0, busy:false, err:'', srv:null, cat:'', q:'', pick:'', kind:'', qty:'', note:'', msg:'', tab:'new', ok:null, sending:false };
+const SR = { rows:[], items:[], ih:'', prs:[], prAt:'', prFile:'', at:0, busy:false, err:'', srv:null, cat:'', q:'', pick:'', kind:'', qty:'', note:'', msg:'', tab:'new', ok:null, sending:false };
 const SR_CAT = { consum:{n:'วัสดุสิ้นเปลือง', en:'Consumables', c:'#b4530a', sub:'ถุงมือ เทป กระดาษทราย น็อต แหวน ฯลฯ'} };
 const catInfo = c => SR_CAT[c] || {n:c, en:'', c:'#5a6577', sub:''};
 const SR_ST = { new:['แจ้งใหม่','r'], ack:['รับทราบ','a'], pr:['เปิด PR แล้ว','b'], ordered:['สั่งแล้ว','b'], recv:['ของมาแล้ว','g'], cancel:['ยกเลิก','n'] };
@@ -20,8 +20,23 @@ const far = r => { const q = num(r.qty), s = num(r.sl8); return q!=null && s!=nu
 const openFor = code => SR.rows.find(r=>isOpen(r) && String(r.item).toUpperCase()===String(code).toUpperCase());
 const mine = () => { let ids = []; try { ids = JSON.parse(localStorage.getItem('dss-srmine')||'[]'); } catch(e) {} return new Set(ids); };
 const addMine = id => { const s = [...mine(), id].slice(-200); try { localStorage.setItem('dss-srmine', JSON.stringify(s)); } catch(e) {} };
-try { const c = JSON.parse(localStorage.getItem('dss-sr')||'null'); if (c && Array.isArray(c.items)) Object.assign(SR, {items:c.items, ih:c.ih||'', rows:c.rows||[]}); } catch(e) {}
-const cacheSave = () => { try { localStorage.setItem('dss-sr', JSON.stringify({items:SR.items, ih:SR.ih, rows:SR.rows})); } catch(e) {} };
+try { const c = JSON.parse(localStorage.getItem('dss-sr')||'null'); if (c && Array.isArray(c.items)) Object.assign(SR, {items:c.items, ih:c.ih||'', rows:c.rows||[], prs:c.prs||[], prAt:c.prAt||'', prFile:c.prFile||''}); } catch(e) {}
+const cacheSave = () => { try { localStorage.setItem('dss-sr', JSON.stringify({items:SR.items, ih:SR.ih, rows:SR.rows, prs:SR.prs, prAt:SR.prAt, prFile:SR.prFile})); } catch(e) {} };
+
+/* ---------- PR lines (SL8 Purchase Order Requisition Lines export, imported once a day) ----------
+   An item shows a green "PR M69... · เปิด d/m" while the PR waits, then "PO ..." once SL8 converted it.
+   Gone once SL8 On Hand shows Ordered > 0 (the server keeps that as done), after 30 days, or past the PO due date. */
+const ordOf = code => { const m = master(code); return m && m[7] !== 'Master' ? +m[4] || 0 : 0; };
+function prOf(code){
+  const K = String(code||'').toUpperCase(); if (!K || ordOf(code) > 0) return null;
+  const ls = SR.prs.filter(x=>String(x[2]).toUpperCase()===K); if (!ls.length) return null;
+  const open = ls.filter(x=>!/^converted$/i.test(x[5])), pick = (open.length ? open : ls).slice().sort((a,b)=>String(b[1]).localeCompare(String(a[1])))[0];
+  return { pr:pick[0], date:pick[1], qty:pick[3], uom:pick[4], status:pick[5], po:open.length ? '' : pick[6], due:pick[7]||'', n:ls.length };
+}
+const dm = d => { const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(d||''); return m ? `${+m[3]}/${+m[2]}` : esc(d||''); };
+const prChip = p => !p ? '' : p.po
+  ? `<span class="chip c-b prchip" title="PR ${esc(p.pr)} แปลงเป็น PO แล้ว รอ Ordered ขึ้นใน SL8${p.due?' · กำหนดส่ง '+dm(p.due):''}">PO ${esc(p.po)} · PR ${dm(p.date)}</span>`
+  : `<span class="chip c-g prchip" title="${esc(p.status)} · ${esc(p.qty)} ${esc(p.uom||'')}">PR ${esc(p.pr)} · เปิด ${dm(p.date)}</span>`;
 
 /* ---------- data ---------- */
 async function srLoad(manual){
@@ -30,11 +45,12 @@ async function srLoad(manual){
     const j = await sheetGet('sreq=1' + (SR.ih ? '&ih=' + encodeURIComponent(SR.ih) : ''));
     if (!j.sreq) { SR.srv = false; SR.err = 'Apps Script ยังไม่มีส่วน "แจ้งขอ" ให้หัวหน้าวาง Code.gs.txt ตัวใหม่ แล้ว Deploy เป็น New version'; return; }
     SR.srv = true; SR.err = '';
-    const before = JSON.stringify([SR.rows, SR.ih]);
+    const before = JSON.stringify([SR.rows, SR.ih, SR.prs]);
     if (Array.isArray(j.items)) { SR.items = j.items; SR.ih = j.ih || ''; }
+    if (Array.isArray(j.prs)) { SR.prs = j.prs; SR.prAt = j.prAt || ''; SR.prFile = j.prFile || ''; }
     const pend = SR.rows.filter(r=>r._pend && !(j.reqs||[]).some(x=>x.id===r.id));
     SR.rows = (j.reqs||[]).concat(pend); SR.at = Date.now(); cacheSave(); navBadge();
-    if (before !== JSON.stringify([SR.rows, SR.ih]) || manual) redraw();
+    if (before !== JSON.stringify([SR.rows, SR.ih, SR.prs]) || manual) redraw();
     if (manual) toast('อัปเดตรายการแจ้งขอแล้ว');
   } catch(e) { SR.err = e instanceof AuthError ? '' : 'โหลดรายการแจ้งขอไม่ได้: ' + (e.message||e); if (manual && SR.err) toast(SR.err); }
   finally { SR.busy = false; }
@@ -46,7 +62,7 @@ function redraw(){
 }
 function navBadge(){
   const it = NAV[0].items.find(x=>x[0]==='sreq'); if (it) { const n = SR.rows.filter(r=>r.status==='new').length; it[2] = n || ''; it[3] = n ? 'warn' : ''; }
-  const ct = NAV[0].items.find(x=>x[0]==='cctl'); if (ct && typeof ccRows==='function') { const n = ccRows().filter(r=>r.st==='urgent').length; ct[2] = n || ''; ct[3] = n ? 'warn' : ''; }
+  const ct = NAV[0].items.find(x=>x[0]==='cctl'); if (ct && typeof ccRows==='function') { const n = ccRows().filter(r=>r.st==='urgent' && !r.pr).length; ct[2] = n || ''; ct[3] = n ? 'warn' : ''; }
 }
 
 /* ---------- staff: one page, top to bottom: 1 item (suggestions while typing) > 2 low / out > 3 real count > send ---------- */
@@ -277,11 +293,43 @@ async function srImport(file){
     toast(`นำเข้าแล้ว: เพิ่ม ${j.added} · อัปเดต ${j.updated}`); SR.ih = ''; srLoad(true);
   } catch(e) { if (!(e instanceof AuthError)) toast('นำเข้าไม่สำเร็จ: ' + (e.message||e)); }
 }
-document.addEventListener('change', e=>{ if ((e.target.id==='srxl' || e.target.id==='ccxl') && e.target.files[0]) { srImport(e.target.files[0]); e.target.value=''; } });
+/* Import the PR lines export (PurchaseOrderRequisitionLinesExport). Reads only Requisition, Line, Date, Item, Status, PO,
+   Ordered, U/M, Due Date: the cost columns (Requisition Cost, Plan Cost, Material, Freight ...) are never read. */
+const ymd = v => { if (v instanceof Date && !isNaN(v)) return `${v.getFullYear()}-${String(v.getMonth()+1).padStart(2,'0')}-${String(v.getDate()).padStart(2,'0')}`;
+  const s = String(v==null?'':v).trim(), m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(s); return m ? `${m[3]}-${m[1].padStart(2,'0')}-${m[2].padStart(2,'0')}` : s.slice(0,10); };
+async function prImport(file){
+  try {
+    await loadXLSX(); const wb = XLSX.read(await file.arrayBuffer(), {type:'array', cellDates:true});
+    let rows = null;
+    for (const n of wb.SheetNames) {
+      const a = XLSX.utils.sheet_to_json(wb.Sheets[n], {header:1, raw:true, defval:null});
+      for (let h = 0; h < Math.min(10, a.length); h++) {
+        const H = (a[h]||[]).map(v=>String(v==null?'':v).replace(/\s+/g,' ').trim().toLowerCase()), c = k => H.indexOf(k);
+        const ri = c('requisition'), ii = c('item'); if (ri < 0 || ii < 0) continue;
+        const li = c('line'), di = c('date'), si = c('status'), pi = c('po'), qi = c('ordered'), ui = c('u/m'), dd = c('due date');
+        const v = (r,i) => i < 0 || r[i]==null ? '' : r[i];
+        rows = a.slice(h+1).filter(r=>String(v(r,ri)).trim() && String(v(r,ii)).trim())
+          .map(r=>[String(v(r,ri)).trim(), String(v(r,li)).trim(), ymd(v(r,di)), String(v(r,ii)).trim(), typeof v(r,qi)==='number' ? v(r,qi) : String(v(r,qi)).replace(/,/g,''), String(v(r,ui)).trim(), String(v(r,si)).trim(), String(v(r,pi)).trim(), ymd(v(r,dd))]);
+        break;
+      }
+      if (rows) break;
+    }
+    if (!rows || !rows.length) return toast('ไม่พบคอลัมน์ Requisition และ Item ในไฟล์');
+    const wait = rows.filter(r=>!/^converted$/i.test(r[6])), ds = rows.map(r=>r[2]).filter(Boolean).sort();
+    if (!confirm(`พบ ${rows.length} บรรทัด PR (${dm(ds[0])} - ${dm(ds[ds.length-1])})\nยังไม่เป็น PO ${wait.length} บรรทัด · เป็น PO แล้ว ${rows.length - wait.length} บรรทัด\nเพิ่ม/อัปเดต ไม่ลบของเดิม · ไม่ส่งราคาหรือต้นทุน`)) return;
+    const j = await sheetPost({action:'srPR', rows, file:file.name});
+    if (j.ok === false) return toast(j.msg || j.error || 'นำเข้าไม่สำเร็จ');
+    toast(`นำเข้า PR แล้ว: เพิ่ม ${j.added} · อัปเดต ${j.updated}${j.done?` · มี Ordered แล้ว ${j.done}`:''}`); CC.key = ''; srLoad(true);
+  } catch(e) { if (!(e instanceof AuthError)) toast('นำเข้าไม่สำเร็จ: ' + (e.message||e)); }
+}
+document.addEventListener('change', e=>{ if ((e.target.id==='srxl' || e.target.id==='ccxl') && e.target.files[0]) { srImport(e.target.files[0]); e.target.value=''; }
+  if (e.target.id==='prxl' && e.target.files[0]) { prImport(e.target.files[0]); e.target.value=''; } });
+const prBtn = () => `<label class="btn sm" style="cursor:pointer" title="ไฟล์ PurchaseOrderRequisitionLinesExport จาก SL8 วันละครั้ง">นำเข้าไฟล์ PR<input id="prxl" type="file" accept=".xlsx,.xls" hidden></label>`;
+const prSrc = () => SR.prAt ? `PR จากไฟล์ ${esc(SR.prFile||'')} (${fmtT(SR.prAt)})` : 'ยังไม่ได้นำเข้าไฟล์ PR';
 
 P.sreq = () => {
   const f = SR.af || 'open', op = SR.rows.filter(isOpen), nOut = op.filter(r=>r.kind==='out').length, nLow = op.length - nOut, nFar = op.filter(far).length, nNew = op.filter(r=>r.status==='new').length;
-  const acts = `<button class="btn sm" data-sr="reload">รีเฟรช</button><button class="btn sm" data-sr="xl">ดาวน์โหลด Excel</button><label class="btn sm" style="cursor:pointer">นำเข้ารายการ Consumable<input id="srxl" type="file" accept=".xlsx,.xls,.csv" hidden></label>`;
+  const acts = `<button class="btn sm" data-sr="reload">รีเฟรช</button><button class="btn sm" data-sr="xl">ดาวน์โหลด Excel</button><label class="btn sm" style="cursor:pointer">นำเข้ารายการ Consumable<input id="srxl" type="file" accept=".xlsx,.xls,.csv" hidden></label>${prBtn()}`;
   const h = head('แจ้งขอจากพนักงาน', 'พนักงานแจ้งของใกล้หมด/หมด พร้อมจำนวนที่นับจริง · เทียบกับยอด SL8 · กดเปลี่ยนสถานะตามงานจริง', acts);
   const warn = !SY.on ? '<div class="srbar bad">ยังไม่ได้เชื่อม Google Sheet</div>' : SR.err ? `<div class="srbar bad">${esc(SR.err)}</div>` : SR.srv===null ? '<div class="srbar">กำลังโหลด...</div>' : '';
   const kpi = `<div class="srkpi"><div class="r"><b>${nOut}</b><span>หมดแล้ว</span></div><div class="a"><b>${nLow}</b><span>ใกล้หมด</span></div><div class="n"><b>${nNew}</b><span>ยังไม่รับทราบ</span></div><div class="x"><b>${nFar}</b><span>ยอดไม่ตรง SL8 (≥10%)</span></div></div>`;
@@ -289,13 +337,13 @@ P.sreq = () => {
   const rows = srAdminRows();
   const tb = rows.length ? `<div class="srtw"><table class="t srt"><thead><tr><th>แจ้งเมื่อ</th><th>รายการ</th><th>แจ้ง</th><th class="n">นับได้</th><th class="n">SL8</th><th class="n">ส่วนต่าง</th><th class="n">สั่งอยู่</th><th>คนแจ้ง</th><th>สถานะ</th><th></th></tr></thead><tbody>${rows.map(r=>{
       const d = num(r.diff), nx = NEXT[r.status];
-      return `<tr class="${isOpen(r)?'':'closed'}"><td class="mono">${fmtT(r.time)}</td><td><div class="mono srtcode">${esc(r.item)}</div><b>${esc(descOf(r)||'-')}</b><div class="d">${r.uom?'หน่วย '+esc(r.uom):''}</div>${r.note?`<div class="d">หมายเหตุ: ${esc(r.note)}</div>`:''}</td><td>${kindChip(r.kind)}</td>
+      return `<tr class="${isOpen(r)?'':'closed'}"><td class="mono">${fmtT(r.time)}</td><td><div class="mono srtcode">${esc(r.item)}</div>${isOpen(r)?prChip(prOf(r.item)):''}<b>${esc(descOf(r)||'-')}</b><div class="d">${r.uom?'หน่วย '+esc(r.uom):''}</div>${r.note?`<div class="d">หมายเหตุ: ${esc(r.note)}</div>`:''}</td><td>${kindChip(r.kind)}</td>
         <td class="n mono"><b>${esc(r.qty)}</b></td><td class="n mono">${r.sl8===''?'<span class="d">-</span>':esc(r.sl8)}</td>
         <td class="n mono ${far(r)?'srfar':''}">${d==null?'<span class="d">-</span>':(d>0?'+':'')+nf(d)}${far(r)?'<div><span class="chip c-r">ไม่ตรง</span></div>':''}</td><td class="n mono">${r.ordered===''||+r.ordered===0?'<span class="d">0</span>':esc(r.ordered)}</td>
         <td>${esc(r.user||'-')}</td><td>${stChip(r.status)}${r.pr?`<div class="mono d">PR ${esc(r.pr)}</div>`:''}</td>
         <td class="sract">${nx?`<button class="btn sm pri" data-sr="next:${esc(r.id)}">${esc(SR_ST[nx][0])}</button>`:''}${isOpen(r)?`<button class="btn sm" data-sr="set:${esc(r.id)}:cancel" title="ยกเลิก">ยกเลิก</button>`:''}</td></tr>`; }).join('')}</tbody></table></div>`
     : `<p class="d" style="padding:18px">${f==='open'?'ไม่มีรายการค้าง':'ไม่มีรายการ'}</p>`;
-  const foot = `<p class="d" style="font-size:12px;margin-top:8px">ส่วนต่าง = นับได้ − SL8 On Hand ณ ตอนแจ้ง (ยอด SL8 จากไฟล์ที่นำเข้าล่าสุด) · "ไม่ตรง" = ต่างกันตั้งแต่ 10% ควรตรวจนับและปรับยอดใน SL8 · รายการ Consumable ในระบบ ${nf(SR.items.length)} รายการ</p>`;
+  const foot = `<p class="d" style="font-size:12px;margin-top:8px">ส่วนต่าง = นับได้ − SL8 On Hand ณ ตอนแจ้ง (ยอด SL8 จากไฟล์ที่นำเข้าล่าสุด) · "ไม่ตรง" = ต่างกันตั้งแต่ 10% ควรตรวจนับและปรับยอดใน SL8 · รายการ Consumable ในระบบ ${nf(SR.items.length)} รายการ · ${prSrc()}</p>`;
   return h + warn + kpi + panel('รายการแจ้งขอ', fl + tb + foot, {flush:false});
 };
 
@@ -324,7 +372,7 @@ function stockOf(code){
   return {oh:null, ord:null, src:'none'};
 }
 function ccRows(){
-  const IM = window.DSS.IM, key = SR.ih + '|' + (IM && IM.meta ? IM.meta.at : '') + '|' + (IM && IM.rows ? IM.rows.length : 0);
+  const IM = window.DSS.IM, key = SR.ih + '|' + SR.prAt + '|' + SR.prs.length + '|' + (IM && IM.meta ? IM.meta.at : '') + '|' + (IM && IM.rows ? IM.rows.length : 0);
   if (key === CC.key) return CC.rows;
   const list = SR.items.filter(x=>(x[3]||'consum')==='consum').map(x=>{
     let use = []; try { use = JSON.parse(x[8]||'[]') || []; } catch(e) {}
@@ -360,6 +408,7 @@ function ccRows(){
     r.days = r.oh==null || !r.day ? null : r.oh / r.day;
     r.risk = r.days!=null && r.days < L;
     r.req = openFor(r.item) || null;
+    r.pr = prOf(r.item);
   });
   CC.key = key; CC.rows = list; return list;
 }
@@ -389,10 +438,10 @@ function ccFull(){
   const th = CCOL.map(([k,l,,flt])=>{ const on = CC.f[k], num = !['item','desc','uom','vendor','grp','st','spk'].includes(k);
     return `<th class="${num?'n':''}"><span class="ccth"><button type="button" class="ccsort" data-cc="sort:${k}">${l}${CC.sort===k?(CC.dir>0?' ▲':' ▼'):''}</button>${flt?`<button type="button" class="ccdd ${on?'on':''}" data-cc="dd:${k}" aria-label="กรอง ${l}"><svg viewBox="0 0 12 12"><path d="${on?'M1 2h10L7 6.5V11L5 10V6.5z':'M2 4l4 4 4-4'}"/></svg></button>`:''}</span></th>`; }).join('');
   const body = rows.map(r=>{ const op = CC.open===r.item;
-    return `<tr class="cc-${r.st} ${op?'on':''}" data-cc="row:${esc(r.item)}"><td class="mono srtcode">${esc(r.item)}${r.req?`<div><span class="chip c-${r.req.kind==='out'?'r':'a'}">แจ้งขอ: ${r.req.kind==='out'?'หมดแล้ว':'ใกล้หมด'}</span></div>`:''}</td><td class="ccdesc">${esc(r.desc)}</td><td>${esc(r.uom)}</td><td class="ccven">${esc(r.vendor)}</td><td class="mono">${r.grp||'<span class="d">-</span>'}</td>
+    return `<tr class="cc-${r.st} ${op?'on':''}" data-cc="row:${esc(r.item)}"><td class="mono srtcode">${esc(r.item)}${r.pr?`<div>${prChip(r.pr)}</div>`:''}${r.req?`<div><span class="chip c-${r.req.kind==='out'?'r':'a'}">แจ้งขอ: ${r.req.kind==='out'?'หมดแล้ว':'ใกล้หมด'}</span></div>`:''}</td><td class="ccdesc">${esc(r.desc)}</td><td>${esc(r.uom)}</td><td class="ccven">${esc(r.vendor)}</td><td class="mono">${r.grp||'<span class="d">-</span>'}</td>
       <td class="n mono">${r.has?f1(r.avg):'<span class="d">-</span>'}</td><td>${r.spikes.length?`<span class="chip c-a">${r.spikes.length} เดือน</span>`:'<span class="d">-</span>'}</td><td class="n mono">${r.lt==null?'<span class="d">-</span>':r.lt}</td><td class="n mono">${fi(r.ss)}</td><td class="n mono">${fi(r.min)}</td><td class="n mono">${fi(r.max)}</td>
       <td class="n mono"><b>${r.oh==null?'-':nf(r.oh)}</b></td><td class="n mono ${r.risk?'ccneg':''}">${daysTxt(r)}</td><td class="n mono">${r.ord==null?'-':r.ord?nf(r.ord):'<span class="d">0</span>'}</td><td class="n mono ${r.toOrder<0?'ccneg':''}">${fi(r.toOrder)}</td><td>${ccSt(r.st)}</td>
-      <td class="n mono">${r.moq==null?'<span class="d">-</span>':nf(r.moq)}</td><td class="n mono">${r.sug?`<b class="ccsug">${nf(r.sug)}</b>`:'<span class="d">-</span>'}</td></tr>${op?`<tr class="ccx"><td colspan="${CCOL.length}">${ccDetail(r)}</td></tr>`:''}`; }).join('');
+      <td class="n mono">${r.moq==null?'<span class="d">-</span>':nf(r.moq)}</td><td class="n mono">${r.sug?(r.pr?`<span class="d">${nf(r.sug)}</span><div class="ccprd">เปิด PR แล้ว</div>`:`<b class="ccsug">${nf(r.sug)}</b>`):'<span class="d">-</span>'}</td></tr>${op?`<tr class="ccx"><td colspan="${CCOL.length}">${ccDetail(r)}</td></tr>`:''}`; }).join('');
   return `<div class="srtw"><table class="t srt cct"><thead><tr>${th}</tr></thead><tbody>${body || `<tr><td colspan="${CCOL.length}" class="d" style="padding:16px">ไม่พบรายการตามที่กรอง</td></tr>`}</tbody></table></div>
     <p class="d" style="font-size:12px;margin-top:8px">แสดง ${rows.length} จาก ${all.length} รายการ · กดที่แถวเพื่อดูยอดใช้รายเดือนและวิธีคิด</p>`;
 }
@@ -408,13 +457,13 @@ function ccSimple(){
   const sh = (k, l, cls='') => `<th class="${cls}"><button type="button" class="ccsort" data-cc="sort:${k}">${l}${CC.sort===k?(CC.dir>0?' ▲':' ▼'):''}</button></th>`;
   const body = rows.map(r=>{ const op = CC.open===r.item;
     return `<tr class="cc-${r.st} ${op?'on':''}" data-cc="row:${esc(r.item)}">
-      <td><div class="mono srtcode">${esc(r.item)}</div>${r.req?`<span class="chip c-${r.req.kind==='out'?'r':'a'}">แจ้งขอ: ${r.req.kind==='out'?'หมดแล้ว':'ใกล้หมด'}</span>`:''}</td>
+      <td><div class="mono srtcode">${esc(r.item)}</div>${r.pr?`<div>${prChip(r.pr)}</div>`:''}${r.req?`<span class="chip c-${r.req.kind==='out'?'r':'a'}">แจ้งขอ: ${r.req.kind==='out'?'หมดแล้ว':'ใกล้หมด'}</span>`:''}</td>
       <td class="ccdesc"><b>${esc(r.desc)}</b><div class="d">${esc(r.vendor||'')}</div>${r.spikes.length?`<span class="chip c-a" title="บางเดือนใช้เกิน 3 เท่าของปกติ นับแค่ 3 เท่า">มีเดือนผิดปกติ</span>`:''}</td>
       <td class="n"><div class="ccnum"><b class="mono">${r.oh==null?'-':nf(r.oh)}</b> <small>${esc(r.uom||'')}</small></div>${stockBar(r)}${r.days!=null?`<div class="ccdays ${r.risk?'bad':''}">${r.risk?'จะขาดก่อนของมา · ':''}พอใช้ ${daysTxt(r)}</div>`:''}</td>
       <td class="n mono">${r.ord==null?'-':r.ord?nf(r.ord):'<span class="d">0</span>'}</td>
       <td class="n mono">${r.avg?`${fi(r.min)} <span class="d">/ ${fi(r.max)}</span>`:'<span class="d">-</span>'}</td>
       <td>${ccSt(r.st)}</td>
-      <td class="n">${r.sug?`<b class="ccsug mono">${nf(r.sug)}</b>${r.moq?`<div class="d">MOQ ${nf(r.moq)}</div>`:''}`:'<span class="d">-</span>'}</td></tr>${op?`<tr class="ccx"><td colspan="7">${ccDetail(r)}</td></tr>`:''}`; }).join('');
+      <td class="n">${r.sug?(r.pr?`<span class="mono d">${nf(r.sug)}</span><div class="ccprd">เปิด PR แล้ว</div>`:`<b class="ccsug mono">${nf(r.sug)}</b>${r.moq?`<div class="d">MOQ ${nf(r.moq)}</div>`:''}`):'<span class="d">-</span>'}</td></tr>${op?`<tr class="ccx"><td colspan="7">${ccDetail(r)}</td></tr>`:''}`; }).join('');
   return `<div class="srtw"><table class="t srt ccs"><thead><tr>${sh('item','ITEM')}${sh('desc','Description')}${sh('oh','On Hand','n')}${sh('ord','Ordered','n')}${sh('min','Min / Max','n')}${sh('st','Status')}${sh('sug','Order Qty','n')}</tr></thead>
     <tbody>${body || '<tr><td colspan="7" class="d" style="padding:16px">ไม่พบรายการ</td></tr>'}</tbody></table></div>
     <p class="d" style="font-size:12px;margin-top:8px">แสดง ${rows.length} จาก ${all.length} รายการ · กดที่แถวเพื่อดูรายละเอียด · แถบสี: <span class="cckey oh"></span> On Hand <span class="cckey od"></span> Ordered <span class="cckey mn"></span> Min <span class="cckey mx"></span> Max</p>`;
@@ -434,12 +483,13 @@ function ccDetail(r){
     ${r.st==='urgent'?`<tr><td>Order Qty</td><td>Max ${fi(r.max)} − (On Hand ${nf(r.oh)} + Ordered ${nf(r.ord)})${r.moq?` ปัดขึ้นให้ครบ MOQ ${nf(r.moq)}`:''}</td><td class="mono"><b>${nf(r.sug)}</b></td></tr>`:''}
     <tr class="old"><td>สูตรเดิมในไฟล์</td><td>Min ${fi(r.min0)} · Max ${fi(r.max0)}</td><td></td></tr></table>`;
   const rq = r.req ? `<p class="srnote" style="margin:0 0 10px">พนักงานแจ้งขอ: ${r.req.kind==='out'?'หมดแล้ว':'ใกล้หมด'} นับได้ ${esc(r.req.qty)} ${esc(r.uom||'')} โดย ${esc(r.req.user||'-')} เมื่อ ${fmtT(r.req.time)} · ${stChip(r.req.status)}</p>` : '';
+  const pp = r.pr ? `<p class="srnote ccprn" style="margin:0 0 10px">${r.pr.po?`PR ${esc(r.pr.pr)} (เปิด ${dm(r.pr.date)}) เป็น PO ${esc(r.pr.po)} แล้ว${r.pr.due?` กำหนดส่ง ${dm(r.pr.due)}`:''} · รอ Ordered ขึ้นใน SL8`:`เปิด PR ${esc(r.pr.pr)} แล้วเมื่อ ${dm(r.pr.date)} จำนวน ${esc(r.pr.qty)} ${esc(r.pr.uom||'')} (${esc(r.pr.status)}) · ยังไม่เป็น PO ไม่ต้องเปิดซ้ำ`}</p>` : '';
   const have = r.oh==null ? null : r.oh + r.ord;
   const say = have==null ? 'ไม่มียอด On Hand จาก SL8' : !r.avg ? `ไม่มียอดใช้ในช่วงนี้ · On Hand ${nf(r.oh)} ${esc(r.uom||'')}`
     : `ใช้เฉลี่ยเดือนละ <b>${f1(r.avg)}</b> ${esc(r.uom||'')} · On Hand ${nf(r.oh)} + Ordered ${nf(r.ord)} = <b>${nf(have)}</b> ` +
       (r.st==='urgent' ? `<span class="ccbad">ต่ำกว่า Min ${fi(r.min)}</span> → ควรสั่ง <b class="ccsug">${nf(r.sug)}</b> ${esc(r.uom||'')} ให้พอใช้ช่วงรอของ ${L} วัน + อีก ${CYCLE} วัน${r.moq?` (MOQ ${nf(r.moq)})`:''}` : `<span class="ccok">สูงกว่า Min ${fi(r.min)} ยังไม่ต้องสั่ง</span>`) +
       (r.days!=null ? `<br>On Hand พอใช้อีกประมาณ <b>${daysTxt(r)}</b>${r.risk?` <span class="ccbad">น้อยกว่า LT ${L} วัน: จะขาดก่อนของใหม่มาถึง${r.ord?' (ถ้า Ordered ยังไม่เข้า)':''}</span>`:''}` : '');
-  return `<div class="ccdet1"><p class="ccsay">${say}</p>${rq}<div class="ccdet"><div><h4>ยอดใช้รายเดือน</h4>${bars}</div><div>${r.avg?`<details${CC.how?' open':''}><summary data-cc="how">ดูวิธีคิด Safety / Min / Max</summary>${calc}</details>`:''}</div></div></div>`;
+  return `<div class="ccdet1"><p class="ccsay">${say}</p>${pp}${rq}<div class="ccdet"><div><h4>ยอดใช้รายเดือน</h4>${bars}</div><div>${r.avg?`<details${CC.how?' open':''}><summary data-cc="how">ดูวิธีคิด Safety / Min / Max</summary>${calc}</details>`:''}</div></div></div>`;
 }
 function ccDropdown(){
   if (!CC.dd) return ''; const k = CC.dd, c = colOf(k), sel = CC.f[k];
@@ -453,14 +503,14 @@ function ccDropdown(){
 }
 function ccExcel(){
   const rows = ccView(); if (!rows.length) return toast('ไม่มีรายการ');
-  const aoa = [['ITEM','Item Description','U/M','Vendor','กลุ่ม','ใช้/เดือน','ใช้/วัน','เดือนผิดปกติ','LT','Safety','Min','Max','On Hand','พอใช้ (วัน)','Ordered','To Order','Status','MOQ','Order Qty','Min (สูตรเดิม)','Max (สูตรเดิม)','แจ้งขอจากพนักงาน']]
-    .concat(rows.map(r=>[r.item, r.desc, r.uom, r.vendor, r.grp, +r.avg.toFixed(2), +r.day.toFixed(2), r.spikes.map(i=>r.months[i]).join(' '), r.lt, Math.round(r.ss), Math.round(r.min), Math.round(r.max), r.oh, r.days==null?null:Math.floor(r.days), r.ord, r.toOrder==null?null:Math.round(r.toOrder), CST[r.st][0]+(r.risk?' (จะขาดก่อนของมา)':''), r.moq, r.sug||null, Math.round(r.min0), Math.round(r.max0), r.req?(r.req.kind==='out'?'หมดแล้ว':'ใกล้หมด')+' '+r.req.qty:'']));
+  const aoa = [['ITEM','Item Description','U/M','Vendor','กลุ่ม','ใช้/เดือน','ใช้/วัน','เดือนผิดปกติ','LT','Safety','Min','Max','On Hand','พอใช้ (วัน)','Ordered','To Order','Status','MOQ','Order Qty','Min (สูตรเดิม)','Max (สูตรเดิม)','แจ้งขอจากพนักงาน','PR','วันที่เปิด PR','PO']]
+    .concat(rows.map(r=>[r.item, r.desc, r.uom, r.vendor, r.grp, +r.avg.toFixed(2), +r.day.toFixed(2), r.spikes.map(i=>r.months[i]).join(' '), r.lt, Math.round(r.ss), Math.round(r.min), Math.round(r.max), r.oh, r.days==null?null:Math.floor(r.days), r.ord, r.toOrder==null?null:Math.round(r.toOrder), CST[r.st][0]+(r.risk?' (จะขาดก่อนของมา)':''), r.moq, r.sug||null, Math.round(r.min0), Math.round(r.max0), r.req?(r.req.kind==='out'?'หมดแล้ว':'ใกล้หมด')+' '+r.req.qty:'', r.pr?r.pr.pr:'', r.pr?r.pr.date:'', r.pr?r.pr.po:'']));
   loadXLSX().then(()=>{ const ws = XLSX.utils.aoa_to_sheet(aoa), wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Consumable'); XLSX.writeFile(wb, `ควบคุมวัสดุสิ้นเปลือง-${dKey(new Date())}.xlsx`); }).catch(e=>toast(e.message||String(e)));
 }
 const ccRedraw = () => { const t = document.getElementById('cctb'); if (t) { t.innerHTML = ccTable(); const sel = document.querySelector('[data-ccsort]'); if (sel) { const v = CC.sort+':'+CC.dir; sel.value = [...sel.options].some(o=>o.value===v) ? v : sel.options[0].value; } } else render(); };
 P.cctl = () => {
   const all = ccRows(), n = s => all.filter(r=>r.st===s).length, nReq = all.filter(r=>r.req).length, IM = window.DSS.IM;
-  const acts = `<button class="btn sm" data-sr="reload">รีเฟรช</button><button class="btn sm" data-cc="xl">ดาวน์โหลด Excel</button><label class="btn sm" style="cursor:pointer">นำเข้าไฟล์ Consumable<input id="ccxl" type="file" accept=".xlsx,.xls" hidden></label>`;
+  const acts = `<button class="btn sm" data-sr="reload">รีเฟรช</button><button class="btn sm" data-cc="xl">ดาวน์โหลด Excel</button><label class="btn sm" style="cursor:pointer">นำเข้าไฟล์ Consumable<input id="ccxl" type="file" accept=".xlsx,.xls" hidden></label>${prBtn()}`;
   const h = head('ควบคุมวัสดุสิ้นเปลือง', 'Min / Max คำนวณจากยอดใช้รายเดือน (ตัดเดือนผิดปกติ) · สั่งให้พอใช้ช่วงรอของ + อีก 30 วัน · On Hand / Ordered จาก SL8', acts);
   const warn = !SY.on ? '<div class="srbar bad">ยังไม่ได้เชื่อม Google Sheet</div>' : SR.err ? `<div class="srbar bad">${esc(SR.err)}</div>` : all.length && !all.some(r=>r.has) ? '<div class="srbar">ยังไม่มียอดใช้รายเดือน ให้นำเข้าไฟล์ Consumable อีกครั้ง (ไฟล์ต้องมีแท็บ Data)</div>' : '';
   const fset = (k, v) => CC.f[k] && CC.f[k].size===1 && CC.f[k].has(v), stv = CC.f.st && CC.f.st.size===1 ? [...CC.f.st][0] : '';
@@ -474,7 +524,7 @@ P.cctl = () => {
   const bar = `<div class="ccbar">${CC.full?'':tabs}<div class="ccbar1"><input id="ccq" class="srin" value="${esc(CC.q)}" placeholder="ค้นหา รหัส / ชื่อ / Vendor" autocomplete="off">${CC.full?'':opts('vendor')+opts('uom')}${sortSel()}${nf_||CC.q?`<button class="btn sm" data-cc="reset">ล้างตัวกรอง</button>`:''}<button class="btn sm ccmode" data-cc="full">${CC.full?'กลับไปแบบง่าย':'ดูแบบละเอียด (ทุกคอลัมน์)'}</button></div></div>`;
   const src = IM && IM.meta ? `On Hand / Ordered จากไฟล์ SL8 ${esc(IM.meta.file||'')} ${IM.meta.at?'('+fmtT(IM.meta.at)+')':''}` : 'On Hand / Ordered จากรายการสินค้าในระบบ (ยังไม่ได้นำเข้าไฟล์ On Hand วันนี้)';
   const mo = (all.find(r=>r.months.length)||{months:[]}).months;
-  const foot = `<p class="d" style="font-size:12px;margin-top:4px">${src}${mo.length?` · ยอดใช้ ${esc(mo[0])}-${esc(mo[mo.length-1])} จากไฟล์ Consumable`:''} · Min = ใช้/วัน × LT + Safety · Max = ใช้/วัน × (LT + 30) + Safety · Urgent = On Hand + Ordered ≤ Min · Order Qty = Max − (On Hand + Ordered) ปัดขึ้นตาม MOQ · ไม่แสดงราคาและต้นทุน</p>`;
+  const foot = `<p class="d" style="font-size:12px;margin-top:4px">${src} · ${prSrc()}${mo.length?` · ยอดใช้ ${esc(mo[0])}-${esc(mo[mo.length-1])} จากไฟล์ Consumable`:''} · Min = ใช้/วัน × LT + Safety · Max = ใช้/วัน × (LT + 30) + Safety · Urgent = On Hand + Ordered ≤ Min · Order Qty = Max − (On Hand + Ordered) ปัดขึ้นตาม MOQ · ไม่แสดงราคาและต้นทุน</p>`;
   return h + warn + panel('รายการวัสดุสิ้นเปลือง', bar + `<div id="cctb">${ccTable()}</div>` + foot, {flush:false}) + ccDropdown();
 };
 function ccAct(cmd, el){
@@ -562,6 +612,7 @@ details summary{cursor:pointer;color:var(--bl);font-weight:600;font-size:13px;ma
 .ccth{display:inline-flex;align-items:center;gap:2px}.ccsort{border:0;background:none;font:inherit;font-weight:700;color:inherit;cursor:pointer;padding:2px}
 .ccdd{width:20px;height:20px;border:1px solid #c5cedb;border-radius:4px;background:#fff;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0}.ccdd svg{width:10px;height:10px;fill:none;stroke:#445;stroke-width:1.6}.ccdd.on{background:var(--navy);border-color:var(--navy)}.ccdd.on svg{stroke:#fff;fill:#fff}
 .ccdesc{min-width:220px;max-width:300px}.ccven{max-width:180px;font-size:12px;color:var(--mut)}.ccneg{color:var(--r);font-weight:700}.ccsug{color:var(--navy);font-size:15px}
+.prchip{margin:3px 0 2px;font-family:inherit;font-size:11.5px;letter-spacing:0}.c-g.prchip{background:#dff3e6;color:#17713a}.ccprd{font-size:11.5px;font-weight:600;color:#17713a;white-space:nowrap}.ccprn{background:#eef8f1;border-color:#bfe3cb}
 .cct tr.cc-urgent td:first-child{box-shadow:inset 4px 0 0 var(--r)}
 .ccpop{position:fixed;z-index:60;width:290px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px rgba(15,30,60,.22);padding:10px;display:flex;flex-direction:column;gap:6px}
 .ccpop .srin{height:36px;font-size:14px;font-weight:500}.cclist{max-height:280px;overflow:auto;border:1px solid #eef1f5;border-radius:6px}.cclist label,.ccall{display:flex;align-items:center;gap:8px;padding:6px 8px;font-size:13px;cursor:pointer}.cclist label:hover{background:#f4f7fb}.cclist span{flex:1}.cclist i{font-style:normal;color:var(--mut);font-size:12px}
