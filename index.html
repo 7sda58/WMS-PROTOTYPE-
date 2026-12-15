@@ -7,7 +7,7 @@
 <title>Digital Stock System</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
 /* VOICE work: enterprise warehouse software used on the shop floor
    IDEA a real WMS console: fixed navy sidebar, dense tables, one status language
@@ -18,7 +18,7 @@
 :root{color-scheme:light;--navy:#14284b;--navy2:#1e3a68;--navy3:#2b4c82;--blue:#1f56b8;--bg:#f2f4f7;--panel:#fff;--line:#dde2ea;--line2:#eef1f5;--ink:#141d2b;--mut:#5a6577;--g:#1d8049;--gb:#e5f3ea;--a:#a05f00;--ab:#fdf1d8;--r:#c0352b;--rb:#fbe8e6;--bl:#1f56b8;--blb:#e7eefb;--gr:#5a6577;--grb:#eef0f4}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "IBM Plex Sans","IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip}
 button,input,select{font:inherit;color:inherit}
 .mono{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:12.5px}
 .app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100%}
@@ -201,7 +201,7 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}
 .leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
 .fig{position:relative;height:240px}
 .fig>svg{position:absolute;inset:0;width:100%;height:100%}
-.fig text{font:12px "IBM Plex Sans",sans-serif;fill:var(--mut)}
+.fig text{font:12px "IBM Plex Sans","IBM Plex Sans Thai",sans-serif;fill:var(--mut)}
 .db{display:grid;grid-template-columns:minmax(130px,max-content) minmax(0,1fr) max-content;gap:10px 12px;align-items:center;font-size:12.5px}
 .db .tr{position:relative;height:18px}
 .db .tr::before{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:var(--line)}
@@ -843,7 +843,7 @@ const logoReady = () => LOGO_IMG.complete && LOGO_IMG.naturalWidth > 0 ? Promise
 function drawLabel(l, box, nbox){
   if (l.itemOnly) return drawItemLabel(l);
   const W = 1181, H = 886, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
-  const F = (s,w=500,mono) => `${w} ${s}px ${mono?'"IBM Plex Mono",ui-monospace,monospace':'"IBM Plex Sans","Noto Sans Thai",Tahoma,sans-serif'}`;
+  const F = (s,w=500,mono) => `${w} ${s}px ${mono?'"IBM Plex Mono",ui-monospace,monospace':'"IBM Plex Sans","IBM Plex Sans Thai","Noto Sans Thai",Tahoma,sans-serif'}`;
   const sundry = !l.item, P = 40;
   x.fillStyle = '#fff'; x.fillRect(0,0,W,H); x.strokeStyle = '#000'; x.lineWidth = 6; x.strokeRect(14,14,W-28,H-28); x.fillStyle = '#000'; x.textBaseline = 'top';
   /* header: logo | label type + date */
@@ -877,7 +877,7 @@ function drawLabel(l, box, nbox){
 /* Item label: QR = the item code only (no PO, no box). For finding / checking an item, not for receiving. */
 function drawItemLabel(l){
   const W = 1181, H = 886, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
-  const F = (s,w=500,mono) => `${w} ${s}px ${mono?'"IBM Plex Mono",ui-monospace,monospace':'"IBM Plex Sans","Noto Sans Thai",Tahoma,sans-serif'}`, P = 40;
+  const F = (s,w=500,mono) => `${w} ${s}px ${mono?'"IBM Plex Mono",ui-monospace,monospace':'"IBM Plex Sans","IBM Plex Sans Thai","Noto Sans Thai",Tahoma,sans-serif'}`, P = 40;
   x.fillStyle = '#fff'; x.fillRect(0,0,W,H); x.strokeStyle = '#000'; x.lineWidth = 6; x.strokeRect(14,14,W-28,H-28); x.fillStyle = '#000'; x.textBaseline = 'top';
   const lh = 96; if (LOGO_IMG.naturalWidth) x.drawImage(LOGO_IMG, P, 34, lh*LOGO_IMG.naturalWidth/LOGO_IMG.naturalHeight, lh); else { x.font = F(44,700); x.fillText('HEIL TRAILER', P, 58); }
   x.textAlign = 'right'; x.font = F(38,700); x.fillText('ITEM LABEL', W-P, 40); x.font = F(28,500); x.fillText('ป้ายรหัสสินค้า', W-P, 92); x.textAlign = 'left';
