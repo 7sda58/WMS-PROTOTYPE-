@@ -458,7 +458,7 @@ function doPost(e) {
  * its row and adds a line to the "log" column. No prices or costs are stored here. */
 const SR_TABS = {
   StockReq:    ['id','time','cat','item','desc','uom','kind','qty','sl8','ordered','sl8At','diff','note','user','device','status','pr','updAt','updBy','log'],
-  Consumables: ['item','desc','uom','cat','active']
+  Consumables: ['item','desc','uom','cat','active','vendor','lt','sslt','moq','use','months','impAt']
 };
 const SR_STATUS = ['new','ack','pr','ordered','recv','cancel'];   // recv and cancel = closed
 const SR_KEEP_DAYS = 60;                                           // closed requests older than this are not sent to the page
@@ -496,7 +496,7 @@ function srItemsHash_(items) {
 function srItemList_() {
   return srRows_('Consumables')
     .filter(r => r.item && !/^(false|0|no|n|ไม่|ปิด)$/i.test(r.active))
-    .map(r => [r.item, r.desc, r.uom, (r.cat || 'consum').toLowerCase()]);
+    .map(r => [r.item, r.desc, r.uom, (r.cat || 'consum').toLowerCase(), r.vendor || '', r.lt || '', r.sslt || '', r.moq || '', r.use || '', r.months || '', r.impAt || '']);
 }
 
 /* GET ?sreq=1[&ih=<hash>] : requests (open + closed in the last 60 days) and the item list (only when it changed) */
@@ -575,24 +575,32 @@ function srPost_(b, who) {
     return { ok: true };
   }
 
-  /* srItems: Admin imports the item list (e.g. the Consumable control file). Adds new items, updates name/unit of
-     known ones, never removes any (set active = FALSE in the sheet to hide one). rows = [[item, desc, uom]], cat */
+  /* srItems: Admin imports the Consumable control file. Adds new items and updates the known ones, never removes any
+     (set active = FALSE in the sheet to hide one). rows = [[item, desc, uom, vendor, lt, sslt, moq, use, months]], cat.
+     use = monthly usage as JSON (no prices or costs are ever sent). One read and one write for the whole tab. */
   if (b.action === 'srItems') {
     if (!srSup_(who)) return { ok: false, error: 'role', msg: 'เฉพาะบัญชี Admin' };
-    const cat = (srStr_(b.cat) || 'consum').toLowerCase(), sh = srSheet_('Consumables'), have = {};
-    srRows_('Consumables').forEach(r => have[r.item.toUpperCase() + '|' + (r.cat || 'consum').toLowerCase()] = r);
-    const add = []; let upd = 0;
+    const cat = (srStr_(b.cat) || 'consum').toLowerCase(), sh = srSheet_('Consumables'), h = SR_TABS.Consumables, W = h.length;
+    const n = sh.getLastRow() - 1, data = n > 0 ? sh.getRange(2, 1, n, W).getDisplayValues() : [], idx = {}, now = srStamp_();
+    data.forEach((r, i) => { idx[srStr_(r[0]).toUpperCase() + '|' + (srStr_(r[3]) || 'consum').toLowerCase()] = i; });
+    const add = [], done = {}; let upd = 0;
     (b.rows || []).forEach(x => {
       const item = srStr_(x[0]); if (!item) return;
-      const k = item.toUpperCase() + '|' + cat, old = have[k], desc = srStr_(x[1]), uom = srStr_(x[2]);
-      if (old && !old._row) return;                                   // same item twice in one file
-      if (old) {
-        if ((desc && desc !== old.desc) || (uom && uom !== old.uom)) {
-          sh.getRange(old._row, 2, 1, 2).setNumberFormat('@').setValues([[desc || old.desc, uom || old.uom]]); upd++;
-        }
-      } else { have[k] = { item: item }; add.push([item, desc, uom, cat, 'TRUE']); }
+      const k = item.toUpperCase() + '|' + cat; if (done[k]) return; done[k] = 1;   // same item twice in one file
+      const v = { desc: srStr_(x[1]), uom: srStr_(x[2]), vendor: srStr_(x[3]), lt: srStr_(srNum_(x[4])), sslt: srStr_(srNum_(x[5])),
+                  moq: srStr_(srNum_(x[6])), use: srStr_(x[7]), months: srStr_(x[8]) };
+      if (k in idx) {
+        const r = data[idx[k]], before = r.join('\u0001');
+        Object.keys(v).forEach(f => { const j = h.indexOf(f); if (v[f] !== '' || f === 'moq' || f === 'use') r[j] = v[f]; });
+        if (r.join('\u0001') !== before) upd++;
+        r[h.indexOf('impAt')] = now;
+      } else {
+        const r = h.map(f => f === 'item' ? item : f === 'cat' ? cat : f === 'active' ? 'TRUE' : f === 'impAt' ? now : (v[f] || ''));
+        add.push(r);
+      }
     });
-    if (add.length) sh.getRange(sh.getLastRow() + 1, 1, add.length, 5).setNumberFormat('@').setValues(add);
+    if (data.length) sh.getRange(2, 1, data.length, W).setNumberFormat('@').setValues(data);
+    if (add.length) sh.getRange(sh.getLastRow() + 1, 1, add.length, W).setNumberFormat('@').setValues(add);
     return { ok: true, added: add.length, updated: upd };
   }
   return { ok: false, error: 'unknown action' };

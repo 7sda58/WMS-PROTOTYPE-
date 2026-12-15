@@ -42,11 +42,11 @@ async function srLoad(manual){
 function redraw(){
   const a = document.activeElement, typing = a && /INPUT|TEXTAREA|SELECT/.test(a.tagName);
   if (typing || document.querySelector('.modal:not([hidden])')) return;
-  if ((S.mode==='staff' && W.flow==='sreq') || (S.mode!=='staff' && S.page==='sreq') || S.mode!=='staff') render();
+  if ((S.mode==='staff' && W.flow==='sreq') || (S.mode!=='staff' && S.page==='sreq') || S.mode!=='staff') { if (S.page==='cctl' && CC.dd) return; render(); }
 }
 function navBadge(){
-  const it = NAV[0].items.find(x=>x[0]==='sreq'); if (!it) return;
-  const n = SR.rows.filter(r=>r.status==='new').length; it[2] = n || ''; it[3] = n ? 'warn' : '';
+  const it = NAV[0].items.find(x=>x[0]==='sreq'); if (it) { const n = SR.rows.filter(r=>r.status==='new').length; it[2] = n || ''; it[3] = n ? 'warn' : ''; }
+  const ct = NAV[0].items.find(x=>x[0]==='cctl'); if (ct && typeof ccRows==='function') { const n = ccRows().filter(r=>r.st==='urgent').length; ct[2] = n || ''; ct[3] = n ? 'warn' : ''; }
 }
 
 /* ---------- staff: one page, top to bottom: 1 item (suggestions while typing) > 2 low / out > 3 real count > send ---------- */
@@ -225,31 +225,59 @@ function srExcel(){
     .concat(rows.map(r=>[fmtT(r.time), catInfo(r.cat).n, r.item, descOf(r), r.uom, r.kind==='out'?'หมดแล้ว':'ใกล้หมด', num(r.qty), num(r.sl8), num(r.diff), num(r.ordered), r.user, (SR_ST[r.status]||[r.status])[0], r.pr, r.note, fmtT(r.updAt), r.updBy]));
   loadXLSX().then(()=>{ const ws = XLSX.utils.aoa_to_sheet(aoa), wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'แจ้งขอ'); XLSX.writeFile(wb, `แจ้งขอ-${dKey(new Date())}.xlsx`); }).catch(e=>toast(e.message||String(e)));
 }
-/* Import the item list from the Consumable control file (sheet with columns ITEM, Item Description, U/M). Costs are not read. */
+/* Import the Consumable control file. Sheet "Consumable": ITEM, Item Description, U/M, Vendor, LT, MOQ.
+   Sheet "Data": monthly usage per item (only the months the file's own Total adds up) and the lead time used for safety stock.
+   Unit Cost / Total Cost are never read. */
+const MONTH = /^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/i;
+const colNo = L => L.toUpperCase().split('').reduce((n,c)=>n*26 + c.charCodeAt(0) - 64, 0) - 1;
+function readUsage(wb){
+  for (const n of wb.SheetNames) {
+    const ws = wb.Sheets[n], a = XLSX.utils.sheet_to_json(ws, {header:1, raw:true, defval:null});
+    for (let h = 0; h < Math.min(10, a.length); h++) {
+      const H = (a[h]||[]).map(v=>String(v==null?'':v).replace(/\s+/g,' ').trim().toLowerCase()), ci = H.indexOf('item');
+      let mc = H.map((v,i)=>MONTH.test(v) ? i : -1).filter(i=>i>=0);
+      if (ci < 0 || mc.length < 3) continue;
+      const ti = H.indexOf('total'), li = H.indexOf('lt');
+      if (ti >= 0) for (let r = h+1; r < Math.min(h+6, a.length); r++) {        /* use the same months as the file's Total formula, e.g. SUM(B3:J3) */
+        const c = ws[XLSX.utils.encode_cell({r, c:ti})], m = c && c.f && /SUM\(\$?([A-Z]+)\$?\d+:\$?([A-Z]+)\$?\d+\)/i.exec(c.f);
+        if (m) { const x = colNo(m[1]), y = colNo(m[2]); const k = mc.filter(i=>i>=x && i<=y); if (k.length) mc = k; break; }
+      }
+      const out = new Map();
+      a.slice(h+1).forEach(r=>{ const it = String(r[ci]==null?'':r[ci]).trim(); if (!it || out.has(it.toUpperCase())) return;   /* first row wins, like XLOOKUP */
+        out.set(it.toUpperCase(), {use: mc.map(i=>typeof r[i]==='number' && isFinite(r[i]) ? Math.round(r[i]*1e4)/1e4 : null), lt: li>=0 && typeof r[li]==='number' ? r[li] : ''}); });
+      return {map: out, months: mc.map(i=>String(a[h][i]).trim()).join(',')};
+    }
+  }
+  return null;
+}
 async function srImport(file){
   try {
-    await loadXLSX(); const wb = XLSX.read(await file.arrayBuffer(), {type:'array'});
-    let rows = null;
+    await loadXLSX(); const wb = XLSX.read(await file.arrayBuffer(), {type:'array', cellFormula:true});
+    let rows = null; const U = readUsage(wb);
     for (const n of wb.SheetNames) {
       const a = XLSX.utils.sheet_to_json(wb.Sheets[n], {header:1, raw:false, defval:''});
       for (let h = 0; h < Math.min(10, a.length); h++) {
         const H = a[h].map(v=>String(v).replace(/\s+/g,' ').trim().toLowerCase()), ci = H.findIndex(v=>v==='item'), di = H.findIndex(v=>/description/.test(v)), ui = H.findIndex(v=>v==='u/m'||v==='uom'||v==='unit');
         if (ci<0 || di<0) continue;
+        const vi = H.indexOf('vendor'), li = H.indexOf('lt'), qi = H.findIndex(v=>/^moq/.test(v));
         const seen = new Set(); rows = [];
+        const val = (r,i) => { const v = i>=0 ? String(r[i]||'').trim() : ''; return /^#/.test(v) ? '' : v; };
+        const n0 = (r,i) => { const v = val(r,i).replace(/,/g,''); return v!=='' && isFinite(+v) ? +v : ''; };
         a.slice(h+1).forEach(r=>{ const it = String(r[ci]||'').trim(); if (!it || /^#/.test(it) || seen.has(it.toUpperCase())) return; seen.add(it.toUpperCase());
-          const m = master(it), d = String(r[di]||'').trim(), u = ui>=0 ? String(r[ui]||'').trim() : '';
-          rows.push([it, /^#/.test(d)||!d ? (m?m[1]:'') : d, /^#/.test(u)||!u ? (m?m[2]:'') : u]); });
+          const m = master(it), d = val(r,di), u = val(r,ui), us = U && U.map.get(it.toUpperCase());
+          rows.push([it, d || (m?m[1]:''), u || (m?m[2]:''), val(r,vi), n0(r,li), us ? us.lt : '', n0(r,qi), us ? JSON.stringify(us.use) : '', us ? U.months : '']); });
         break;
       }
       if (rows) break;
     }
     if (!rows || !rows.length) return toast('ไม่พบคอลัมน์ ITEM และ Item Description ในไฟล์');
-    if (!confirm(`พบ ${rows.length} รายการ\nเพิ่มเข้าหมวด "วัสดุสิ้นเปลือง" (รายการที่มีอยู่แล้วจะอัปเดตชื่อ/หน่วย ไม่ลบของเดิม)\nไม่ส่งราคาหรือต้นทุน`)) return;
+    const nu = rows.filter(r=>r[7]).length;
+    if (!confirm(`พบ ${rows.length} รายการ (มียอดใช้รายเดือน ${nu} รายการ${U?` · เดือน ${U.months.split(',')[0]}-${U.months.split(',').pop()}`:' · ไม่พบแท็บ Data'})\nเพิ่ม/อัปเดตในหมวด "วัสดุสิ้นเปลือง" ไม่ลบของเดิม\nไม่ส่งราคาหรือต้นทุน`)) return;
     const j = await sheetPost({action:'srItems', cat:'consum', rows});
     toast(`นำเข้าแล้ว: เพิ่ม ${j.added} · อัปเดต ${j.updated}`); SR.ih = ''; srLoad(true);
   } catch(e) { if (!(e instanceof AuthError)) toast('นำเข้าไม่สำเร็จ: ' + (e.message||e)); }
 }
-document.addEventListener('change', e=>{ if (e.target.id==='srxl' && e.target.files[0]) { srImport(e.target.files[0]); e.target.value=''; } });
+document.addEventListener('change', e=>{ if ((e.target.id==='srxl' || e.target.id==='ccxl') && e.target.files[0]) { srImport(e.target.files[0]); e.target.value=''; } });
 
 P.sreq = () => {
   const f = SR.af || 'open', op = SR.rows.filter(isOpen), nOut = op.filter(r=>r.kind==='out').length, nLow = op.length - nOut, nFar = op.filter(far).length, nNew = op.filter(r=>r.status==='new').length;
@@ -271,9 +299,161 @@ P.sreq = () => {
   return h + warn + kpi + panel('รายการแจ้งขอ', fl + tb + foot, {flush:false});
 };
 
+/* ---------- admin: ควบคุมวัสดุสิ้นเปลือง (same formulas as the Consumable control file) ----------
+   use/month = average of the months that have a number      use/day = use/month / 30
+   ABC = share of total usage, items sorted high to low, cumulative <= 80% A, <= 95% B, else C
+   XYZ = CV = STDEV.P(months / average) <= 0.5 X, <= 1 Y, else Z      Z score from the group (AX 2.33 ... CZ 1.04)
+   Safety = Z x STDEV.S(months) / sqrt(30) x sqrt(lead time of the Data sheet, 0 = 5)
+   Min = use/day x LT (0 = 5) + Safety      Max = Min + use/day x LT      To Order = On Hand + Ordered - Min
+   Status = Urgent when On Hand + Ordered <= Min      Suggested order = (Max - On Hand - Ordered) rounded up to the MOQ */
+const ZS = {AX:2.33, AY:2.05, AZ:1.88, BX:1.88, BY:1.65, BZ:1.55, CX:1.28, CY:1.17, CZ:1.04};
+const CC = { q:'', sort:'st', dir:1, f:{}, open:'', dd:null, key:'', rows:[] };
+const stdev = (a, pop) => { const n = a.length; if (n < (pop?1:2)) return 0; const m = a.reduce((x,y)=>x+y,0)/n; return Math.sqrt(a.reduce((x,y)=>x+(y-m)*(y-m),0)/(pop?n:n-1)); };
+const f1 = v => v==null || isNaN(v) ? '-' : (Math.abs(v) >= 100 ? Math.round(v) : Math.round(v*10)/10).toLocaleString();
+const fi = v => v==null || isNaN(v) ? '-' : Math.round(v).toLocaleString();
+function stockOf(code){
+  const IM = window.DSS.IM, m = master(code);
+  if (m && m[7] !== 'Master') return {oh:+m[3]||0, ord:+m[4]||0, src:'sl8'};
+  if (IM && IM.meta) return {oh:0, ord:0, src:'none'};       /* not in the On Hand file = nothing on hand */
+  return {oh:null, ord:null, src:'none'};
+}
+function ccRows(){
+  const IM = window.DSS.IM, key = SR.ih + '|' + (IM && IM.meta ? IM.meta.at : '') + '|' + (IM && IM.rows ? IM.rows.length : 0);
+  if (key === CC.key) return CC.rows;
+  const list = SR.items.filter(x=>(x[3]||'consum')==='consum').map(x=>{
+    let use = []; try { use = JSON.parse(x[8]||'[]') || []; } catch(e) {}
+    const nums = use.filter(v=>typeof v==='number'), a0 = use.map(v=>typeof v==='number'?v:0), tot = nums.reduce((p,v)=>p+v,0);
+    const avg = nums.length ? tot/nums.length : 0, lt = num(x[5]), sslt = x[6]!=='' && x[6]!=null ? (num(x[6])||5) : (lt||5);
+    return { item:x[0], desc:x[1] || (master(x[0])||[])[1] || '', uom:x[2], vendor:x[4]||'', lt, sslt, moq:num(x[7]), use, months:String(x[9]||'').split(',').filter(Boolean), tot, avg, a0, has:!!x[8] };
+  });
+  const T = list.reduce((p,r)=>p+r.tot,0); let cum = 0;
+  list.slice().sort((a,b)=>b.tot-a.tot).forEach(r=>{ cum += T ? r.tot/T : 0; r.abc = !T || !r.tot ? '' : cum <= 0.8 + 1e-12 ? 'A' : cum <= 0.95 + 1e-12 ? 'B' : 'C'; });
+  list.forEach(r=>{
+    r.day = r.avg/30; r.cv = r.avg ? stdev(r.a0, true)/r.avg : null;
+    r.xyz = r.cv==null ? '' : r.cv <= 0.5 ? 'X' : r.cv <= 1 ? 'Y' : 'Z';
+    r.grp = r.abc && r.xyz ? r.abc + r.xyz : ''; r.z = ZS[r.grp] || 0;
+    r.sd = stdev(r.a0, false)/Math.sqrt(30); r.ss = r.z * r.sd * Math.sqrt(r.sslt);
+    const L = r.lt || 5; r.min = r.day*L + r.ss; r.max = r.min + r.day*L;
+    Object.assign(r, stockOf(r.item));
+    const have = r.oh==null ? null : r.oh + r.ord;
+    r.toOrder = have==null ? null : have - r.min;
+    r.st = have==null ? 'nodata' : !r.avg ? 'nouse' : have <= r.min ? 'urgent' : 'normal';
+    const need = r.st==='urgent' ? Math.max(0, r.max - have) : 0;
+    r.sug = !need ? 0 : r.moq > 0 ? Math.ceil(need/r.moq - 1e-9)*r.moq : Math.ceil(need - 1e-9);
+    if (r.st==='urgent' && !r.sug && r.moq > 0) r.sug = r.moq;
+    r.req = openFor(r.item) || null;
+  });
+  CC.key = key; CC.rows = list; return list;
+}
+const CST = { urgent:['Urgent','r'], normal:['Normal','g'], nouse:['ไม่มียอดใช้','n'], nodata:['ไม่มียอด SL8','n'] };
+const ccSt = s => `<span class="chip c-${CST[s][1]}">${CST[s][0]}</span>`;
+/* columns: key, label, value for filter/sort, filterable (Excel-like dropdown) */
+const CCOL = [
+  ['item','ITEM', r=>r.item], ['desc','รายละเอียด', r=>r.desc], ['uom','หน่วย', r=>r.uom||'(ว่าง)', 1], ['vendor','Vendor', r=>r.vendor||'(ว่าง)', 1],
+  ['grp','กลุ่ม', r=>r.grp||'(ไม่มี)', 1], ['avg','ใช้/เดือน', r=>r.avg], ['lt','LT', r=>r.lt], ['ss','Safety', r=>r.ss], ['min','Min', r=>r.min], ['max','Max', r=>r.max],
+  ['oh','On Hand', r=>r.oh], ['ord','Ordered', r=>r.ord], ['toOrder','To Order', r=>r.toOrder], ['st','Status', r=>CST[r.st][0], 1], ['moq','MOQ', r=>r.moq], ['sug','ต้องสั่ง', r=>r.sug]
+];
+const colOf = k => CCOL.find(c=>c[0]===k);
+const ST_ORDER = {urgent:0, normal:1, nouse:2, nodata:3};
+function ccView(){
+  const q = CC.q.trim().toLowerCase();
+  let r = ccRows().filter(x=>(!q || x.item.toLowerCase().includes(q) || x.desc.toLowerCase().includes(q) || x.vendor.toLowerCase().includes(q))
+    && Object.entries(CC.f).every(([k,set])=>!set || set.has(String(colOf(k)[2](x)))));
+  const c = colOf(CC.sort), d = CC.dir;
+  return r.sort((a,b)=>{ if (CC.sort==='st') return d*(ST_ORDER[a.st]-ST_ORDER[b.st]) || a.toOrder-b.toOrder || a.item.localeCompare(b.item);
+    const x = c[2](a), y = c[2](b); if (typeof x==='number' || typeof y==='number') return d*((x??-Infinity)-(y??-Infinity)); return d*String(x).localeCompare(String(y)); });
+}
+function ccTable(){
+  const rows = ccView(), all = ccRows();
+  if (!all.length) return '<p class="d" style="padding:18px">ยังไม่มีรายการ ให้กด "นำเข้าไฟล์ Consumable" แล้วเลือกไฟล์ควบคุมวัสดุสิ้นเปลือง</p>';
+  const th = CCOL.map(([k,l,,flt])=>{ const on = CC.f[k], num = !['item','desc','uom','vendor','grp','st'].includes(k);
+    return `<th class="${num?'n':''}"><span class="ccth"><button type="button" class="ccsort" data-cc="sort:${k}">${l}${CC.sort===k?(CC.dir>0?' ▲':' ▼'):''}</button>${flt?`<button type="button" class="ccdd ${on?'on':''}" data-cc="dd:${k}" aria-label="กรอง ${l}"><svg viewBox="0 0 12 12"><path d="${on?'M1 2h10L7 6.5V11L5 10V6.5z':'M2 4l4 4 4-4'}"/></svg></button>`:''}</span></th>`; }).join('');
+  const body = rows.map(r=>{ const op = CC.open===r.item;
+    return `<tr class="cc-${r.st} ${op?'on':''}" data-cc="row:${esc(r.item)}"><td class="mono srtcode">${esc(r.item)}${r.req?`<div><span class="chip c-${r.req.kind==='out'?'r':'a'}">แจ้งขอ: ${r.req.kind==='out'?'หมดแล้ว':'ใกล้หมด'}</span></div>`:''}</td><td class="ccdesc">${esc(r.desc)}</td><td>${esc(r.uom)}</td><td class="ccven">${esc(r.vendor)}</td><td class="mono">${r.grp||'<span class="d">-</span>'}</td>
+      <td class="n mono">${r.has?f1(r.avg):'<span class="d">-</span>'}</td><td class="n mono">${r.lt==null?'<span class="d">-</span>':r.lt}</td><td class="n mono">${fi(r.ss)}</td><td class="n mono">${fi(r.min)}</td><td class="n mono">${fi(r.max)}</td>
+      <td class="n mono"><b>${r.oh==null?'-':nf(r.oh)}</b></td><td class="n mono">${r.ord==null?'-':r.ord?nf(r.ord):'<span class="d">0</span>'}</td><td class="n mono ${r.toOrder<0?'ccneg':''}">${fi(r.toOrder)}</td><td>${ccSt(r.st)}</td>
+      <td class="n mono">${r.moq==null?'<span class="d">-</span>':nf(r.moq)}</td><td class="n mono">${r.sug?`<b class="ccsug">${nf(r.sug)}</b>`:'<span class="d">-</span>'}</td></tr>${op?`<tr class="ccx"><td colspan="${CCOL.length}">${ccDetail(r)}</td></tr>`:''}`; }).join('');
+  return `<div class="srtw"><table class="t srt cct"><thead><tr>${th}</tr></thead><tbody>${body || `<tr><td colspan="${CCOL.length}" class="d" style="padding:16px">ไม่พบรายการตามที่กรอง</td></tr>`}</tbody></table></div>
+    <p class="d" style="font-size:12px;margin-top:8px">แสดง ${rows.length} จาก ${all.length} รายการ · กดที่แถวเพื่อดูยอดใช้รายเดือนและวิธีคิด</p>`;
+}
+function ccDetail(r){
+  const mx = Math.max(1, ...r.use.map(v=>v||0)), L = r.lt || 5;
+  const bars = r.use.length ? `<div class="ccbars">${r.use.map((v,i)=>`<div><span style="height:${Math.round((v||0)/mx*60)}px"></span><b>${v==null?'-':f1(v)}</b><i>${esc(r.months[i]||'')}</i></div>`).join('')}</div>` : '<p class="d">ไม่มียอดใช้รายเดือนในไฟล์</p>';
+  const calc = !r.avg ? '<p class="d">ไม่มียอดใช้ในช่วงนี้ จึงไม่คำนวณ Safety / Min / Max (เป็น 0)</p>' : `<table class="cccalc">
+    <tr><td>ใช้เฉลี่ย/เดือน</td><td>เฉลี่ยเดือนที่มียอด ${r.use.filter(v=>typeof v==='number').length} เดือน</td><td class="mono">${f1(r.avg)}</td></tr>
+    <tr><td>ใช้/วัน</td><td>${f1(r.avg)} ÷ 30</td><td class="mono">${f1(r.day)}</td></tr>
+    <tr><td>กลุ่ม</td><td>ABC ${r.abc} · XYZ ${r.xyz} (CV ${r.cv.toFixed(2)}) → Z ${r.z||'-'}</td><td class="mono">${r.grp}</td></tr>
+    <tr><td>Safety</td><td>Z ${r.z} × STD ${f1(r.sd)} × √${r.sslt}</td><td class="mono">${fi(r.ss)}</td></tr>
+    <tr><td>Min</td><td>ใช้/วัน ${f1(r.day)} × LT ${L}${r.lt?'':' (ไม่มี LT ใช้ 5)'} + Safety ${fi(r.ss)}</td><td class="mono">${fi(r.min)}</td></tr>
+    <tr><td>Max</td><td>Min ${fi(r.min)} + ใช้/วัน ${f1(r.day)} × LT ${L}</td><td class="mono">${fi(r.max)}</td></tr>
+    <tr><td>To Order</td><td>On Hand ${r.oh==null?'-':nf(r.oh)} + Ordered ${r.ord==null?'-':nf(r.ord)} − Min ${fi(r.min)}</td><td class="mono">${fi(r.toOrder)}</td></tr>
+    ${r.st==='urgent'?`<tr><td>ต้องสั่ง</td><td>เติมถึง Max: ${fi(r.max)} − ${nf(r.oh+r.ord)}${r.moq?` แล้วปัดขึ้นให้ครบ MOQ ${nf(r.moq)}`:''}</td><td class="mono"><b>${nf(r.sug)}</b></td></tr>`:''}</table>`;
+  const rq = r.req ? `<p class="srnote" style="margin-top:8px">พนักงานแจ้งขอ: ${r.req.kind==='out'?'หมดแล้ว':'ใกล้หมด'} นับได้ ${esc(r.req.qty)} ${esc(r.uom||'')} โดย ${esc(r.req.user||'-')} เมื่อ ${fmtT(r.req.time)} · ${stChip(r.req.status)}</p>` : '';
+  return `<div class="ccdet"><div><h4>ยอดใช้รายเดือน</h4>${bars}</div><div><h4>วิธีคิด</h4>${calc}</div></div>${rq}`;
+}
+function ccDropdown(){
+  if (!CC.dd) return ''; const k = CC.dd, c = colOf(k), sel = CC.f[k];
+  const vals = [...new Set(ccRows().map(r=>String(c[2](r))))].sort((a,b)=>a.localeCompare(b));
+  const cnt = v => ccRows().filter(r=>String(c[2](r))===v).length;
+  return `<div class="ccpop" id="ccpop" style="top:${CC.ddY}px;left:${CC.ddX}px"><div class="ccpoph"><b>กรอง ${esc(c[1])}</b></div>
+    ${vals.length > 8 ? `<input id="ccddq" class="srin" placeholder="ค้นหา" autocomplete="off">` : ''}
+    <label class="ccall"><input type="checkbox" data-ccall ${!sel?'checked':''}> (เลือกทั้งหมด)</label>
+    <div class="cclist">${vals.map(v=>`<label data-v="${esc(v.toLowerCase())}"><input type="checkbox" value="${esc(v)}" ${!sel||sel.has(v)?'checked':''}> <span>${esc(v)}</span><i>${cnt(v)}</i></label>`).join('')}</div>
+    <div class="ccpopf"><button class="btn sm" data-cc="ddclear">ล้าง</button><button class="btn sm" data-cc="ddclose">ยกเลิก</button><button class="btn sm pri" data-cc="ddok">ตกลง</button></div></div>`;
+}
+function ccExcel(){
+  const rows = ccView(); if (!rows.length) return toast('ไม่มีรายการ');
+  const aoa = [['ITEM','Item Description','U/M','Vendor','กลุ่ม','ใช้/เดือน','ใช้/วัน','LT','Safety','Min','Max','On Hand','Ordered','To Order','Status','MOQ','ต้องสั่ง','แจ้งขอจากพนักงาน']]
+    .concat(rows.map(r=>[r.item, r.desc, r.uom, r.vendor, r.grp, +r.avg.toFixed(2), +r.day.toFixed(2), r.lt, Math.round(r.ss), Math.round(r.min), Math.round(r.max), r.oh, r.ord, r.toOrder==null?null:Math.round(r.toOrder), CST[r.st][0], r.moq, r.sug||null, r.req?(r.req.kind==='out'?'หมดแล้ว':'ใกล้หมด')+' '+r.req.qty:'']));
+  loadXLSX().then(()=>{ const ws = XLSX.utils.aoa_to_sheet(aoa), wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Consumable'); XLSX.writeFile(wb, `ควบคุมวัสดุสิ้นเปลือง-${dKey(new Date())}.xlsx`); }).catch(e=>toast(e.message||String(e)));
+}
+const ccRedraw = () => { const t = document.getElementById('cctb'); if (t) t.innerHTML = ccTable(); else render(); };
+P.cctl = () => {
+  const all = ccRows(), n = s => all.filter(r=>r.st===s).length, nReq = all.filter(r=>r.req).length, IM = window.DSS.IM;
+  const acts = `<button class="btn sm" data-sr="reload">รีเฟรช</button><button class="btn sm" data-cc="xl">ดาวน์โหลด Excel</button><label class="btn sm" style="cursor:pointer">นำเข้าไฟล์ Consumable<input id="ccxl" type="file" accept=".xlsx,.xls" hidden></label>`;
+  const h = head('ควบคุมวัสดุสิ้นเปลือง', 'Safety / Min / Max คำนวณจากยอดใช้รายเดือน (สูตรเดียวกับไฟล์ Consumable) · On Hand / Ordered จาก SL8', acts);
+  const warn = !SY.on ? '<div class="srbar bad">ยังไม่ได้เชื่อม Google Sheet</div>' : SR.err ? `<div class="srbar bad">${esc(SR.err)}</div>` : all.length && !all.some(r=>r.has) ? '<div class="srbar">ยังไม่มียอดใช้รายเดือน ให้นำเข้าไฟล์ Consumable อีกครั้ง (ไฟล์ต้องมีแท็บ Data)</div>' : '';
+  const fset = (k, v) => CC.f[k] && CC.f[k].size===1 && CC.f[k].has(v);
+  const kpi = `<div class="srkpi"><button class="r ${fset('st','Urgent')?'on':''}" data-cc="kst:Urgent"><b>${n('urgent')}</b><span>Urgent (ต้องสั่ง)</span></button><button class="a ${fset('st','Normal')?'on':''}" data-cc="kst:Normal"><b>${n('normal')}</b><span>Normal</span></button><button class="n ${fset('st','ไม่มียอดใช้')?'on':''}" data-cc="kst:ไม่มียอดใช้"><b>${n('nouse')}</b><span>ไม่มียอดใช้</span></button><button class="x" data-sr="go:sreq"><b>${nReq}</b><span>มีพนักงานแจ้งขอค้าง</span></button></div>`;
+  const nf_ = Object.values(CC.f).filter(Boolean).length;
+  const bar = `<div class="ccbar"><input id="ccq" class="srin" value="${esc(CC.q)}" placeholder="ค้นหา รหัส / ชื่อ / Vendor" autocomplete="off">${nf_||CC.q?`<button class="btn sm" data-cc="reset">ล้างตัวกรอง (${nf_ + (CC.q?1:0)})</button>`:''}</div>`;
+  const src = IM && IM.meta ? `On Hand / Ordered จากไฟล์ SL8 ${esc(IM.meta.file||'')} ${IM.meta.at?'('+fmtT(IM.meta.at)+')':''}` : 'On Hand / Ordered จากรายการสินค้าในระบบ (ยังไม่ได้นำเข้าไฟล์ On Hand วันนี้)';
+  const mo = (all.find(r=>r.months.length)||{months:[]}).months;
+  const foot = `<p class="d" style="font-size:12px;margin-top:4px">${src}${mo.length?` · ยอดใช้ ${esc(mo[0])}-${esc(mo[mo.length-1])} จากไฟล์ Consumable`:''} · Urgent = On Hand + Ordered ≤ Min · ต้องสั่ง = เติมถึง Max แล้วปัดขึ้นตาม MOQ · ไม่แสดงราคาและต้นทุน</p>`;
+  return h + warn + kpi + panel('รายการวัสดุสิ้นเปลือง', bar + `<div id="cctb">${ccTable()}</div>` + foot, {flush:false}) + ccDropdown();
+};
+function ccAct(cmd, el){
+  const c = cmd.split(':')[0], a = cmd.slice(cmd.indexOf(':')+1);
+  if (c==='sort') { if (CC.sort===a) CC.dir = -CC.dir; else { CC.sort = a; CC.dir = ['avg','ss','min','max','oh','ord','sug','moq','lt'].includes(a) ? -1 : 1; } return ccRedraw(); }
+  if (c==='row') { CC.open = CC.open===a ? '' : a; return ccRedraw(); }
+  if (c==='dd') { const b = el.getBoundingClientRect(); CC.dd = CC.dd===a ? null : a; CC.ddX = Math.max(8, Math.min(b.left - 200, innerWidth - 300)); CC.ddY = b.bottom + 4; return render(); }
+  if (c==='ddclose') { CC.dd = null; return render(); }
+  if (c==='ddclear') { CC.f[CC.dd] = null; CC.dd = null; return render(); }
+  if (c==='ddok') { const box = [...document.querySelectorAll('#ccpop .cclist input')], on = box.filter(x=>x.checked).map(x=>x.value);
+    CC.f[CC.dd] = on.length===box.length ? null : new Set(on); CC.dd = null; return render(); }
+  if (c==='kst') { CC.f.st = CC.f.st && CC.f.st.size===1 && CC.f.st.has(a) ? null : new Set([a]); return render(); }
+  if (c==='reset') { CC.f = {}; CC.q = ''; return render(); }
+  if (c==='xl') return ccExcel();
+}
+document.addEventListener('click', e=>{
+  const b = e.target.closest('[data-cc]');
+  if (!b) { if (CC.dd && !e.target.closest('#ccpop')) { CC.dd = null; render(); } return; }
+  if (b.tagName==='TR' && e.target.closest('a,button,input')) return;
+  e.preventDefault(); ccAct(b.dataset.cc, b);
+});
+document.addEventListener('input', e=>{
+  if (e.target.id==='ccq') { CC.q = e.target.value; CC.open = ''; ccRedraw(); }
+  if (e.target.id==='ccddq') { const q = e.target.value.trim().toLowerCase(); document.querySelectorAll('#ccpop .cclist label').forEach(l=>l.hidden = !!q && !l.dataset.v.includes(q)); }
+});
+document.addEventListener('change', e=>{
+  if (e.target.matches('[data-ccall]')) document.querySelectorAll('#ccpop .cclist label:not([hidden]) input').forEach(x=>x.checked = e.target.checked);
+});
+document.addEventListener('keydown', e=>{ if (e.key==='Escape' && CC.dd) { CC.dd = null; render(); } });
+
 /* ---------- hook into the app ---------- */
 IC.sreq = '<path d="M4 10v4h3l6 4V6L7 10z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/>';
-NAV[0].items.splice(4, 0, ['sreq', 'แจ้งขอจากพนักงาน']); GROUP.sreq = NAV[0].g; TITLE.sreq = 'แจ้งขอจากพนักงาน';
+NAV[0].items.splice(4, 0, ['sreq', 'แจ้งขอจากพนักงาน'], ['cctl', 'ควบคุมวัสดุสิ้นเปลือง']); GROUP.sreq = GROUP.cctl = NAV[0].g; TITLE.sreq = 'แจ้งขอจากพนักงาน'; TITLE.cctl = 'ควบคุมวัสดุสิ้นเปลือง';
+IC.cctl = '<path d="M9 4h6v3H9z"/><path d="M7 5H5v16h14V5h-2"/><path d="M8 12h8M8 16h5"/>';
 window.srStaff = srStaff; window.srAct = srAct; window.srOpenCount = () => SR.rows.filter(r=>mine().has(r.id) && isOpen(r)).length;
 window.srReset = () => Object.assign(SR, {cat:'', q:'', pick:'', kind:'', qty:'', note:'', msg:'', tab:'new', ok:null});
 navBadge();
@@ -300,7 +480,21 @@ st.textContent = `
 .srkpi .r{border-left-color:var(--r)}.srkpi .a{border-left-color:var(--a)}.srkpi .n{border-left-color:var(--bl)}.srkpi .x{border-left-color:#7a3fb5}
 @media(max-width:700px){.srkpi{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .srbar{background:var(--blb);color:var(--bl);border-radius:10px;padding:10px 12px;margin-bottom:10px}.srbar.bad{background:var(--rb);color:var(--r)}
-.srt td{vertical-align:top}.srt th.n,.srt td.n{text-align:right}.srt tr.closed{opacity:.6}.srt .d{font-size:12px}.srfar{color:var(--r);font-weight:700}.sract{white-space:nowrap}.sract .btn{margin-left:4px}
+.srt td{vertical-align:top}
+.srkpi button{font:inherit;text-align:left;cursor:pointer;background:#fff;border:1px solid var(--line);border-left-width:4px;color:inherit}.srkpi button:hover{background:#f6f9fe}.cclist label[hidden]{display:none}.srkpi button.on{outline:2px solid var(--navy);outline-offset:-1px}
+.ccbar{display:flex;gap:8px;align-items:center;margin-bottom:10px}.ccbar .srin{height:42px;font-size:15px;font-weight:500;max-width:380px}
+.cct{min-width:1500px;font-size:13px}.cct th{white-space:nowrap;position:sticky;top:0;background:#f4f6fa}.cct tbody tr[data-cc]{cursor:pointer}.cct tbody tr[data-cc]:hover{background:#f6f9fe}.cct tr.on{background:#eaf2fd}
+.ccth{display:inline-flex;align-items:center;gap:2px}.ccsort{border:0;background:none;font:inherit;font-weight:700;color:inherit;cursor:pointer;padding:2px}
+.ccdd{width:20px;height:20px;border:1px solid #c5cedb;border-radius:4px;background:#fff;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0}.ccdd svg{width:10px;height:10px;fill:none;stroke:#445;stroke-width:1.6}.ccdd.on{background:var(--navy);border-color:var(--navy)}.ccdd.on svg{stroke:#fff;fill:#fff}
+.ccdesc{min-width:220px;max-width:300px}.ccven{max-width:180px;font-size:12px;color:var(--mut)}.ccneg{color:var(--r);font-weight:700}.ccsug{color:var(--navy);font-size:15px}
+.cct tr.cc-urgent td:first-child{box-shadow:inset 4px 0 0 var(--r)}
+.ccpop{position:fixed;z-index:60;width:290px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px rgba(15,30,60,.22);padding:10px;display:flex;flex-direction:column;gap:6px}
+.ccpop .srin{height:36px;font-size:14px;font-weight:500}.cclist{max-height:280px;overflow:auto;border:1px solid #eef1f5;border-radius:6px}.cclist label,.ccall{display:flex;align-items:center;gap:8px;padding:6px 8px;font-size:13px;cursor:pointer}.cclist label:hover{background:#f4f7fb}.cclist span{flex:1}.cclist i{font-style:normal;color:var(--mut);font-size:12px}
+.ccpopf{display:flex;justify-content:flex-end;gap:6px}
+.ccx td{background:#fafbfd;padding:14px 16px!important}.ccdet{display:grid;grid-template-columns:auto minmax(0,560px);gap:32px;position:sticky;left:16px;max-width:min(1100px,calc(100vw - 300px))}.ccx .srnote{position:sticky;left:16px;max-width:min(1100px,calc(100vw - 300px))}.ccdet h4{margin:0 0 8px;font-size:13px}
+.ccbars{display:flex;gap:6px;align-items:flex-end}.ccbars div{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:44px}.ccbars span{width:22px;background:#9fb6dd;border-radius:3px 3px 0 0;min-height:1px}.ccbars b{font-size:11px;font-weight:600}.ccbars i{font-style:normal;font-size:11px;color:var(--mut)}
+.cccalc{border-collapse:collapse;font-size:13px}.cccalc td{padding:3px 10px 3px 0;border-bottom:1px solid #eef1f5}.cccalc td:first-child{font-weight:700;white-space:nowrap}.cccalc td:last-child{text-align:right}
+@media(max-width:900px){.ccdet{grid-template-columns:1fr}}.srt th.n,.srt td.n{text-align:right}.srt tr.closed{opacity:.6}.srt .d{font-size:12px}.srfar{color:var(--r);font-weight:700}.sract{white-space:nowrap}.sract .btn{margin-left:4px}
 `;
 document.head.appendChild(st);
 /* refresh: every 30 s while a "แจ้งขอ" screen is open, otherwise every 2 min (for the menu badge) */
