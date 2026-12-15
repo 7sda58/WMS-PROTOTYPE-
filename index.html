@@ -2542,7 +2542,8 @@ function staffHome(){
   ${Q_('href="find.html?from=app"', '#0f6b6b', '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/>', 'ค้นหาไอเทม', 'รหัส ชื่อ ตำแหน่ง')}
   ${Q_('data-s="go:store"', '#6a3fb5', '<path d="M3 21V9l9-6 9 6v12"/><path d="M7 21v-8h10v8M7 17h10"/>', 'จัดเก็บ', nWait ? `รอเก็บ ${nWait} กล่อง` : 'ไม่มีกล่องรอเก็บ')}
   ${Q_('data-s="go:receive"', '#1f56b8', IC.receiving, 'รับของเข้า', `รอรับวันนี้ ${todo} รายการ`)}
-  ${Q_('data-s="go:backlog"', '#b3261e', '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', 'ค้างรับ', nLate ? `${nLate} PO ค้างจากวันก่อน` : 'ไม่มี PO ค้าง', nLate>0, ' last')}
+  ${Q_('data-s="go:sreq"', '#c2410c', '<path d="M4 10v4h3l6 4V6L7 10z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/>', 'แจ้งขอ', window.srOpenCount && srOpenCount() ? `ที่ฉันแจ้งค้าง ${srOpenCount()} รายการ` : 'ของใกล้หมด / หมด')}
+  ${Q_('data-s="go:backlog"', '#b3261e', '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', 'ค้างรับ', nLate ? `${nLate} PO ค้างจากวันก่อน` : 'ไม่มี PO ค้าง', nLate>0)}
   </div>
   ${sundry?`<div class="snote">📦 มีของไม่มีรหัสไอเทม ${sundry} รายการ สแกนรับแล้ววางที่จุดรอจัดเก็บเหมือนของอื่น ใส่ตำแหน่งตอนเก็บขึ้นชั้น</div>`:''}
   <p class="sfoot">${SY.on ? 'ข้อมูลบันทึกลง Google Sheet จริง · ของจะนับว่ารับแล้วเมื่อสแกนป้ายครั้งแรก' : 'โหมดพนักงาน: ยังไม่ได้เชื่อม Google Sheet ข้อมูลอยู่ในเครื่องนี้เท่านั้น'}</p></div>`;
@@ -2818,12 +2819,13 @@ function stFindRes(){
   return `<div class="slist">${out.slice(0,30).map(r=>`<div class="srow"><div><b>${esc(r.d||'-')}</b><span class="mono">${esc(r.it)} · คงเหลือ ${r.oh==null?'-':nf(r.oh)} ${esc(r.u)} <small>(${r.ohSrc})</small></span></div><div class="sr"><b class="mono" ${r.loc?'':'style="color:#b3261e"'}>${esc(r.loc||'ไม่มี Location')}</b><span>ตำแหน่ง</span>${chkTag(r.it, r.cur)}${master(r.it)?`<button type="button" class="btn sm" style="margin-top:8px" data-s="itemqr:${esc(r.it)}">พิมพ์ QR</button>`:""}</div></div>`).join('')}</div>
     <p class="sfoot">${out.length ? (out.length>30?`แสดง 30 จาก ${nf(out.length)} รายการ พิมพ์เพิ่มเพื่อให้แคบลง`:`พบ ${nf(out.length)} รายการ`) : 'ไม่พบรายการ'}${MA.rows?` · Master ${nf(MA.rows.length)} รายการ (${esc(MA.at)})`:' · กำลังโหลด Master...'}</p>`;
 }
-function staffView(){ return !W.flow ? staffHome() : {receive:stReceive, putaway:stPut, issue:stIssue, find:stFind, findqr:stFindQR, scan:stScan, store:stStore, addpo:stAddPO}[W.flow](); }
+function staffView(){ return !W.flow ? staffHome() : {receive:stReceive, putaway:stPut, issue:stIssue, find:stFind, findqr:stFindQR, scan:stScan, store:stStore, addpo:stAddPO, sreq:()=>window.srStaff ? srStaff() : staffHome()}[W.flow](); }
 
 function sAct(cmd){
   const [c, a] = [cmd.split(':')[0], cmd.slice(cmd.indexOf(':')+1)];
   if (c==='home') { sReset(); if (location.hash==='#store') history.replaceState(null, '', '#staff'); }
-  else if (c==='go') { sReset(); W.flow = a==='backlog' ? 'receive' : a; if (a==='store') history.replaceState(null, '', '#store'); if (a==='backlog') W.rf = 'late'; else if (a==='receive') W.rf = 'open'; SC.res = null; if (a==='scan') setTimeout(()=>{ if (document.getElementById('wsc')) camOpen('wsc'); }, 60); if (a==='store') setTimeout(()=>contOpen('put'), 60); }
+  else if (c==='sr') { return window.srAct && srAct(a); }
+  else if (c==='go') { sReset(); if (a==='sreq' && window.srReset) srReset(); W.flow = a==='backlog' ? 'receive' : a; if (a==='store') history.replaceState(null, '', '#store'); if (a==='backlog') W.rf = 'late'; else if (a==='receive') W.rf = 'open'; SC.res = null; if (a==='scan') setTimeout(()=>{ if (document.getElementById('wsc')) camOpen('wsc'); }, 60); if (a==='store') setTimeout(()=>contOpen('put'), 60); }
   else if (c==='apadd') { AP.lines.push({item:'',desc:'',qty:1,uom:'EA'}); }
   else if (c==='apdel') { AP.lines.splice(+a,1); }
   else if (c==='apq') { const [i,dd] = a.split(':'); AP.lines[+i].qty = Math.max(1,(+AP.lines[+i].qty||1)+(+dd)); }
@@ -3902,5 +3904,7 @@ $('#blogo').src = $('#tlogo').src = LOGO_COLOR;
 go(location.hash.slice(1) || 'staff', false);
 loadItems();
 try { const ad = SY.on ? [] : JSON.parse(localStorage.getItem('dss-addedplan')||'[]'); if (Array.isArray(ad) && ad.length) { const k = new Set(M.incomingPlan.map(planKey)); ad.forEach(r=>{ if (!k.has(planKey(r))) M.incomingPlan.push(r); }); render(); } } catch(e) {}
+window.DSS = { S, W, P, NAV, GROUP, TITLE, IC, SY, AUTH, esc, sTop, nf, master, newId, head, panel, dKey, AuthError, sheetGet, sheetPost };   /* for add-on files such as sreq.js */
 }
 </script>
+<script src="sreq.js?v=20261215"></script>
