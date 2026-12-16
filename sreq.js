@@ -655,46 +655,59 @@ function srItem(code){
     <p class="sfoot">ยอด SL8 จากไฟล์ที่นำเข้า${at ? ' ' + fmtT(at) : ''} · Min / Max คำนวณโดยระบบ (หน้า ควบคุมวัสดุสิ้นเปลือง)${SR.prAt ? ' · ' + prSrc() : ''}</p></div>`;
 }
 
-/* ---------- Smart Warehouse: item QR labels (pilot: racks Nut Bolt No.8 / No.9) ----------
-   Location names are not written the same way ("NUT,BOLT NO. 8", "Nut,Bolt  No.9", "NUT,BOLT NO.9 / NUT"), so they are matched loosely.
-   Excel for the label printer software + an A4 test sheet. No prices or costs. */
-const SW = { rack:'all' };   /* pilot: FST- items at racks Nut Bolt No.8 / No.9 */
-const RACK = /NUT\s*,?\s*BOLT\s*NO\s*\.?\s*(8|9)(?!\d)/i;
+/* ---------- Smart Warehouse: item QR labels ----------
+   Pilot: FST- items (fasteners: bolt, nut, washer, spring washer, screw, stud ...) stored at racks Nut Bolt No.8 / No.9
+   and shelves S01 / S02 / S03. Location names are not written the same way ("NUT,BOLT NO. 8", "Nut,Bolt  No.9",
+   "NUT,BOLT NO.9 / NUT"), so they are matched loosely. Excel for the label printer software + an A4 test sheet.
+   Label: landscape, QR on the right, code first, name second. No prices or costs. */
+const SW = { zone:'all' };
+const ZONES = [['all','ทั้งหมด'],['No.8','Nut Bolt No.8'],['No.9','Nut Bolt No.9'],['S01','S01'],['S02','S02'],['S03','S03']];
+const zoneOf = l => { l = String(l||''); const m = /NUT\s*,?\s*BOLT\s*NO\s*\.?\s*(8|9)(?!\d)/i.exec(l); if (m) return 'No.' + m[1]; const s = /^\s*(S0[123])-/i.exec(l); return s ? s[1].toUpperCase() : ''; };
+/* type from the description; order matters ("SPRING WASHER" before "WASHER", "BOLT ... NUT F/M" is a bolt) */
+const TYPES = [[/SPRING\s*WASHER/i,'แหวนสปริง'],[/WASHER/i,'แหวน'],[/SCREW/i,'สกรู'],[/BOLT|\bHH\b|SOCKET|TAPER\s*HEAD|FLAT\s*HEAD/i,'โบลท์'],[/NUT/i,'นัท'],[/STUD|ALL\s*THREAD/i,'สตัด / เกลียวตลอด']];
+const typeOf = d => { const t = TYPES.find(x=>x[0].test(d||'')); return t ? t[1] : 'อื่นๆ'; };
 function swRows(){
   const MA = window.DSS.MA, IM = IMv(); if (!MA || !MA.rows || !IM.rows) return null;
   const seen = new Map();
-  const add = (code, l) => { const m = RACK.exec(l||''); if (!m) return; const K = String(code).trim().toUpperCase(); if (!K) return; const r = seen.get(K) || {item:String(code).trim(), racks:new Set()}; r.racks.add(m[1]); seen.set(K, r); };
+  const add = (code, l) => { const z = zoneOf(l); if (!z) return; const it = String(code).trim(), K = it.toUpperCase(); if (!/^FST-?\d/.test(K)) return;
+    const r = seen.get(K) || {item:it, zones:new Set()}; r.zones.add(z); seen.set(K, r); };
   MA.rows.forEach(r=>String(r.loc||'').split(/\s*\/\s*/).forEach(l=>add(r.it, l)));
-  IM.rows.forEach(r=>add(r[0], r[5]));
-  return [...seen.values()].filter(r=>/^FST-?\d/i.test(r.item) && (SW.rack==='all' || r.racks.has(SW.rack))).map(r=>{   /* pilot: FST- items only */
-    const i = info(r.item) || [r.item,'','',false], c = ccOf(r.item);
-    return {item:i[0], desc:i[1], uom:i[2], loc:locAll(r.item), rack:[...r.racks].sort().map(x=>'No.'+x).join(', '), c, url:itemUrl(i[0])};
-  }).sort((a,b)=>a.rack.localeCompare(b.rack) || a.item.localeCompare(b.item));
+  IM.rows.forEach(r=>String(r[5]||'').split(/\s*\/\s*/).forEach(l=>add(r[0], l)));
+  const order = ZONES.map(z=>z[0]);
+  return [...seen.values()].filter(r=>SW.zone==='all' || r.zones.has(SW.zone)).map(r=>{
+    const i = info(r.item) || [r.item,'','',false], c = ccOf(r.item), z = [...r.zones].sort((a,b)=>order.indexOf(a)-order.indexOf(b));
+    return {item:i[0], desc:i[1], uom:i[2], type:typeOf(i[1]), loc:locAll(r.item), zone:z.join(', '), z0:order.indexOf(z[0]), c, url:itemUrl(i[0])};
+  }).sort((a,b)=>a.z0-b.z0 || a.loc.localeCompare(b.loc) || a.item.localeCompare(b.item));
 }
+const qrSvg = t => { const q = window.qrcode(0, 'M'); q.addData(t); q.make(); return q.createSvgTag({cellSize:3, margin:0, scalable:true}); };
+/* label 3.5 x 14 cm: code (largest) > name > location; QR right */
+const swLabel = r => `<div class="swlab"><div class="swtx"><div class="swtop"><b class="swc">${esc(r.item)}</b>${r.uom?`<span class="swu">หน่วย ${esc(r.uom)}</span>`:''}</div><span class="swd">${esc(r.desc)}</span><small class="swlc">ตำแหน่ง <b>${esc(r.loc||'-')}</b></small></div><div class="swqr">${typeof window.qrcode==='function' ? qrSvg(r.url) : ''}</div></div>`;
 window.swPage = () => {
   loadMaster(); loadAll();
+  const title = 'ป้าย QR สินค้า (นำร่อง: รหัส FST- ที่ Nut Bolt No.8 / No.9 และ S01 / S02 / S03)';
   const rows = swRows();
-  const seg = `<div class="seg">${[['all','ทั้งสองแรค'],['8','No.8'],['9','No.9']].map(([k,l])=>`<button class="${SW.rack===k?'on':''}" data-sw="rack:${k}">${l}</button>`).join('')}</div>`;
-  if (!rows) return panel('ป้าย QR สินค้า (นำร่อง: รหัส FST- ที่แรค Nut Bolt No.8 / No.9)', '<p style="margin:0">กำลังโหลดรายการสินค้าและตำแหน่ง...</p>');
-  const nMM = rows.filter(r=>r.c && r.c.avg).length;
+  if (!rows) return panel(title, '<p style="margin:0">กำลังโหลดรายการสินค้าและตำแหน่ง...</p>');
+  const keep = SW.zone; SW.zone = 'all'; const all = swRows(); SW.zone = keep;
+  const seg = `<div class="seg swseg">${ZONES.map(([k,l])=>{ const n = k==='all' ? all.length : all.filter(r=>r.zone.split(', ').includes(k)).length; return `<button class="${SW.zone===k?'on':''}" data-sw="zone:${k}">${l} <i>${n}</i></button>`; }).join('')}</div>`;
+  const nMM = rows.filter(r=>r.c && r.c.avg).length, types = {}; rows.forEach(r=>types[r.type] = (types[r.type]||0) + 1);
   const acts = `<button class="btn sm pri" data-sw="xl" ${rows.length?'':'disabled'}>ดาวน์โหลด Excel ทำป้าย</button><button class="btn sm" data-sw="a4" ${rows.length?'':'disabled'}>พิมพ์ทดสอบบน A4</button>`;
-  const tb = rows.length ? `<div class="srtw"><table class="t swt"><thead><tr><th>แรค</th><th>รหัส</th><th>ชื่อ</th><th>หน่วย</th><th>ตำแหน่ง</th><th class="n">Min</th><th class="n">Max</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.rack)}</td><td class="mono srtcode">${esc(r.item)}</td><td>${esc(r.desc||'-')}</td><td>${esc(r.uom||'')}</td><td class="d">${esc(r.loc)}</td><td class="n mono">${r.c&&r.c.avg?f1(r.c.min):'<span class="d">-</span>'}</td><td class="n mono">${r.c&&r.c.avg?f1(r.c.max):'<span class="d">-</span>'}</td><td><a class="btn sm" href="#item=${encodeURIComponent(r.item)}">เปิดหน้า</a></td></tr>`).join('')}</tbody></table></div>` : '<p class="d" style="padding:12px 0">ไม่พบสินค้าที่ตำแหน่งนี้</p>';
-  const foot = `<p class="d" style="font-size:12px;margin-top:8px">${nf(rows.length)} รายการ · มี Min / Max ${nf(nMM)} รายการ (ที่เหลือยังไม่มีข้อมูลยอดใช้) · QR = ลิงก์ไปหน้าข้อมูลสินค้าของรหัสนั้น สแกนด้วยกล้องมือถือหรือปุ่มสแกนในระบบก็ได้ ต้องเข้าสู่ระบบก่อนเห็นยอด · ขนาดป้ายยังไม่กำหนด: Excel มีคอลัมน์ QR Link ให้โปรแกรมพิมพ์ป้ายสร้าง QR เอง</p>`;
-  return panel('ป้าย QR สินค้า (นำร่อง: รหัส FST- ที่แรค Nut Bolt No.8 / No.9)', `<div class="swbar">${seg}<span style="flex:1"></span>${acts}</div>` + tb + foot, {flush:false});
+  const prev = rows.length ? `<div class="swprev"><span class="d">ตัวอย่างป้าย ขนาด 3.5 × 14 ซม. (พิมพ์ A4 ได้แผ่นละ 7 ป้าย ตั้งค่าพิมพ์ Scale 100%)</span><div class="swscroll">${swLabel(rows[0])}</div></div>` : '';
+  const tb = rows.length ? `<div class="srtw"><table class="t swt"><thead><tr><th>ที่เก็บ</th><th>รหัส</th><th>ชื่อ</th><th>ประเภท</th><th>หน่วย</th><th>ตำแหน่ง</th><th class="n">Min</th><th class="n">Max</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.zone)}</td><td class="mono srtcode">${esc(r.item)}</td><td>${esc(r.desc||'-')}</td><td>${esc(r.type)}</td><td>${esc(r.uom||'')}</td><td class="d">${esc(r.loc)}</td><td class="n mono">${r.c&&r.c.avg?f1(r.c.min):'<span class="d">-</span>'}</td><td class="n mono">${r.c&&r.c.avg?f1(r.c.max):'<span class="d">-</span>'}</td><td><a class="btn sm" href="#item=${encodeURIComponent(r.item)}">เปิดหน้า</a></td></tr>`).join('')}</tbody></table></div>` : '<p class="d" style="padding:12px 0">ไม่พบสินค้าที่ตำแหน่งนี้</p>';
+  const foot = `<p class="d" style="font-size:12px;margin-top:8px">${nf(rows.length)} รายการ (${Object.entries(types).map(([k,n])=>`${esc(k)} ${n}`).join(' · ')}) · มี Min / Max ${nf(nMM)} รายการ (ที่เหลือยังไม่มีข้อมูลยอดใช้) · QR = ลิงก์ไปหน้าข้อมูลสินค้าของรหัสนั้น สแกนด้วยกล้องมือถือหรือปุ่มสแกนในระบบก็ได้ ต้องเข้าสู่ระบบก่อนเห็นยอด · Excel มีคอลัมน์ QR Link ให้โปรแกรมพิมพ์ป้ายสร้าง QR เอง</p>`;
+  return panel(title, `<div class="swbar">${seg}<span style="flex:1"></span>${acts}</div>` + prev + tb + foot, {flush:false});
 };
 function swExcel(){
   const rows = swRows(); if (!rows || !rows.length) return toast('ไม่มีรายการ');
-  const aoa = [['Rack','Item','Description','U/M','Location','Min (ระบบ)','Max (ระบบ)','QR Link']]
-    .concat(rows.map(r=>[r.rack, r.item, r.desc, r.uom, r.loc, r.c && r.c.avg ? Math.round(r.c.min*10)/10 : '', r.c && r.c.avg ? Math.round(r.c.max*10)/10 : '', r.url]));
-  loadXLSX().then(()=>{ const ws = XLSX.utils.aoa_to_sheet(aoa); ws['!cols'] = [{wch:9},{wch:12},{wch:40},{wch:6},{wch:28},{wch:10},{wch:10},{wch:60}];
-    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Labels'); XLSX.writeFile(wb, `ป้าย-QR-NutBolt-${SW.rack==='all'?'No8-9':'No'+SW.rack}-${dKey(new Date())}.xlsx`); }).catch(e=>toast(e.message||String(e)));
+  const aoa = [['Zone','Item','Description','Type','U/M','Location','Min (ระบบ)','Max (ระบบ)','QR Link']]
+    .concat(rows.map(r=>[r.zone, r.item, r.desc, r.type, r.uom, r.loc, r.c && r.c.avg ? Math.round(r.c.min*10)/10 : '', r.c && r.c.avg ? Math.round(r.c.max*10)/10 : '', r.url]));
+  loadXLSX().then(()=>{ const ws = XLSX.utils.aoa_to_sheet(aoa); ws['!cols'] = [{wch:12},{wch:12},{wch:40},{wch:14},{wch:6},{wch:28},{wch:10},{wch:10},{wch:60}];
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Labels'); XLSX.writeFile(wb, `ป้าย-QR-FST-${SW.zone==='all'?'ทั้งหมด':SW.zone}-${dKey(new Date())}.xlsx`); }).catch(e=>toast(e.message||String(e)));
 }
 function swA4(){
   const rows = swRows(); if (!rows || !rows.length) return toast('ไม่มีรายการ');
   if (typeof window.qrcode !== 'function') return toast('โหลดตัวสร้าง QR ไม่ได้ ตรวจอินเทอร์เน็ต');
-  const qr = t => { const q = window.qrcode(0, 'M'); q.addData(t); q.make(); return q.createSvgTag({cellSize:3, margin:0, scalable:true}); };
   let box = document.getElementById('rqPrint'); if (!box) { box = document.createElement('div'); box.id = 'rqPrint'; document.body.appendChild(box); }
-  box.innerHTML = `<section class="swa4">${rows.map(r=>`<div class="swl"><div class="swq">${qr(r.url)}</div><div class="swt2"><b class="mono">${esc(r.item)}</b><span>${esc(r.desc)}</span><small>${esc(r.loc)}${r.uom?' · '+esc(r.uom):''}</small></div></div>`).join('')}</section>`;
+  box.innerHTML = `<section class="swa4">${rows.map(swLabel).join('')}</section>`;
   document.body.classList.add('rqprinting');
   const done = () => { document.body.classList.remove('rqprinting'); window.removeEventListener('afterprint', done); };
   window.addEventListener('afterprint', done);
@@ -702,7 +715,7 @@ function swA4(){
 }
 document.addEventListener('click', e=>{ const b = e.target.closest('[data-sw]'); if (!b || b.disabled) return; e.preventDefault();
   const [c, a] = b.dataset.sw.split(':');
-  if (c==='rack') { SW.rack = a; render(); } else if (c==='xl') swExcel(); else if (c==='a4') swA4(); });
+  if (c==='zone') { SW.zone = a; render(); } else if (c==='xl') swExcel(); else if (c==='a4') swA4(); });
 
 /* ---------- hook into the app ---------- */
 IC.sreq = '<path d="M4 10v4h3l6 4V6L7 10z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/>';
@@ -771,8 +784,15 @@ details summary{cursor:pointer;color:var(--bl);font-weight:600;font-size:13px;ma
 .iqst{font-size:14px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}.iq .sbtn.pri{margin-top:12px}
 @media(max-width:520px){.iqgrid{grid-template-columns:1fr 1fr}}
 .swbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}.swt{min-width:760px}.swt th.n,.swt td.n{text-align:right}
-#rqPrint .swa4{display:grid;grid-template-columns:repeat(3,1fr);gap:3mm;padding:6mm}#rqPrint .swl{border:1px solid #000;border-radius:2mm;padding:2.5mm;display:flex;gap:2.5mm;align-items:center;break-inside:avoid;height:31mm;overflow:hidden}
-#rqPrint .swq{width:24mm;height:24mm;flex:none}#rqPrint .swq svg{width:100%;height:100%}#rqPrint .swt2{display:flex;flex-direction:column;min-width:0;font-size:8pt;line-height:1.2}#rqPrint .swt2 b{font-size:12pt}#rqPrint .swt2 span{max-height:3.6em;overflow:hidden}#rqPrint .swt2 small{font-size:7pt;color:#333}
+.seg.swseg{flex-wrap:wrap;height:auto}.swseg button{white-space:nowrap}.swseg button i{font-style:normal;color:var(--mut);font-size:11px}.swseg button.on i{color:inherit;opacity:.8}.swprev{display:flex;flex-direction:column;gap:6px;margin:4px 0 12px}
+.swprev .swscroll{overflow-x:auto;max-width:100%;padding-bottom:2px}
+/* item label 140 x 35 mm (3.5 x 14 cm): black bar left, code on top with a rule under it, name, location; QR on the right behind a thin line */
+.swlab{width:140mm;height:35mm;box-sizing:border-box;border:.35mm solid #000;border-left:3mm solid #000;border-radius:2mm;display:flex;align-items:stretch;background:#fff;color:#000;overflow:hidden;break-inside:avoid;page-break-inside:avoid}
+.swtx{flex:1;min-width:0;padding:2.6mm 4mm 2.4mm;display:flex;flex-direction:column;justify-content:space-between}.swtop{display:flex;align-items:baseline;gap:3mm;border-bottom:.35mm solid #000;padding-bottom:1.3mm}
+.swc{font:800 27pt/1 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:-.4pt;white-space:nowrap}.swu{margin-left:auto;font:600 8.5pt/1 "IBM Plex Sans","IBM Plex Sans Thai","Noto Sans Thai",Tahoma,sans-serif;white-space:nowrap}
+.swd{font:600 10.5pt/1.22 "IBM Plex Sans","IBM Plex Sans Thai","Noto Sans Thai",Tahoma,sans-serif;max-height:2.44em;overflow:hidden}.swlc{font:500 8pt/1.1 "IBM Plex Sans","IBM Plex Sans Thai","Noto Sans Thai",Tahoma,sans-serif;color:#333;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.swlc b{font-weight:700;color:#000}
+.swqr{width:35mm;flex:none;border-left:.35mm solid #000;display:flex;align-items:center;justify-content:center}.swqr svg{width:29mm;height:29mm;display:block}
+#rqPrint .swa4{display:grid;grid-template-columns:140mm;gap:2.5mm;padding:4mm 0;justify-content:center}
 `;
 document.head.appendChild(st);
 /* refresh: every 30 s while a "แจ้งขอ" screen is open, otherwise every 2 min (for the menu badge) */
