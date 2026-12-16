@@ -457,9 +457,11 @@ function doPost(e) {
  * Tabs StockReq and Consumables are created on first use. Rows are never deleted: a status change edits
  * its row and adds a line to the "log" column. No prices or costs are stored here. */
 const SR_TABS = {
-  StockReq:    ['id','time','cat','item','desc','uom','kind','qty','sl8','ordered','sl8At','diff','note','user','device','status','pr','updAt','updBy','log'],
-  Consumables: ['item','desc','uom','cat','active','vendor','lt','sslt','moq','use','months','impAt']
+  StockReq:    ['id','time','cat','item','desc','uom','kind','qty','sl8','ordered','sl8At','diff','note','user','device','status','pr','updAt','updBy','log','want','urg','why'],   // want = qty staff ask to order, urg = urgent or blank, why = reason when a PR/PO is already open
+  Consumables: ['item','desc','uom','cat','active','vendor','lt','sslt','moq','use','months','impAt'],
+  PRLines:     ['key','pr','line','date','item','qty','uom','status','po','due','impAt','done']
 };
+const PR_DAYS = 30;                                                // a PR line older than this is not shown any more
 const SR_STATUS = ['new','ack','pr','ordered','recv','cancel'];   // recv and cancel = closed
 const SR_KEEP_DAYS = 60;                                           // closed requests older than this are not sent to the page
 
@@ -505,8 +507,10 @@ function srGet_(q, who) {
   const reqs = srRows_('StockReq')
     .filter(r => r.id && (srOpen_(r) || !(Date.parse(r.updAt || r.time) < cut)))
     .map(r => { delete r._row; return r; });
-  const items = srItemList_(), ih = srItemsHash_(items);
-  return { ok: true, sreq: 1, reqs: reqs, items: q.ih === ih ? null : items, ih: ih,
+  const items = srItemList_(), ih = srItemsHash_(items), p = PropertiesService.getScriptProperties();
+  if ((p.getProperty('itemsAt') || '') !== (p.getProperty('prChk') || '') && p.getProperty('prAt')) srPrMark_();
+  return { ok: true, sreq: 1, reqs: reqs, items: q.ih === ih ? null : items, ih: ih, prs: srPrList_(),
+    prAt: p.getProperty('prAt') || '', prFile: p.getProperty('prFile') || '',
     sup: srSup_(who), user: who ? who.user : '', role: who ? who.role : '' };
 }
 
@@ -520,6 +524,28 @@ function srSl8_(codes) {
   });
   return out;
 }
+/* PR lines still waiting: not marked done, opened in the last 30 days, and a converted one only until its PO due date.
+   [pr, date, item, qty, uom, status, po, due] */
+function srPrList_() {
+  const sh = SpreadsheetApp.getActive().getSheetByName('PRLines'); if (!sh) return [];
+  const cut = Utilities.formatDate(new Date(Date.now() - PR_DAYS * 864e5), 'Asia/Bangkok', 'yyyy-MM-dd');
+  const today = Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd');
+  return srRows_('PRLines').filter(r => r.item && !r.done && r.date >= cut && (/^(requested|approved)$/i.test(r.status) ||
+      (/^converted$/i.test(r.status) && !(r.due && r.due < today))))       // a PO past its due date has most likely arrived
+    .map(r => [r.pr, r.date, r.item, r.qty, r.uom, r.status, r.po, r.due]);
+}
+/* A PR line is done once SL8 shows Ordered > 0 for its item (Items tab, the daily On Hand import).
+   Done stays done, so the badge does not come back after the goods arrive and Ordered goes back to 0. */
+function srPrMark_() {
+  const p = PropertiesService.getScriptProperties(), sh = srSheet_('PRLines'), h = SR_TABS.PRLines, n = sh.getLastRow() - 1;
+  p.setProperty('prChk', p.getProperty('itemsAt') || '');
+  if (n < 1) return 0;
+  const data = sh.getRange(2, 1, n, h.length).getDisplayValues(), ii = h.indexOf('item'), di = h.indexOf('done');
+  const sl8 = srSl8_(data.filter(r => !r[di]).map(r => r[ii])), now = srStamp_(); let k = 0;
+  data.forEach(r => { const s = sl8[srStr_(r[ii]).toUpperCase()]; if (!r[di] && s && s[1] > 0) { r[di] = now + ' Ordered ' + s[1]; k++; } });
+  if (k) sh.getRange(2, 1, n, h.length).setNumberFormat('@').setValues(data);
+  return k;
+}
 function srWrite_(sh, rowNo, o) {
   const h = SR_TABS.StockReq;
   sh.getRange(rowNo, 1, 1, h.length).setNumberFormat('@').setValues([h.map(k => srStr_(o[k]))]);
@@ -528,7 +554,7 @@ function srWrite_(sh, rowNo, o) {
 function srPost_(b, who) {
   const now = new Date().toISOString(), user = who ? who.user : srStr_(b.user);
 
-  /* srAdd: staff report. rows = [{id, cat, item, kind: low|out, qty, note, device}]
+  /* srAdd: staff report. rows = [{id, cat, item, kind: low|out, qty, note, device, want, urg, why}]
      The same item already open = that request is updated (latest count, "out" wins), so the store never gets two. */
   if (b.action === 'srAdd') {
     const sh = srSheet_('StockReq'), all = srRows_('StockReq'), ids = new Set(all.map(r => r.id));
@@ -542,19 +568,25 @@ function srPost_(b, who) {
       if (qty === '' || qty < 0) { bad.push(code); return; }                    // the count is required
       const it = items[K] || [code, '', '', srStr_(r.cat) || 'consum'], s = sl8[K];
       const base = { qty: qty, kind: kind, sl8: s ? s[0] : '', ordered: s ? s[1] : '', sl8At: s ? sl8At : '', diff: s ? qty - s[0] : '' };
+      const want = srNum_(r.want), urg = r.urg === 'urgent' ? 'urgent' : '', why = srStr_(r.why);
+      const ask = (want !== '' && want > 0 ? ' ขอสั่ง ' + want : '') + (urg ? ' ด่วน' : '') + (why ? ' เหตุผล: ' + why : '');
       const open = all.find(x => x.item.toUpperCase() === K && srOpen_(x));
       if (open) {
         const o = Object.assign({}, open, base, {
           kind: open.kind === 'out' || kind === 'out' ? 'out' : 'low',
           note: [open.note, srStr_(r.note)].filter(Boolean).join(' / '),
+          want: want !== '' && want > 0 ? want : open.want,
+          urg: open.urg === 'urgent' || urg ? 'urgent' : '',
+          why: [open.why, why].filter(Boolean).join(' / '),
           updAt: now, updBy: user,
-          log: [open.log, srStamp_() + ' ' + user + ' นับได้ ' + qty].filter(Boolean).join('\n')
+          log: [open.log, srStamp_() + ' ' + user + ' นับได้ ' + qty + ask].filter(Boolean).join('\n')
         });
         srWrite_(sh, open._row, o); Object.assign(open, o); merged++;
       } else {
         const o = Object.assign({ id: srStr_(r.id), time: now, cat: it[3], item: it[0], desc: it[1], uom: it[2],
           note: srStr_(r.note), user: user, device: srStr_(r.device), status: 'new', pr: '', updAt: now, updBy: user,
-          log: srStamp_() + ' ' + user + ' แจ้ง' + (kind === 'out' ? 'หมด' : 'ใกล้หมด') + ' นับได้ ' + qty }, base);
+          want: want !== '' && want > 0 ? want : '', urg: urg, why: why,
+          log: srStamp_() + ' ' + user + ' แจ้ง' + (kind === 'out' ? 'หมด' : 'ใกล้หมด') + ' นับได้ ' + qty + ask }, base);
         srWrite_(sh, sh.getLastRow() + 1, o); all.push(Object.assign({ _row: sh.getLastRow() }, o)); ids.add(o.id); added++;
       }
     });
@@ -602,6 +634,33 @@ function srPost_(b, who) {
     if (data.length) sh.getRange(2, 1, data.length, W).setNumberFormat('@').setValues(data);
     if (add.length) sh.getRange(sh.getLastRow() + 1, 1, add.length, W).setNumberFormat('@').setValues(add);
     return { ok: true, added: add.length, updated: upd };
+  }
+  /* srPR: Admin imports the SL8 Purchase Order Requisition Lines export (once a day).
+     rows = [[pr, line, date yyyy-mm-dd, item, qty, uom, status, po, due]], file. Adds new lines and updates known ones
+     (key = PR|line), never removes any. No cost columns are ever sent. */
+  if (b.action === 'srPR') {
+    if (!srSup_(who)) return { ok: false, error: 'role', msg: 'เฉพาะบัญชี Admin' };
+    const sh = srSheet_('PRLines'), h = SR_TABS.PRLines, W = h.length, n = sh.getLastRow() - 1, stamp = srStamp_();
+    const data = n > 0 ? sh.getRange(2, 1, n, W).getDisplayValues() : [], idx = {}, add = [], seen = {};
+    data.forEach((r, i) => idx[r[0]] = i);
+    let upd = 0;
+    (b.rows || []).forEach(x => {
+      const pr = srStr_(x[0]), item = srStr_(x[3]); if (!pr || !item) return;
+      const key = pr + '|' + srStr_(x[1]); if (seen[key]) return; seen[key] = 1;
+      const v = { key: key, pr: pr, line: srStr_(x[1]), date: srStr_(x[2]), item: item, qty: srStr_(srNum_(x[4])), uom: srStr_(x[5]),
+                  status: srStr_(x[6]), po: srStr_(x[7]), due: srStr_(x[8]) };
+      if (key in idx) {
+        const r = data[idx[key]], before = r.join('\u0001');
+        ['pr','line','date','item','qty','uom','status','po','due'].forEach(f => r[h.indexOf(f)] = v[f]);
+        if (r.join('\u0001') !== before) upd++;
+        r[h.indexOf('impAt')] = stamp;
+      } else add.push(h.map(f => f === 'impAt' ? stamp : f === 'done' ? '' : v[f]));
+    });
+    if (data.length) sh.getRange(2, 1, data.length, W).setNumberFormat('@').setValues(data);
+    if (add.length) sh.getRange(sh.getLastRow() + 1, 1, add.length, W).setNumberFormat('@').setValues(add);
+    PropertiesService.getScriptProperties().setProperties({ prAt: new Date().toISOString(), prFile: srStr_(b.file) });
+    const done = srPrMark_();
+    return { ok: true, added: add.length, updated: upd, done: done };
   }
   return { ok: false, error: 'unknown action' };
 }

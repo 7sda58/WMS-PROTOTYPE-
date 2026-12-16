@@ -5,7 +5,8 @@
 (function(){
 if (!window.DSS) return;
 const { S, W, P, NAV, GROUP, TITLE, IC, SY, AUTH, esc, sTop, nf, master, newId, head, panel, dKey, AuthError, sheetGet, sheetPost } = window.DSS;
-const SR = { rows:[], items:[], ih:'', prs:[], prAt:'', prFile:'', at:0, busy:false, err:'', srv:null, cat:'', q:'', pick:'', kind:'', qty:'', note:'', msg:'', tab:'new', ok:null, sending:false };
+const SR = { rows:[], items:[], ih:'', prs:[], prAt:'', prFile:'', at:0, busy:false, err:'', srv:null, cat:'', q:'', pick:'', kind:'', qty:'', note:'', want:'', urg:'', why:'', msg:'', tab:'new', ok:null, sending:false };
+const FRESH = {q:'', pick:'', kind:'', qty:'', note:'', want:'', urg:'', why:'', msg:''};   /* an empty form */
 const SR_CAT = { consum:{n:'วัสดุสิ้นเปลือง', en:'Consumables', c:'#b4530a', sub:'ถุงมือ เทป กระดาษทราย น็อต แหวน ฯลฯ'} };
 const catInfo = c => SR_CAT[c] || {n:c, en:'', c:'#5a6577', sub:''};
 const SR_ST = { new:['แจ้งใหม่','r'], ack:['รับทราบ','a'], pr:['เปิด PR แล้ว','b'], ordered:['สั่งแล้ว','b'], recv:['ของมาแล้ว','g'], cancel:['ยกเลิก','n'] };
@@ -58,7 +59,7 @@ async function srLoad(manual){
 function redraw(){
   const a = document.activeElement, typing = a && /INPUT|TEXTAREA|SELECT/.test(a.tagName);
   if (typing || document.querySelector('.modal:not([hidden])')) return;
-  if ((S.mode==='staff' && W.flow==='sreq') || (S.mode!=='staff' && S.page==='sreq') || S.mode!=='staff') { if (S.page==='cctl' && CC.dd) return; render(); }
+  if ((S.mode==='staff' && (W.flow==='sreq' || W.flow==='item')) || S.mode!=='staff') { if (S.page==='cctl' && CC.dd) return; render(); }
 }
 function navBadge(){
   const it = NAV[0].items.find(x=>x[0]==='sreq'); if (it) { const n = SR.rows.filter(r=>r.status==='new').length; it[2] = n || ''; it[3] = n ? 'warn' : ''; }
@@ -80,6 +81,14 @@ const info = code => { const c = String(code||'').trim().toUpperCase(); if (!c) 
   const m = master(c) || fromAll(c); return m ? [m[0], m[1]||'', m[2]||'', false] : null; };
 const descOf = r => r.desc || (master(r.item)||[])[1] || '';
 const locOf = code => { const m = master(code); return m && m[5] && !/^stock$/i.test(m[5]) ? m[5] : ''; };
+/* every location known for an item: SL8 list first, then Master / Part Data (LOC) */
+const locAll = code => { const m = master(code); if (!m) return '';
+  const a = [m[5], m.all].join(' / ').split(/\s*\/\s*/).map(s=>s.replace(/\s+/g,' ').trim()).filter(s=>s && !/^stock$/i.test(s));
+  return [...new Set(a)].join(' / '); };
+/* the system's Min / Max row of a consumable (ควบคุมวัสดุสิ้นเปลือง), null when the item has no usage data */
+const ccOf = code => { const K = String(code||'').toUpperCase(); return K ? ccRows().find(r=>r.item.toUpperCase()===K) || null : null; };
+/* an order already on the way: a PR / PO from the PR file, or SL8 Ordered > 0 */
+const onOrder = code => { const p = prOf(code), o = ordOf(code); return p ? (p.po ? `PO ${p.po}` : `PR ${p.pr}`) : o > 0 ? `SL8 Ordered ${nf(o)}` : ''; };
 function srSuggest(q){
   q = q.trim().toLowerCase(); if (!q) return [];
   const a = [], b = [], c = [], seen = new Set();
@@ -112,7 +121,8 @@ function pickCode(text){
 }
 function doPick(code){
   const i = info(code); if (!i) return toast('ไม่พบรหัสนี้ในรายการสินค้า');
-  Object.assign(SR, {pick:i[0], q:i[0], kind:'', qty:'', note:'', msg:'', ok:null}); sugHide(); render();
+  const c = ccOf(i[0]);
+  Object.assign(SR, FRESH, {pick:i[0], q:i[0], want:c && c.sug ? String(c.sug) : '', ok:null}); sugHide(); render();
 }
 function srStaff(){ loadAll(); return SR.cat ? srPage() : srHome(); }
 function srHome(){
@@ -145,13 +155,26 @@ function srSteps(){
     <fieldset class="srstep" ${on?'':'disabled'}><legend><i>3</i>จำนวนที่เหลือจริง${u?` (${esc(u)})`:''} <em class="srreq">ต้องใส่</em></legend>
       <div class="sqty"><button type="button" data-sr="q:-1" aria-label="ลด" ${out?'disabled':''}>−</button><input id="srqty" type="number" inputmode="decimal" min="0" step="any" value="${esc(SR.qty)}" ${out?'readonly':''}><button type="button" data-sr="q:1" aria-label="เพิ่ม" ${out?'disabled':''}>+</button></div>
       <label class="srlbl">หมายเหตุ (ไม่ใส่ก็ได้)<input id="srnote" class="srin" value="${esc(SR.note)}" placeholder="เช่น ช่วงนี้ใช้เยอะ" autocomplete="off"></label></fieldset>
+    ${srAsk(on)}
     ${SR.msg?`<div class="srerr" role="alert">${esc(SR.msg)}</div>`:''}
     <button type="button" class="sbtn pri" data-sr="send" ${!on||SR.sending?'disabled':''}><b>${SR.sending?'กำลังส่ง...':o?'อัปเดตจำนวน':'ส่งแจ้งขอ'}</b></button>`;
+}
+/* step 4: ask the store to open a PR. Quantity to order (the system's suggestion up to Max, can be changed), normal / urgent,
+   and a reason when a PR / PO is already open for the item (so a second request is a decision, not an accident). */
+function srAsk(on){
+  const c = on ? ccOf(SR.pick) : null, u = on ? (info(SR.pick)||[])[2] : '', busy = on ? onOrder(SR.pick) : '';
+  const hint = !on ? '' : !c ? 'รายการนี้ยังไม่มีข้อมูลยอดใช้ ระบบจึงไม่มีจำนวนแนะนำ' : c.sug ? `ระบบแนะนำ ${nf(c.sug)} ${esc(u||'')} (เติมให้ถึง Max ${f1(c.max)}${c.moq>0?` · ปัดตาม MOQ ${nf(c.moq)}`:''})` : `ยอดตอนนี้ยังไม่ถึงจุดสั่ง (Min ${f1(c.min)}) ใส่จำนวนเองได้ถ้าจำเป็น`;
+  return `<fieldset class="srstep" ${on?'':'disabled'}><legend><i>4</i>ขอให้เปิด PR</legend>
+      ${busy?`<div class="srnote srbusy"><b>มีการสั่งค้างอยู่แล้ว: ${esc(busy)}</b><br>ถ้ายังต้องการแจ้ง ต้องใส่เหตุผล</div>`:''}
+      <label class="srlbl">จำนวนที่ขอให้สั่ง${u?` (${esc(u)})`:''} <span class="d">ไม่ใส่ก็ได้</span><input id="srwant" class="srin mono" type="number" inputmode="decimal" min="0" step="any" value="${esc(SR.want)}" autocomplete="off"></label>
+      ${hint?`<p class="srhint" style="margin:4px 0 0">${hint}</p>`:''}
+      <div class="srkind sm"><button type="button" class="sbtn ${SR.urg!=='urgent'?'srnorm on':''}" data-sr="urg:normal"><b>ปกติ</b></button><button type="button" class="sbtn ${SR.urg==='urgent'?'srout on':''}" data-sr="urg:urgent"><b>ด่วน</b><span>งานหยุดถ้าไม่มีของ</span></button></div>
+      ${busy?`<label class="srlbl">เหตุผลที่ต้องแจ้งอีก <em class="srreq">ต้องใส่</em><input id="srwhy" class="srin" value="${esc(SR.why)}" placeholder="เช่น ของที่สั่งไม่พอ / รอนานเกินไป" autocomplete="off"></label>`:''}</fieldset>`;
 }
 function srPage(){
   const c = catInfo(SR.cat), ok = SR.ok;
   return `<div class="swrap">${sTop(c.n,'แจ้งของใกล้หมด / หมด','sr:back')}
-    ${ok?`<div class="srok"><b>บันทึกแล้ว</b><span>${esc(ok.item)} ${esc(ok.desc||'')} · ${ok.kind==='out'?'หมดแล้ว':'ใกล้หมด'} · เหลือ ${esc(ok.qty)} ${esc(ok.uom||'')}${ok.pend?' · ยังไม่มีเน็ต ระบบจะส่งให้เองเมื่อเชื่อมต่อได้':''}</span></div>`:''}
+    ${ok?`<div class="srok"><b>บันทึกแล้ว</b><span>${esc(ok.item)} ${esc(ok.desc||'')} · ${ok.kind==='out'?'หมดแล้ว':'ใกล้หมด'} · เหลือ ${esc(ok.qty)} ${esc(ok.uom||'')}${ok.want?` · ขอให้สั่ง ${esc(ok.want)}`:''}${ok.urg?' · ด่วน':''}${ok.pend?' · ยังไม่มีเน็ต ระบบจะส่งให้เองเมื่อเชื่อมต่อได้':''}</span></div>`:''}
     <fieldset class="srstep"><legend><i>1</i>รหัสสินค้า</legend>
       <div class="srqwrap"><span class="camrow"><input id="srq" class="srin mono" value="${esc(SR.q)}" placeholder="พิมพ์รหัสหรือชื่อ เช่น FAC0124" autocomplete="off" autocapitalize="characters" spellcheck="false"><button type="button" class="scam" data-cam="srq" aria-label="สแกนด้วยกล้อง">📷</button></span><div id="srsug" class="srsug" hidden></div></div>
       <div id="sritembox">${srItemBox()}</div></fieldset>
@@ -166,7 +189,12 @@ async function srSend(){
   const q = String(SR.qty).trim();
   if (q==='' || isNaN(+q) || +q<0) { SR.msg = 'ใส่จำนวนที่เหลือจริงก่อน (ถ้าไม่มีเหลือ ให้เลือก "หมดแล้ว")'; partial(); const f = document.getElementById('srqty'); if (f) f.focus(); return; }
   if (SR.kind==='low' && +q===0) { SR.msg = 'จำนวนเป็น 0 ให้เลือก "หมดแล้ว" แทน'; return partial(); }
-  const row = {id:newId(), cat:SR.cat||'consum', item:i[0], kind:SR.kind, qty:+q, note:SR.note.trim(), device:/Mobi|Android/i.test(navigator.userAgent)?'mobile':'pc'};
+  const wi = document.getElementById('srwant'); if (wi) SR.want = wi.value; const yi = document.getElementById('srwhy'); if (yi) SR.why = yi.value;
+  const w = String(SR.want).trim();
+  if (w!=='' && (isNaN(+w) || +w<0)) { SR.msg = 'จำนวนที่ขอให้สั่งไม่ถูกต้อง'; return partial(); }
+  if (onOrder(i[0]) && !SR.why.trim()) { SR.msg = 'มีการสั่งค้างอยู่แล้ว ใส่เหตุผลที่ต้องแจ้งอีกก่อน'; partial(); const f = document.getElementById('srwhy'); if (f) f.focus(); return; }
+  const row = {id:newId(), cat:SR.cat||'consum', item:i[0], kind:SR.kind, qty:+q, note:SR.note.trim(), device:/Mobi|Android/i.test(navigator.userAgent)?'mobile':'pc',
+    want:w===''||+w===0 ? '' : +w, urg:SR.urg==='urgent'?'urgent':'', why:SR.why.trim()};
   SR.msg = ''; SR.sending = true; partial();
   let pend = false;
   try { const j = await sheetPost({action:'srAdd', rows:[row]}); if (j.bad && j.bad.length) { SR.sending = false; SR.msg = 'ระบบไม่รับจำนวนนี้ ตรวจตัวเลขแล้วส่งใหม่'; return partial(); } }
@@ -177,21 +205,30 @@ async function srSend(){
   }
   addMine(row.id);
   const o = openFor(i[0]);
-  if (o) { Object.assign(o, {qty:row.qty, kind:o.kind==='out'||row.kind==='out'?'out':'low'}); addMine(o.id); }
+  if (o) { Object.assign(o, {qty:row.qty, kind:o.kind==='out'||row.kind==='out'?'out':'low', want:row.want!==''?row.want:o.want, urg:o.urg==='urgent'||row.urg?'urgent':'', why:[o.why, row.why].filter(Boolean).join(' / ')}); addMine(o.id); }
   else SR.rows.push({...row, desc:i[1], uom:i[2], time:new Date().toISOString(), user:AUTH.user||'', status:'new', _pend:pend});
-  Object.assign(SR, {sending:false, ok:{item:i[0], desc:i[1], uom:i[2], kind:row.kind, qty:row.qty, pend}, pick:'', q:'', kind:'', qty:'', note:''});
+  Object.assign(SR, FRESH, {sending:false, ok:{item:i[0], desc:i[1], uom:i[2], kind:row.kind, qty:row.qty, want:row.want, urg:row.urg, pend}});
   navBadge(); cacheSave(); render(); window.scrollTo(0,0);
   if (!pend) setTimeout(()=>srLoad(), 800);
 }
+/* keep what was typed before a step is drawn again */
+const srKeep = () => { const g = id => document.getElementById(id); if (g('srnote')) SR.note = g('srnote').value; if (g('srwant')) SR.want = g('srwant').value; if (g('srwhy')) SR.why = g('srwhy').value; };
+const loadMaster = () => { const f = window.DSS.loadMA; if (typeof f==='function') try { f(); } catch(e) {} };
 function srAct(cmd){
   const c = cmd.split(':')[0], a = cmd.slice(cmd.indexOf(':')+1);
   if (c==='tab') SR.tab = a;
   else if (c==='mine') { Object.assign(SR, {cat:'', tab:'mine'}); }
-  else if (c==='cat') { if (typeof window.loadMA==='function') try { window.loadMA(); } catch(e){}  Object.assign(SR, {cat:a, q:'', pick:'', kind:'', qty:'', note:'', msg:'', ok:null}); setTimeout(()=>{ const i = document.getElementById('srq'); if (i && !/Mobi|Android/i.test(navigator.userAgent)) i.focus(); }, 30); }
-  else if (c==='back') { Object.assign(SR, {cat:'', q:'', pick:'', ok:null}); }
-  else if (c==='clear') { Object.assign(SR, {pick:'', q:'', kind:'', qty:'', msg:''}); render(); const i = document.getElementById('srq'); if (i) i.focus(); return; }
-  else if (c==='kind') { const i = document.getElementById('srqty'); if (i && SR.kind!=='out') SR.qty = i.value; const n = document.getElementById('srnote'); if (n) SR.note = n.value; SR.kind = a; SR.msg = ''; if (a==='out') SR.qty = '0'; else if (SR.qty==='0') SR.qty = ''; partial(); if (a==='low') { const f = document.getElementById('srqty'); if (f) f.focus(); } return; }
-  else if (c==='q') { const i = document.getElementById('srqty'); const v = Math.max(0, (+(i?i.value:SR.qty)||0) + (+a)); SR.qty = String(v); const n = document.getElementById('srnote'); if (n) SR.note = n.value; SR.msg = ''; return partial(); }
+  else if (c==='cat') { loadMaster(); Object.assign(SR, FRESH, {cat:a, ok:null}); setTimeout(()=>{ const i = document.getElementById('srq'); if (i && !/Mobi|Android/i.test(navigator.userAgent)) i.focus(); }, 30); }
+  else if (c==='back') { if (SR.from) { const f = SR.from; SR.from = ''; Object.assign(SR, FRESH, {cat:'', ok:null}); location.hash = '#item=' + encodeURIComponent(f); return; } Object.assign(SR, FRESH, {cat:'', ok:null}); }
+  else if (c==='clear') { Object.assign(SR, FRESH); render(); const i = document.getElementById('srq'); if (i) i.focus(); return; }
+  else if (c==='urg') { srKeep(); SR.urg = a==='urgent' ? 'urgent' : ''; return partial(); }
+  else if (c==='itemreq') {                                   /* Stock Inquiry > "แจ้งขอเปิด PR": the request form with the item filled in */
+    loadMaster(); const x = SR.items.find(r=>r[0].toUpperCase()===a.toUpperCase());
+    Object.assign(SR, {cat:x ? (x[3]||'consum') : 'consum', tab:'new', ok:null, from:a}); W.flow = 'sreq'; history.replaceState(null, '', '#staff');
+    doPick(a); window.scrollTo(0,0); return;
+  }
+  else if (c==='kind') { const i = document.getElementById('srqty'); if (i && SR.kind!=='out') SR.qty = i.value; srKeep(); SR.kind = a; SR.msg = ''; if (a==='out') SR.qty = '0'; else if (SR.qty==='0') SR.qty = ''; partial(); if (a==='low') { const f = document.getElementById('srqty'); if (f) f.focus(); } return; }
+  else if (c==='q') { const i = document.getElementById('srqty'); const v = Math.max(0, (+(i?i.value:SR.qty)||0) + (+a)); SR.qty = String(v); srKeep(); SR.msg = ''; return partial(); }
   else if (c==='send') return srSend();
   else if (c==='reload') return srLoad(true);
   else if (c==='af') { SR.af = a; }
@@ -206,6 +243,8 @@ document.addEventListener('input', e=>{
   if (t.id==='srq') { SR.q = t.value; if (SR.pick && t.value.trim().toUpperCase()!==SR.pick.toUpperCase()) { Object.assign(SR, {pick:'', kind:'', qty:'', msg:''}); partial(); } if (SR.ok) { SR.ok = null; const k = document.querySelector('.srok'); if (k) k.remove(); } sugShow(); }
   if (t.id==='srqty') { SR.qty = t.value; if (SR.msg) { SR.msg = ''; const m = document.querySelector('.srerr'); if (m) m.remove(); } }
   if (t.id==='srnote') SR.note = t.value;
+  if (t.id==='srwant') SR.want = t.value;
+  if (t.id==='srwhy') { SR.why = t.value; if (SR.msg) { SR.msg = ''; const m = document.querySelector('.srerr'); if (m) m.remove(); } }
 });
 document.addEventListener('keydown', e=>{
   const t = e.target;
@@ -233,12 +272,12 @@ async function adminSet(cmd){
 function srAdminRows(){
   const f = SR.af || 'open';
   return SR.rows.filter(r=>!r._pend && (f==='all' || (f==='open' ? isOpen(r) : f==='far' ? isOpen(r) && far(r) : !isOpen(r))))
-    .slice().sort((a,b)=>(isOpen(b)-isOpen(a)) || ((b.kind==='out')-(a.kind==='out')) || String(b.time).localeCompare(String(a.time)));
+    .slice().sort((a,b)=>(isOpen(b)-isOpen(a)) || ((b.urg==='urgent')-(a.urg==='urgent')) || ((b.kind==='out')-(a.kind==='out')) || String(b.time).localeCompare(String(a.time)));
 }
 function srExcel(){
   const rows = srAdminRows(); if (!rows.length) return toast('ไม่มีรายการ');
-  const aoa = [['แจ้งเมื่อ','หมวด','รหัส','ชื่อ','หน่วย','แจ้ง','นับได้','SL8 On Hand','ส่วนต่าง','SL8 Ordered','คนแจ้ง','สถานะ','PR','หมายเหตุ','อัปเดตล่าสุด','อัปเดตโดย']]
-    .concat(rows.map(r=>[fmtT(r.time), catInfo(r.cat).n, r.item, descOf(r), r.uom, r.kind==='out'?'หมดแล้ว':'ใกล้หมด', num(r.qty), num(r.sl8), num(r.diff), num(r.ordered), r.user, (SR_ST[r.status]||[r.status])[0], r.pr, r.note, fmtT(r.updAt), r.updBy]));
+  const aoa = [['แจ้งเมื่อ','หมวด','รหัส','ชื่อ','หน่วย','แจ้ง','นับได้','SL8 On Hand','ส่วนต่าง','SL8 Ordered','คนแจ้ง','สถานะ','PR','หมายเหตุ','อัปเดตล่าสุด','อัปเดตโดย','ขอให้สั่ง','ความเร่งด่วน','เหตุผลที่แจ้งซ้ำ']]
+    .concat(rows.map(r=>[fmtT(r.time), catInfo(r.cat).n, r.item, descOf(r), r.uom, r.kind==='out'?'หมดแล้ว':'ใกล้หมด', num(r.qty), num(r.sl8), num(r.diff), num(r.ordered), r.user, (SR_ST[r.status]||[r.status])[0], r.pr, r.note, fmtT(r.updAt), r.updBy, num(r.want), r.urg==='urgent'?'ด่วน':'ปกติ', r.why||'']));
   loadXLSX().then(()=>{ const ws = XLSX.utils.aoa_to_sheet(aoa), wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'แจ้งขอ'); XLSX.writeFile(wb, `แจ้งขอ-${dKey(new Date())}.xlsx`); }).catch(e=>toast(e.message||String(e)));
 }
 /* Import the Consumable control file. Sheet "Consumable": ITEM, Item Description, U/M, Vendor, LT, MOQ.
@@ -348,7 +387,7 @@ P.sreq = () => {
   const rows = srAdminRows();
   const tb = rows.length ? `<div class="srtw"><table class="t srt"><thead><tr><th>แจ้งเมื่อ</th><th>รายการ</th><th>แจ้ง</th><th class="n">นับได้</th><th class="n">SL8</th><th class="n">ส่วนต่าง</th><th class="n">สั่งอยู่</th><th>คนแจ้ง</th><th>สถานะ</th><th></th></tr></thead><tbody>${rows.map(r=>{
       const d = num(r.diff), nx = NEXT[r.status];
-      return `<tr class="${isOpen(r)?'':'closed'}"><td class="mono">${fmtT(r.time)}</td><td><div class="mono srtcode">${esc(r.item)}</div>${isOpen(r)?prChip(prOf(r.item)):''}<b>${esc(descOf(r)||'-')}</b><div class="d">${r.uom?'หน่วย '+esc(r.uom):''}</div>${r.note?`<div class="d">หมายเหตุ: ${esc(r.note)}</div>`:''}</td><td>${kindChip(r.kind)}</td>
+      return `<tr class="${isOpen(r)?'':'closed'}"><td class="mono">${fmtT(r.time)}</td><td><div class="mono srtcode">${esc(r.item)}</div>${isOpen(r)?prChip(prOf(r.item)):''}<b>${esc(descOf(r)||'-')}</b><div class="d">${r.uom?'หน่วย '+esc(r.uom):''}</div>${r.note?`<div class="d">หมายเหตุ: ${esc(r.note)}</div>`:''}${num(r.want)?`<div class="srwant">ขอให้สั่ง <b class="mono">${nf(num(r.want))}</b> ${esc(r.uom||'')}</div>`:''}${r.why?`<div class="d">เหตุผลที่แจ้งซ้ำ: ${esc(r.why)}</div>`:''}</td><td>${r.urg==='urgent'?'<span class="chip c-r">ด่วน</span> ':''}${kindChip(r.kind)}</td>
         <td class="n mono"><b>${esc(r.qty)}</b></td><td class="n mono">${r.sl8===''?'<span class="d">-</span>':esc(r.sl8)}</td>
         <td class="n mono ${far(r)?'srfar':''}">${d==null?'<span class="d">-</span>':(d>0?'+':'')+nf(d)}${far(r)?'<div><span class="chip c-r">ไม่ตรง</span></div>':''}</td><td class="n mono">${r.ordered===''||+r.ordered===0?'<span class="d">0</span>':esc(r.ordered)}</td>
         <td>${esc(r.user||'-')}</td><td>${stChip(r.status)}${r.pr?`<div class="mono d">PR ${esc(r.pr)}</div>`:''}</td>
@@ -586,12 +625,91 @@ document.addEventListener('change', e=>{
 });
 document.addEventListener('keydown', e=>{ if (e.key==='Escape' && CC.dd) { CC.dd = null; render(); } });
 
+/* ---------- Stock Inquiry: the page an item label's QR opens (#item=CODE) ----------
+   Code, name, unit, location, SL8 On Hand / Ordered, the system's Min / Max and status, open PR / PO and request,
+   and a button to ask for a PR. Needs a login (the app's gate), the data is the same the app already loads. */
+const APP = /\.(github\.io|pages\.dev)$/.test(location.hostname) ? location.origin + location.pathname : 'https://7sda58.github.io/WMS-PROTOTYPE-/';
+const itemUrl = code => `${APP}#item=${encodeURIComponent(code)}`;
+const IMv = () => window.DSS.IM || {};
+function srItem(code){
+  loadAll(); loadMaster();
+  if (SY.on && !SR.busy && Date.now() - SR.at > 6e4) setTimeout(()=>srLoad(), 0);
+  const top = sTop('ข้อมูลสินค้า', 'Stock inquiry');
+  if (!IMv().rows) return `<div class="swrap">${top}<p class="sfoot">กำลังโหลดรายการสินค้า...</p></div>`;
+  const i = info(code);
+  if (!i) { const MA = window.DSS.MA; return `<div class="swrap">${top}<div class="srbar bad">${MA && !MA.rows && !MA.err ? 'กำลังค้นใน Master ทั้งหมด รอสักครู่...' : `ไม่พบรหัส <b class="mono">${esc(code)}</b> ในรายการสินค้า`}</div></div>`; }
+  const c = ccOf(i[0]), s = stockOf(i[0]), loc = locAll(i[0]), p = prOf(i[0]), o = openFor(i[0]), u = i[2];
+  const at = SY.itemsAt || (IMv().meta && IMv().meta.at) || '';
+  const box = (l, v, cls='') => `<div class="iqv ${cls}"><span>${l}</span><b class="mono">${v}</b></div>`;
+  const stv = c ? ccSt(c.st) : '<span class="chip c-n">ไม่มีข้อมูลยอดใช้</span>';
+  const ord = s.ord==null ? '-' : nf(s.ord);
+  return `<div class="swrap iq">${top}
+    <div class="iqhead"><strong class="srcode mono">${esc(i[0])}</strong><b>${esc(i[1]||'-')}</b>
+      <span>${u?'หน่วย '+esc(u):''}</span>
+      <div class="iqloc"><span>ตำแหน่ง</span><b class="mono" ${loc?'':'style="color:var(--r)"'}>${esc(loc||'ไม่มี Location')}</b></div></div>
+    <div class="iqgrid">${box('On Hand (SL8)', s.oh==null ? '-' : nf(s.oh), c && c.st==='urgent' ? 'bad' : '')}${box('Ordered (SL8)', ord)}${box('Min', c && c.avg ? f1(c.min) : '-')}${box('Max', c && c.avg ? f1(c.max) : '-')}</div>
+    <div class="iqst">สถานะ ${stv}${c && c.days!=null ? ` · พอใช้ประมาณ ${daysTxt(c)}` : ''}${p ? ' ' + prChip(p) : ''}</div>
+    ${c ? '' : '<p class="srhint" style="margin:6px 0 0">รายการนี้ยังไม่อยู่ในไฟล์ Consumable จึงยังไม่มี Min / Max</p>'}
+    ${o ? `<div class="srnote">แจ้งขอค้างอยู่: ${kindChip(o.kind)} ${o.urg==='urgent'?'<span class="chip c-r">ด่วน</span> ':''}โดย <b>${esc(o.user||'-')}</b> เมื่อ ${fmtT(o.time)} · ${stChip(o.status)}${o.pr?` · PR ${esc(o.pr)}`:''}${num(o.want)?` · ขอให้สั่ง ${nf(num(o.want))} ${esc(u||'')}`:''}</div>` : ''}
+    <button type="button" class="sbtn pri" data-sr="itemreq:${esc(i[0])}"><b>${o ? 'แจ้งเพิ่ม / อัปเดตจำนวน' : 'แจ้งขอเปิด PR'}</b></button>
+    <p class="sfoot">ยอด SL8 จากไฟล์ที่นำเข้า${at ? ' ' + fmtT(at) : ''} · Min / Max คำนวณโดยระบบ (หน้า ควบคุมวัสดุสิ้นเปลือง)${SR.prAt ? ' · ' + prSrc() : ''}</p></div>`;
+}
+
+/* ---------- Smart Warehouse: item QR labels (pilot: racks Nut Bolt No.8 / No.9) ----------
+   Location names are not written the same way ("NUT,BOLT NO. 8", "Nut,Bolt  No.9", "NUT,BOLT NO.9 / NUT"), so they are matched loosely.
+   Excel for the label printer software + an A4 test sheet. No prices or costs. */
+const SW = { rack:'all' };   /* pilot: FST- items at racks Nut Bolt No.8 / No.9 */
+const RACK = /NUT\s*,?\s*BOLT\s*NO\s*\.?\s*(8|9)(?!\d)/i;
+function swRows(){
+  const MA = window.DSS.MA, IM = IMv(); if (!MA || !MA.rows || !IM.rows) return null;
+  const seen = new Map();
+  const add = (code, l) => { const m = RACK.exec(l||''); if (!m) return; const K = String(code).trim().toUpperCase(); if (!K) return; const r = seen.get(K) || {item:String(code).trim(), racks:new Set()}; r.racks.add(m[1]); seen.set(K, r); };
+  MA.rows.forEach(r=>String(r.loc||'').split(/\s*\/\s*/).forEach(l=>add(r.it, l)));
+  IM.rows.forEach(r=>add(r[0], r[5]));
+  return [...seen.values()].filter(r=>/^FST-?\d/i.test(r.item) && (SW.rack==='all' || r.racks.has(SW.rack))).map(r=>{   /* pilot: FST- items only */
+    const i = info(r.item) || [r.item,'','',false], c = ccOf(r.item);
+    return {item:i[0], desc:i[1], uom:i[2], loc:locAll(r.item), rack:[...r.racks].sort().map(x=>'No.'+x).join(', '), c, url:itemUrl(i[0])};
+  }).sort((a,b)=>a.rack.localeCompare(b.rack) || a.item.localeCompare(b.item));
+}
+window.swPage = () => {
+  loadMaster(); loadAll();
+  const rows = swRows();
+  const seg = `<div class="seg">${[['all','ทั้งสองแรค'],['8','No.8'],['9','No.9']].map(([k,l])=>`<button class="${SW.rack===k?'on':''}" data-sw="rack:${k}">${l}</button>`).join('')}</div>`;
+  if (!rows) return panel('ป้าย QR สินค้า (นำร่อง: รหัส FST- ที่แรค Nut Bolt No.8 / No.9)', '<p style="margin:0">กำลังโหลดรายการสินค้าและตำแหน่ง...</p>');
+  const nMM = rows.filter(r=>r.c && r.c.avg).length;
+  const acts = `<button class="btn sm pri" data-sw="xl" ${rows.length?'':'disabled'}>ดาวน์โหลด Excel ทำป้าย</button><button class="btn sm" data-sw="a4" ${rows.length?'':'disabled'}>พิมพ์ทดสอบบน A4</button>`;
+  const tb = rows.length ? `<div class="srtw"><table class="t swt"><thead><tr><th>แรค</th><th>รหัส</th><th>ชื่อ</th><th>หน่วย</th><th>ตำแหน่ง</th><th class="n">Min</th><th class="n">Max</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.rack)}</td><td class="mono srtcode">${esc(r.item)}</td><td>${esc(r.desc||'-')}</td><td>${esc(r.uom||'')}</td><td class="d">${esc(r.loc)}</td><td class="n mono">${r.c&&r.c.avg?f1(r.c.min):'<span class="d">-</span>'}</td><td class="n mono">${r.c&&r.c.avg?f1(r.c.max):'<span class="d">-</span>'}</td><td><a class="btn sm" href="#item=${encodeURIComponent(r.item)}">เปิดหน้า</a></td></tr>`).join('')}</tbody></table></div>` : '<p class="d" style="padding:12px 0">ไม่พบสินค้าที่ตำแหน่งนี้</p>';
+  const foot = `<p class="d" style="font-size:12px;margin-top:8px">${nf(rows.length)} รายการ · มี Min / Max ${nf(nMM)} รายการ (ที่เหลือยังไม่มีข้อมูลยอดใช้) · QR = ลิงก์ไปหน้าข้อมูลสินค้าของรหัสนั้น สแกนด้วยกล้องมือถือหรือปุ่มสแกนในระบบก็ได้ ต้องเข้าสู่ระบบก่อนเห็นยอด · ขนาดป้ายยังไม่กำหนด: Excel มีคอลัมน์ QR Link ให้โปรแกรมพิมพ์ป้ายสร้าง QR เอง</p>`;
+  return panel('ป้าย QR สินค้า (นำร่อง: รหัส FST- ที่แรค Nut Bolt No.8 / No.9)', `<div class="swbar">${seg}<span style="flex:1"></span>${acts}</div>` + tb + foot, {flush:false});
+};
+function swExcel(){
+  const rows = swRows(); if (!rows || !rows.length) return toast('ไม่มีรายการ');
+  const aoa = [['Rack','Item','Description','U/M','Location','Min (ระบบ)','Max (ระบบ)','QR Link']]
+    .concat(rows.map(r=>[r.rack, r.item, r.desc, r.uom, r.loc, r.c && r.c.avg ? Math.round(r.c.min*10)/10 : '', r.c && r.c.avg ? Math.round(r.c.max*10)/10 : '', r.url]));
+  loadXLSX().then(()=>{ const ws = XLSX.utils.aoa_to_sheet(aoa); ws['!cols'] = [{wch:9},{wch:12},{wch:40},{wch:6},{wch:28},{wch:10},{wch:10},{wch:60}];
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Labels'); XLSX.writeFile(wb, `ป้าย-QR-NutBolt-${SW.rack==='all'?'No8-9':'No'+SW.rack}-${dKey(new Date())}.xlsx`); }).catch(e=>toast(e.message||String(e)));
+}
+function swA4(){
+  const rows = swRows(); if (!rows || !rows.length) return toast('ไม่มีรายการ');
+  if (typeof window.qrcode !== 'function') return toast('โหลดตัวสร้าง QR ไม่ได้ ตรวจอินเทอร์เน็ต');
+  const qr = t => { const q = window.qrcode(0, 'M'); q.addData(t); q.make(); return q.createSvgTag({cellSize:3, margin:0, scalable:true}); };
+  let box = document.getElementById('rqPrint'); if (!box) { box = document.createElement('div'); box.id = 'rqPrint'; document.body.appendChild(box); }
+  box.innerHTML = `<section class="swa4">${rows.map(r=>`<div class="swl"><div class="swq">${qr(r.url)}</div><div class="swt2"><b class="mono">${esc(r.item)}</b><span>${esc(r.desc)}</span><small>${esc(r.loc)}${r.uom?' · '+esc(r.uom):''}</small></div></div>`).join('')}</section>`;
+  document.body.classList.add('rqprinting');
+  const done = () => { document.body.classList.remove('rqprinting'); window.removeEventListener('afterprint', done); };
+  window.addEventListener('afterprint', done);
+  try { window.print(); } catch(e) { done(); toast('สั่งพิมพ์ไม่ได้ในหน้านี้'); }
+}
+document.addEventListener('click', e=>{ const b = e.target.closest('[data-sw]'); if (!b || b.disabled) return; e.preventDefault();
+  const [c, a] = b.dataset.sw.split(':');
+  if (c==='rack') { SW.rack = a; render(); } else if (c==='xl') swExcel(); else if (c==='a4') swA4(); });
+
 /* ---------- hook into the app ---------- */
 IC.sreq = '<path d="M4 10v4h3l6 4V6L7 10z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/>';
 NAV[0].items.splice(4, 0, ['sreq', 'แจ้งขอจากพนักงาน'], ['cctl', 'ควบคุมวัสดุสิ้นเปลือง']); GROUP.sreq = GROUP.cctl = NAV[0].g; TITLE.sreq = 'แจ้งขอจากพนักงาน'; TITLE.cctl = 'ควบคุมวัสดุสิ้นเปลือง';
 IC.cctl = '<path d="M9 4h6v3H9z"/><path d="M7 5H5v16h14V5h-2"/><path d="M8 12h8M8 16h5"/>';
-window.srStaff = srStaff; window.srAct = srAct; window.srOpenCount = () => SR.rows.filter(r=>mine().has(r.id) && isOpen(r)).length;
-window.srReset = () => Object.assign(SR, {cat:'', q:'', pick:'', kind:'', qty:'', note:'', msg:'', tab:'new', ok:null});
+window.srStaff = srStaff; window.srAct = srAct; window.srItem = srItem; window.srOpenCount = () => SR.rows.filter(r=>mine().has(r.id) && isOpen(r)).length;
+window.srReset = () => Object.assign(SR, FRESH, {cat:'', tab:'new', ok:null, from:''});
 navBadge();
 const st = document.createElement('style');
 st.textContent = `
@@ -646,11 +764,22 @@ details summary{cursor:pointer;color:var(--bl);font-weight:600;font-size:13px;ma
 .ccbars{display:flex;gap:6px;align-items:flex-end}.ccbars div{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:44px}.ccbars span{width:22px;background:#9fb6dd;border-radius:3px 3px 0 0;min-height:1px}.ccbars b{font-size:11px;font-weight:600}.ccbars i{font-style:normal;font-size:11px;color:var(--mut)}
 .cccalc{border-collapse:collapse;font-size:13px}.cccalc td{padding:3px 10px 3px 0;border-bottom:1px solid #eef1f5}.cccalc td:first-child{font-weight:700;white-space:nowrap}.cccalc td:last-child{text-align:right}
 @media(max-width:900px){.ccdet{grid-template-columns:1fr}}.srt th.n,.srt td.n{text-align:right}.srt tr.closed{opacity:.6}.srt .d{font-size:12px}.srfar{color:var(--r);font-weight:700}.sract{white-space:nowrap}.sract .btn{margin-left:4px}
+.srkind.sm{margin-top:10px}.srkind.sm .sbtn{min-height:52px}.srkind .sbtn.on.srnorm{background:#eaf2fd;border:2px solid var(--navy)}.srbusy{background:#fdf1d8;border-color:#e2b866}.srwant{margin-top:4px;font-size:13px;color:var(--navy)}
+.iq .iqhead{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:4px}.iq .iqhead .srcode{font-size:26px}.iq .iqhead>b{font-size:17px}.iq .iqhead>span{color:var(--mut);font-size:14px}
+.iqloc{margin-top:6px;padding-top:8px;border-top:1px dashed var(--line);display:flex;flex-direction:column}.iqloc span{font-size:12px;color:var(--mut)}.iqloc b{font-size:18px;word-break:break-word}
+.iqgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0 8px}.iqv{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}.iqv span{font-size:12px;color:var(--mut)}.iqv b{font-size:22px}.iqv.bad{border-color:#e7a29b;background:#fdf1f0}.iqv.bad b{color:var(--r)}
+.iqst{font-size:14px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}.iq .sbtn.pri{margin-top:12px}
+@media(max-width:520px){.iqgrid{grid-template-columns:1fr 1fr}}
+.swbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}.swt{min-width:760px}.swt th.n,.swt td.n{text-align:right}
+#rqPrint .swa4{display:grid;grid-template-columns:repeat(3,1fr);gap:3mm;padding:6mm}#rqPrint .swl{border:1px solid #000;border-radius:2mm;padding:2.5mm;display:flex;gap:2.5mm;align-items:center;break-inside:avoid;height:31mm;overflow:hidden}
+#rqPrint .swq{width:24mm;height:24mm;flex:none}#rqPrint .swq svg{width:100%;height:100%}#rqPrint .swt2{display:flex;flex-direction:column;min-width:0;font-size:8pt;line-height:1.2}#rqPrint .swt2 b{font-size:12pt}#rqPrint .swt2 span{max-height:3.6em;overflow:hidden}#rqPrint .swt2 small{font-size:7pt;color:#333}
 `;
 document.head.appendChild(st);
 /* refresh: every 30 s while a "แจ้งขอ" screen is open, otherwise every 2 min (for the menu badge) */
-if (SY.on) { setTimeout(()=>srLoad(), 1500); setInterval(()=>{ if (document.hidden) return; const on = (S.mode==='staff' && W.flow==='sreq') || (S.mode!=='staff' && (S.page==='sreq' || S.page==='overview')); if (on || Date.now()-SR.at > 12e4) srLoad(); }, 3e4); }
+if (SY.on) { setTimeout(()=>srLoad(), 1500); setInterval(()=>{ if (document.hidden) return; const on = (S.mode==='staff' && (W.flow==='sreq' || W.flow==='item')) || (S.mode!=='staff' && (S.page==='sreq' || S.page==='overview')); if (on || Date.now()-SR.at > 12e4) srLoad(); }, 3e4); }
 if (location.hash==='#sreq') go('sreq', false);
+else if (S.mode==='staff' && W.flow==='item') render();                /* #item=CODE was opened before this file loaded */
+else if (S.mode!=='staff' && S.page==='smartwh') render();
 else if (location.hash==='#ask') { go('staff', false); W.flow = 'sreq'; render(); }
 render();
 })();

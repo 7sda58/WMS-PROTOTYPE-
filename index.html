@@ -2496,9 +2496,10 @@ P.sl8 = () => {
       {flush:true, sub:`${rows.length} items`, tb:tb(`<div class="seg">${['All',...types].map(k=>`<button class="${S.sl8Type===k?'on':''}" data-sl8t="${k}">${k}</button>`).join('')}</div><div class="seg">${['All','Pending','Overdue','Completed'].map(k=>`<button class="${S.sl8St===k?'on':''}" data-sl8s="${k}">${k}</button>`).join('')}</div>${search('Search reference, PO, MR')}`)}) + mockNote('Reference number format is a placeholder.');
 };
 
-/* 16-Dec: empty page kept for the planned Smart Warehouse work (electrical / digital systems of the warehouse). Admin only (go() blocks staff). */
+/* Smart Warehouse (Admin only, go() blocks staff): electrical / digital systems of the warehouse.
+   First part: item QR labels (pilot racks Nut Bolt No.8 / No.9), built by sreq.js as window.swPage. */
 P.smartwh = () => head('Smart Warehouse', 'ระบบไฟฟ้าและระบบดิจิทัลของคลัง') +
-  panel('หน้านี้ยังว่าง', `<p style="margin:0">เตรียมไว้สำหรับระบบไฟฟ้าและระบบดิจิทัลของ Warehouse ที่กำลังวางแผน ยังไม่มีข้อมูลและยังไม่ได้เชื่อมกับระบบใด</p>`);
+  (window.swPage ? swPage() : panel('ป้าย QR สินค้า', `<p style="margin:0">กำลังโหลด...</p>`));
 
 P.kpi = () => {
   const k = M.kpi;
@@ -2876,11 +2877,11 @@ function stFindRes(){
   return `<div class="slist">${out.slice(0,30).map(r=>`<div class="srow"><div><b>${esc(r.d||'-')}</b><span class="mono">${esc(r.it)} · คงเหลือ ${r.oh==null?'-':nf(r.oh)} ${esc(r.u)} <small>(${r.ohSrc})</small></span></div><div class="sr"><b class="mono" ${r.loc?'':'style="color:#b3261e"'}>${esc(r.loc||'ไม่มี Location')}</b><span>ตำแหน่ง</span>${chkTag(r.it, r.cur)}${master(r.it)?`<button type="button" class="btn sm" style="margin-top:8px" data-s="itemqr:${esc(r.it)}">พิมพ์ QR</button>`:""}</div></div>`).join('')}</div>
     <p class="sfoot">${out.length ? (out.length>30?`แสดง 30 จาก ${nf(out.length)} รายการ พิมพ์เพิ่มเพื่อให้แคบลง`:`พบ ${nf(out.length)} รายการ`) : 'ไม่พบรายการ'}${MA.rows?` · Master ${nf(MA.rows.length)} รายการ (${esc(MA.at)})`:' · กำลังโหลด Master...'}</p>`;
 }
-function staffView(){ return !W.flow ? staffHome() : {receive:stReceive, putaway:stPut, issue:stIssue, find:stFind, findqr:stFindQR, scan:stScan, store:stStore, addpo:stAddPO, sreq:()=>window.srStaff ? srStaff() : staffHome()}[W.flow](); }
+function staffView(){ return !W.flow ? staffHome() : {receive:stReceive, putaway:stPut, issue:stIssue, find:stFind, findqr:stFindQR, scan:stScan, store:stStore, addpo:stAddPO, sreq:()=>window.srStaff ? srStaff() : staffHome(), item:()=>window.srItem ? srItem(W.item) : `<div class="swrap">${sTop('ข้อมูลสินค้า','Stock inquiry')}<p class="sfoot">กำลังโหลด...</p></div>`}[W.flow](); }
 
 function sAct(cmd){
   const [c, a] = [cmd.split(':')[0], cmd.slice(cmd.indexOf(':')+1)];
-  if (c==='home') { sReset(); if (location.hash==='#store') history.replaceState(null, '', '#staff'); }
+  if (c==='home') { sReset(); if (location.hash==='#store' || /^#item=/i.test(location.hash)) history.replaceState(null, '', '#staff'); }
   else if (c==='sr') { return window.srAct && srAct(a); }
   else if (c==='go') { sReset(); if (a==='sreq' && window.srReset) srReset(); W.flow = a==='backlog' ? 'receive' : a; if (a==='store') history.replaceState(null, '', '#store'); if (a==='backlog') W.rf = 'late'; else if (a==='receive') W.rf = 'open'; SC.res = null; if (a==='scan') setTimeout(()=>{ if (document.getElementById('wsc')) camOpen('wsc'); }, 60); if (a==='store') setTimeout(()=>contOpen('put'), 60); }
   else if (c==='apadd') { AP.lines.push({item:'',desc:'',qty:1,uom:'EA'}); }
@@ -3608,7 +3609,9 @@ const master = code => IM.rows ? masterSL(code) || MA.map.get(String(code).trim(
 const lineKey = (po,line) => `${po}|${line}`;
 function lastStatus(po, line){ for (let i=SL.length-1;i>=0;i--) if (SL[i].po===String(po) && (SL[i].line==line || SL[i].line==='all')) return SL[i]; return null; }
 function decode(raw){
-  let v = String(raw||'').trim(); const hi = v.indexOf('#s-'); if (hi>=0) v = v.slice(hi+3); if (!v) return null;
+  let v = String(raw||'').trim(); const hi = v.indexOf('#s-'); if (hi>=0) v = v.slice(hi+3);
+  const ii = v.search(/#item=/i); if (ii>=0) v = decodeURIComponent(v.slice(ii+6)).trim();   /* item label QR = link to the Stock Inquiry page */
+  if (!v) return null;
   const pl = M.incomingPlan;
   const m = /^PKG-(\d{6})-(\d{3,})-(\d+)-(\d+)$/i.exec(v);
   if (m) {
@@ -3860,6 +3863,7 @@ function render(){
 function go(p, scroll=true){
   if (/^s-[A-Za-z0-9-]+$/.test(p)) { S.mode = 'staff'; sReset(); W.flow = 'scan'; const code = p.slice(2); SC.pend = code; const run = () => scanDo(code); IM.rows ? run() : (render(), loadWait.push(run)); return; }
   if (p==='store') { S.mode = 'staff'; sReset(); W.flow = 'store'; render(); return; }   /* own link for putting boxes on the shelf */
+  if (/^item=./i.test(p)) { S.mode = 'staff'; sReset(); W.flow = 'item'; W.item = decodeURIComponent(p.slice(5)).trim().toUpperCase(); render(); if (scroll) window.scrollTo(0,0); return; }   /* QR on an item label: Stock Inquiry page (sreq.js) */
   if (/^rq-RQ\d{6}-\d+$/i.test(p)) { RQS.open = p.slice(3).toUpperCase(); S.tab.issuing = 'key'; p = 'issuing'; }   /* QR on a printed request form */
   if (p!=='staff' && !canSup()) { toast('โหมด Admin ใช้ได้เฉพาะบัญชี Admin'); p = 'staff'; }
   if (p==='staff') { S.mode = 'staff'; render(); if (location.hash!=='#staff') history.replaceState(null,'','#staff'); return; }
@@ -3989,7 +3993,7 @@ $('#blogo').src = $('#tlogo').src = LOGO_COLOR;
 go(location.hash.slice(1) || 'staff', false);
 loadItems();
 try { const ad = SY.on ? [] : JSON.parse(localStorage.getItem('dss-addedplan')||'[]'); if (Array.isArray(ad) && ad.length) { const k = new Set(M.incomingPlan.map(planKey)); ad.forEach(r=>{ if (!k.has(planKey(r))) M.incomingPlan.push(r); }); render(); } } catch(e) {}
-window.DSS = { S, W, P, NAV, GROUP, TITLE, IC, SY, AUTH, esc, sTop, nf, master, newId, head, panel, dKey, AuthError, sheetGet, sheetPost, IM };   /* for add-on files such as sreq.js */
+window.DSS = { S, W, P, NAV, GROUP, TITLE, IC, SY, AUTH, esc, sTop, nf, master, newId, head, panel, dKey, AuthError, sheetGet, sheetPost, IM, MA, loadMA };   /* for add-on files such as sreq.js */
 }
 </script>
-<script src="sreq.js?v=20261215i"></script>
+<script src="sreq.js?v=20261216a"></script>
