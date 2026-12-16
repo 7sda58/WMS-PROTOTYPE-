@@ -458,10 +458,8 @@ function doPost(e) {
  * its row and adds a line to the "log" column. No prices or costs are stored here. */
 const SR_TABS = {
   StockReq:    ['id','time','cat','item','desc','uom','kind','qty','sl8','ordered','sl8At','diff','note','user','device','status','pr','updAt','updBy','log'],
-  Consumables: ['item','desc','uom','cat','active','vendor','lt','sslt','moq','use','months','impAt'],
-  PRLines:     ['key','pr','line','date','item','qty','uom','status','po','due','impAt','done']
+  Consumables: ['item','desc','uom','cat','active','vendor','lt','sslt','moq','use','months','impAt']
 };
-const PR_DAYS = 30;                                                // a PR line older than this is not shown any more
 const SR_STATUS = ['new','ack','pr','ordered','recv','cancel'];   // recv and cancel = closed
 const SR_KEEP_DAYS = 60;                                           // closed requests older than this are not sent to the page
 
@@ -507,10 +505,8 @@ function srGet_(q, who) {
   const reqs = srRows_('StockReq')
     .filter(r => r.id && (srOpen_(r) || !(Date.parse(r.updAt || r.time) < cut)))
     .map(r => { delete r._row; return r; });
-  const items = srItemList_(), ih = srItemsHash_(items), p = PropertiesService.getScriptProperties();
-  if ((p.getProperty('itemsAt') || '') !== (p.getProperty('prChk') || '') && p.getProperty('prAt')) srPrMark_();
-  return { ok: true, sreq: 1, reqs: reqs, items: q.ih === ih ? null : items, ih: ih, prs: srPrList_(),
-    prAt: p.getProperty('prAt') || '', prFile: p.getProperty('prFile') || '',
+  const items = srItemList_(), ih = srItemsHash_(items);
+  return { ok: true, sreq: 1, reqs: reqs, items: q.ih === ih ? null : items, ih: ih,
     sup: srSup_(who), user: who ? who.user : '', role: who ? who.role : '' };
 }
 
@@ -523,28 +519,6 @@ function srSl8_(codes) {
     const k = srStr_(r[0]).toUpperCase(); if (want.has(k)) out[k] = [+r[3] || 0, +r[4] || 0];
   });
   return out;
-}
-/* PR lines still waiting: not marked done, opened in the last 30 days, and a converted one only until its PO due date.
-   [pr, date, item, qty, uom, status, po, due] */
-function srPrList_() {
-  const sh = SpreadsheetApp.getActive().getSheetByName('PRLines'); if (!sh) return [];
-  const cut = Utilities.formatDate(new Date(Date.now() - PR_DAYS * 864e5), 'Asia/Bangkok', 'yyyy-MM-dd');
-  const today = Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd');
-  return srRows_('PRLines').filter(r => r.item && !r.done && r.date >= cut && (/^(requested|approved)$/i.test(r.status) ||
-      (/^converted$/i.test(r.status) && !(r.due && r.due < today))))       // a PO past its due date has most likely arrived
-    .map(r => [r.pr, r.date, r.item, r.qty, r.uom, r.status, r.po, r.due]);
-}
-/* A PR line is done once SL8 shows Ordered > 0 for its item (Items tab, the daily On Hand import).
-   Done stays done, so the badge does not come back after the goods arrive and Ordered goes back to 0. */
-function srPrMark_() {
-  const p = PropertiesService.getScriptProperties(), sh = srSheet_('PRLines'), h = SR_TABS.PRLines, n = sh.getLastRow() - 1;
-  p.setProperty('prChk', p.getProperty('itemsAt') || '');
-  if (n < 1) return 0;
-  const data = sh.getRange(2, 1, n, h.length).getDisplayValues(), ii = h.indexOf('item'), di = h.indexOf('done');
-  const sl8 = srSl8_(data.filter(r => !r[di]).map(r => r[ii])), now = srStamp_(); let k = 0;
-  data.forEach(r => { const s = sl8[srStr_(r[ii]).toUpperCase()]; if (!r[di] && s && s[1] > 0) { r[di] = now + ' Ordered ' + s[1]; k++; } });
-  if (k) sh.getRange(2, 1, n, h.length).setNumberFormat('@').setValues(data);
-  return k;
 }
 function srWrite_(sh, rowNo, o) {
   const h = SR_TABS.StockReq;
@@ -628,33 +602,6 @@ function srPost_(b, who) {
     if (data.length) sh.getRange(2, 1, data.length, W).setNumberFormat('@').setValues(data);
     if (add.length) sh.getRange(sh.getLastRow() + 1, 1, add.length, W).setNumberFormat('@').setValues(add);
     return { ok: true, added: add.length, updated: upd };
-  }
-  /* srPR: Admin imports the SL8 Purchase Order Requisition Lines export (once a day).
-     rows = [[pr, line, date yyyy-mm-dd, item, qty, uom, status, po, due]], file. Adds new lines and updates known ones
-     (key = PR|line), never removes any. No cost columns are ever sent. */
-  if (b.action === 'srPR') {
-    if (!srSup_(who)) return { ok: false, error: 'role', msg: 'เฉพาะบัญชี Admin' };
-    const sh = srSheet_('PRLines'), h = SR_TABS.PRLines, W = h.length, n = sh.getLastRow() - 1, stamp = srStamp_();
-    const data = n > 0 ? sh.getRange(2, 1, n, W).getDisplayValues() : [], idx = {}, add = [], seen = {};
-    data.forEach((r, i) => idx[r[0]] = i);
-    let upd = 0;
-    (b.rows || []).forEach(x => {
-      const pr = srStr_(x[0]), item = srStr_(x[3]); if (!pr || !item) return;
-      const key = pr + '|' + srStr_(x[1]); if (seen[key]) return; seen[key] = 1;
-      const v = { key: key, pr: pr, line: srStr_(x[1]), date: srStr_(x[2]), item: item, qty: srStr_(srNum_(x[4])), uom: srStr_(x[5]),
-                  status: srStr_(x[6]), po: srStr_(x[7]), due: srStr_(x[8]) };
-      if (key in idx) {
-        const r = data[idx[key]], before = r.join('\u0001');
-        ['pr','line','date','item','qty','uom','status','po','due'].forEach(f => r[h.indexOf(f)] = v[f]);
-        if (r.join('\u0001') !== before) upd++;
-        r[h.indexOf('impAt')] = stamp;
-      } else add.push(h.map(f => f === 'impAt' ? stamp : f === 'done' ? '' : v[f]));
-    });
-    if (data.length) sh.getRange(2, 1, data.length, W).setNumberFormat('@').setValues(data);
-    if (add.length) sh.getRange(sh.getLastRow() + 1, 1, add.length, W).setNumberFormat('@').setValues(add);
-    PropertiesService.getScriptProperties().setProperties({ prAt: new Date().toISOString(), prFile: srStr_(b.file) });
-    const done = srPrMark_();
-    return { ok: true, added: add.length, updated: upd, done: done };
   }
   return { ok: false, error: 'unknown action' };
 }
