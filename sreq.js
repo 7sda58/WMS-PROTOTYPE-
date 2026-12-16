@@ -680,8 +680,8 @@ function swRows(){
   }).sort((a,b)=>a.z0-b.z0 || a.loc.localeCompare(b.loc) || a.item.localeCompare(b.item));
 }
 const qrSvg = t => { const q = window.qrcode(0, 'M'); q.addData(t); q.make(); return q.createSvgTag({cellSize:3, margin:0, scalable:true}); };
-/* label 3.5 x 14 cm: code (largest) > name > location; QR right */
-const swLabel = r => `<div class="swlab"><div class="swtx"><div class="swtop"><b class="swc">${esc(r.item)}</b>${r.uom?`<span class="swu">หน่วย ${esc(r.uom)}</span>`:''}</div><span class="swd">${esc(r.desc)}</span><small class="swlc">ตำแหน่ง <b>${esc(r.loc||'-')}</b></small></div><div class="swqr">${typeof window.qrcode==='function' ? qrSvg(r.url) : ''}</div></div>`;
+/* label 3.5 x 14 cm: code (largest) > name; QR right. No location on the label (the QR page shows it) */
+const swLabel = r => `<div class="swlab"><div class="swtx"><div class="swtop"><b class="swc">${esc(r.item)}</b>${r.uom?`<span class="swu">หน่วย ${esc(r.uom)}</span>`:''}</div><span class="swd">${esc(r.desc)}</span></div><div class="swqr">${typeof window.qrcode==='function' ? qrSvg(r.url) : ''}</div></div>`;
 window.swPage = () => {
   loadMaster(); loadAll();
   const title = 'ป้าย QR สินค้า (นำร่อง: รหัส FST- ที่ Nut Bolt No.8 / No.9 และ S01 / S02 / S03)';
@@ -786,11 +786,11 @@ details summary{cursor:pointer;color:var(--bl);font-weight:600;font-size:13px;ma
 .swbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}.swt{min-width:760px}.swt th.n,.swt td.n{text-align:right}
 .seg.swseg{flex-wrap:wrap;height:auto}.swseg button{white-space:nowrap}.swseg button i{font-style:normal;color:var(--mut);font-size:11px}.swseg button.on i{color:inherit;opacity:.8}.swprev{display:flex;flex-direction:column;gap:6px;margin:4px 0 12px}
 .swprev .swscroll{overflow-x:auto;max-width:100%;padding-bottom:2px}
-/* item label 140 x 35 mm (3.5 x 14 cm): black bar left, code on top with a rule under it, name, location; QR on the right behind a thin line */
+/* item label 140 x 35 mm (3.5 x 14 cm): black bar left, code on top with a rule under it, then the name; QR on the right behind a thin line */
 .swlab{width:140mm;height:35mm;box-sizing:border-box;border:.35mm solid #000;border-left:3mm solid #000;border-radius:2mm;display:flex;align-items:stretch;background:#fff;color:#000;overflow:hidden;break-inside:avoid;page-break-inside:avoid}
-.swtx{flex:1;min-width:0;padding:2.6mm 4mm 2.4mm;display:flex;flex-direction:column;justify-content:space-between}.swtop{display:flex;align-items:baseline;gap:3mm;border-bottom:.35mm solid #000;padding-bottom:1.3mm}
+.swtx{flex:1;min-width:0;padding:2.8mm 4mm;display:flex;flex-direction:column;justify-content:center;gap:2.6mm}.swtop{display:flex;align-items:baseline;gap:3mm;border-bottom:.35mm solid #000;padding-bottom:1.3mm}
 .swc{font:800 27pt/1 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:-.4pt;white-space:nowrap}.swu{margin-left:auto;font:600 8.5pt/1 "IBM Plex Sans","IBM Plex Sans Thai","Noto Sans Thai",Tahoma,sans-serif;white-space:nowrap}
-.swd{font:600 10.5pt/1.22 "IBM Plex Sans","IBM Plex Sans Thai","Noto Sans Thai",Tahoma,sans-serif;max-height:2.44em;overflow:hidden}.swlc{font:500 8pt/1.1 "IBM Plex Sans","IBM Plex Sans Thai","Noto Sans Thai",Tahoma,sans-serif;color:#333;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.swlc b{font-weight:700;color:#000}
+.swd{font:600 12pt/1.22 "IBM Plex Sans","IBM Plex Sans Thai","Noto Sans Thai",Tahoma,sans-serif;max-height:2.44em;overflow:hidden}.swlc{font:500 8pt/1.1 "IBM Plex Sans","IBM Plex Sans Thai","Noto Sans Thai",Tahoma,sans-serif;color:#333;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.swlc b{font-weight:700;color:#000}
 .swqr{width:35mm;flex:none;border-left:.35mm solid #000;display:flex;align-items:center;justify-content:center}.swqr svg{width:29mm;height:29mm;display:block}
 #rqPrint .swa4{display:grid;grid-template-columns:140mm;gap:2.5mm;padding:4mm 0;justify-content:center}
 `;
