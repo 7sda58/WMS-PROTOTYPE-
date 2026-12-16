@@ -9,16 +9,19 @@ const SR = { rows:[], items:[], ih:'', prs:[], prAt:'', prFile:'', at:0, busy:fa
 const FRESH = {q:'', pick:'', kind:'', qty:'', note:'', want:'', urg:'', why:'', msg:''};   /* an empty form */
 const SR_CAT = { consum:{n:'วัสดุสิ้นเปลือง', en:'Consumables', c:'#b4530a', sub:'ถุงมือ เทป กระดาษทราย น็อต แหวน ฯลฯ'} };
 const catInfo = c => SR_CAT[c] || {n:c, en:'', c:'#5a6577', sub:''};
-const SR_ST = { new:['แจ้งใหม่','r'], ack:['รับทราบ','a'], pr:['เปิด PR แล้ว','b'], ordered:['สั่งแล้ว','b'], recv:['ของมาแล้ว','g'], cancel:['ยกเลิก','n'] };
+const SR_ST = { new:['แจ้งใหม่','r'], ack:['รับทราบ','a'], pr:['เปิด PR แล้ว','b'], ordered:['สั่งแล้ว','b'], recv:['ของมาแล้ว','g'], cancel:['ยกเลิก','n'], moved:['ย้ายตำแหน่งแล้ว','g'] };
 const NEXT = { new:'ack', ack:'pr', pr:'ordered', ordered:'recv' };
-const isOpen = r => r.status!=='recv' && r.status!=='cancel';
+const isOpen = r => r.status!=='recv' && r.status!=='cancel' && r.status!=='moved';
 const stChip = s => { const x = SR_ST[s] || [s||'-','n']; return `<span class="chip c-${x[1]}">${esc(x[0])}</span>`; };
-const kindChip = k => k==='out' ? '<span class="chip c-r">หมดแล้ว</span>' : '<span class="chip c-a">ใกล้หมด</span>';
+const kindChip = k => k==='move' ? '<span class="chip c-b">ย้ายตำแหน่ง</span>' : k==='out' ? '<span class="chip c-r">หมดแล้ว</span>' : '<span class="chip c-a">ใกล้หมด</span>';
+const kindTh = k => k==='move' ? 'ย้ายตำแหน่ง' : k==='out' ? 'หมดแล้ว' : 'ใกล้หมด';
 const num = v => v===''||v==null||isNaN(+v) ? null : +v;
 const fmtT = t => { const d = new Date(t); return isNaN(d) ? esc(t||'') : `${d.getDate()}/${d.getMonth()+1} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; };
 /* a count is "far" from SL8 when it differs by 10% or more (and at least 1) */
 const far = r => { const q = num(r.qty), s = num(r.sl8); return q!=null && s!=null && Math.abs(q-s) >= Math.max(1, s*0.1); };
-const openFor = code => SR.rows.find(r=>isOpen(r) && String(r.item).toUpperCase()===String(code).toUpperCase());
+/* open request of an item: low / out (openFor) and a location move (openMove) are kept apart, like on the server */
+const openFor = code => SR.rows.find(r=>isOpen(r) && r.kind!=='move' && String(r.item).toUpperCase()===String(code).toUpperCase());
+const openMove = code => SR.rows.find(r=>isOpen(r) && r.kind==='move' && String(r.item).toUpperCase()===String(code).toUpperCase());
 const mine = () => { let ids = []; try { ids = JSON.parse(localStorage.getItem('dss-srmine')||'[]'); } catch(e) {} return new Set(ids); };
 const addMine = id => { const s = [...mine(), id].slice(-200); try { localStorage.setItem('dss-srmine', JSON.stringify(s)); } catch(e) {} };
 try { const c = JSON.parse(localStorage.getItem('dss-sr')||'null'); if (c && Array.isArray(c.items)) Object.assign(SR, {items:c.items, ih:c.ih||'', rows:c.rows||[], prs:c.prs||[], prAt:c.prAt||'', prFile:c.prFile||''}); } catch(e) {}
@@ -222,9 +225,12 @@ function srAct(cmd){
   else if (c==='back') { if (SR.from) { const f = SR.from; SR.from = ''; Object.assign(SR, FRESH, {cat:'', ok:null}); location.hash = '#item=' + encodeURIComponent(f); return; } Object.assign(SR, FRESH, {cat:'', ok:null}); }
   else if (c==='clear') { Object.assign(SR, FRESH); render(); const i = document.getElementById('srq'); if (i) i.focus(); return; }
   else if (c==='urg') { srKeep(); SR.urg = a==='urgent' ? 'urgent' : ''; return partial(); }
+  else if (c==='mv') { SR.mv = {code:a, loc:'', qty:'', note:'', msg:'', sending:false}; render(); const f = document.getElementById('srmvloc'); if (f) { f.scrollIntoView({block:'center'}); if (!/Mobi|Android/i.test(navigator.userAgent)) f.focus(); } return; }
+  else if (c==='mvx') { SR.mv = null; }
+  else if (c==='mvsend') return mvSend();
   else if (c==='itemreq') {                                   /* Stock Inquiry > "แจ้งขอเปิด PR": the request form with the item filled in */
     loadMaster(); const x = SR.items.find(r=>r[0].toUpperCase()===a.toUpperCase());
-    Object.assign(SR, {cat:x ? (x[3]||'consum') : 'consum', tab:'new', ok:null, from:a}); W.flow = 'sreq'; history.replaceState(null, '', '#staff');
+    Object.assign(SR, {cat:x ? (x[3]||'consum') : 'consum', tab:'new', ok:null, from:a, mv:null}); W.flow = 'sreq'; history.replaceState(null, '', '#staff');
     doPick(a); window.scrollTo(0,0); return;
   }
   else if (c==='kind') { const i = document.getElementById('srqty'); if (i && SR.kind!=='out') SR.qty = i.value; srKeep(); SR.kind = a; SR.msg = ''; if (a==='out') SR.qty = '0'; else if (SR.qty==='0') SR.qty = ''; partial(); if (a==='low') { const f = document.getElementById('srqty'); if (f) f.focus(); } return; }
@@ -244,6 +250,7 @@ document.addEventListener('input', e=>{
   if (t.id==='srqty') { SR.qty = t.value; if (SR.msg) { SR.msg = ''; const m = document.querySelector('.srerr'); if (m) m.remove(); } }
   if (t.id==='srnote') SR.note = t.value;
   if (t.id==='srwant') SR.want = t.value;
+  if (SR.mv && (t.id==='srmvloc' || t.id==='srmvqty' || t.id==='srmvnote')) { SR.mv[{srmvloc:'loc', srmvqty:'qty', srmvnote:'note'}[t.id]] = t.value; if (SR.mv.msg) { SR.mv.msg = ''; const m = document.querySelector('.iqmvf .srerr'); if (m) m.remove(); } }
   if (t.id==='srwhy') { SR.why = t.value; if (SR.msg) { SR.msg = ''; const m = document.querySelector('.srerr'); if (m) m.remove(); } }
 });
 document.addEventListener('keydown', e=>{
@@ -255,6 +262,8 @@ document.addEventListener('keydown', e=>{
     if (e.key==='Enter' && !e.isComposing) { e.preventDefault(); const code = pickCode(t.value) || (SUG.list[SUG.hi]||[])[0]; if (code) doPick(code); else toast('ไม่พบรหัสนี้ในรายการสินค้า'); }
   }
   else if (t.id==='srqty' && e.key==='Enter') { e.preventDefault(); srSend(); }
+  else if (t.id==='srmvloc' && e.key==='Enter') { e.preventDefault(); const f = document.getElementById('srmvqty'); if (f) f.focus(); }   /* after a scan: go to the count */
+  else if (t.id==='srmvqty' && e.key==='Enter') { e.preventDefault(); mvSend(); }
 });
 document.addEventListener('focusout', e=>{ if (e.target.id==='srq') setTimeout(sugHide, 150); });
 
@@ -264,9 +273,12 @@ async function adminSet(cmd){
   const st = c==='next' ? NEXT[r.status] : st0; if (!st || st===r.status) return;
   let pr;
   if (st==='pr') { pr = prompt(`เลข PR ของ ${r.item} (ไม่ใส่ก็ได้)`, r.pr||''); if (pr===null) return; pr = pr.trim(); }
-  if (st==='cancel' && !confirm(`ยกเลิกรายการ ${r.item}?`)) return;
+  if (st==='cancel' && !confirm(r.kind==='move' ? `ไม่อนุมัติการย้าย ${r.item} ไป ${r.newLoc}?` : `ยกเลิกรายการ ${r.item}?`)) return;
+  if (st==='moved' && !confirm(`อนุมัติย้าย ${r.item}\nจาก ${r.oldLoc||'-'}\nไป ${r.newLoc}\n\nระบบจะแก้ตำแหน่งในแท็บ Locations (ตำแหน่งเดิมเก็บไว้ในหมายเหตุ)`)) return;
   const old = {status:r.status, pr:r.pr}; Object.assign(r, {status:st}, pr!==undefined?{pr}:{}); navBadge(); render();
-  try { await sheetPost(Object.assign({action:'srSet', id, status:st}, pr!==undefined?{pr}:{})); toast(`${r.item}: ${SR_ST[st][0]}`); srLoad(); }
+  try { await sheetPost(Object.assign({action:'srSet', id, status:st}, pr!==undefined?{pr}:{})); toast(`${r.item}: ${SR_ST[st][0]}`);
+    if (st==='moved') { SY.lk = ''; SY.lh = ''; }              /* the app loads the locations again at the next sync */
+    srLoad(); }
   catch(e) { Object.assign(r, old); navBadge(); render(); if (!(e instanceof AuthError)) toast('บันทึกไม่สำเร็จ: ' + (e.message||e)); }
 }
 function srAdminRows(){
@@ -276,8 +288,8 @@ function srAdminRows(){
 }
 function srExcel(){
   const rows = srAdminRows(); if (!rows.length) return toast('ไม่มีรายการ');
-  const aoa = [['แจ้งเมื่อ','หมวด','รหัส','ชื่อ','หน่วย','แจ้ง','นับได้','SL8 On Hand','ส่วนต่าง','SL8 Ordered','คนแจ้ง','สถานะ','PR','หมายเหตุ','อัปเดตล่าสุด','อัปเดตโดย','ขอให้สั่ง','ความเร่งด่วน','เหตุผลที่แจ้งซ้ำ']]
-    .concat(rows.map(r=>[fmtT(r.time), catInfo(r.cat).n, r.item, descOf(r), r.uom, r.kind==='out'?'หมดแล้ว':'ใกล้หมด', num(r.qty), num(r.sl8), num(r.diff), num(r.ordered), r.user, (SR_ST[r.status]||[r.status])[0], r.pr, r.note, fmtT(r.updAt), r.updBy, num(r.want), r.urg==='urgent'?'ด่วน':'ปกติ', r.why||'']));
+  const aoa = [['แจ้งเมื่อ','หมวด','รหัส','ชื่อ','หน่วย','แจ้ง','นับได้','SL8 On Hand','ส่วนต่าง','SL8 Ordered','คนแจ้ง','สถานะ','PR','หมายเหตุ','อัปเดตล่าสุด','อัปเดตโดย','ขอให้สั่ง','ความเร่งด่วน','เหตุผลที่แจ้งซ้ำ','ตำแหน่งเดิม','ตำแหน่งใหม่']]
+    .concat(rows.map(r=>[fmtT(r.time), catInfo(r.cat).n, r.item, descOf(r), r.uom, kindTh(r.kind), num(r.qty), num(r.sl8), num(r.diff), num(r.ordered), r.user, (SR_ST[r.status]||[r.status])[0], r.pr, r.note, fmtT(r.updAt), r.updBy, num(r.want), r.kind==='move'?'':r.urg==='urgent'?'ด่วน':'ปกติ', r.why||'', r.oldLoc||'', r.newLoc||'']));
   loadXLSX().then(()=>{ const ws = XLSX.utils.aoa_to_sheet(aoa), wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'แจ้งขอ'); XLSX.writeFile(wb, `แจ้งขอ-${dKey(new Date())}.xlsx`); }).catch(e=>toast(e.message||String(e)));
 }
 /* Import the Consumable control file. Sheet "Consumable": ITEM, Item Description, U/M, Vendor, LT, MOQ.
@@ -378,20 +390,20 @@ const prBtn = () => `<label class="btn sm" style="cursor:pointer" title="ไฟ�
 const prSrc = () => SR.prAt ? `PR จากไฟล์ ${esc(SR.prFile||'')} (${fmtT(SR.prAt)})` : 'ยังไม่ได้นำเข้าไฟล์ PR';
 
 P.sreq = () => {
-  const f = SR.af || 'open', op = SR.rows.filter(isOpen), nOut = op.filter(r=>r.kind==='out').length, nLow = op.length - nOut, nFar = op.filter(far).length, nNew = op.filter(r=>r.status==='new').length;
+  const f = SR.af || 'open', op = SR.rows.filter(isOpen), nOut = op.filter(r=>r.kind==='out').length, nMv = op.filter(r=>r.kind==='move').length, nLow = op.length - nOut - nMv, nFar = op.filter(far).length, nNew = op.filter(r=>r.status==='new').length;
   const acts = `<button class="btn sm" data-sr="reload">รีเฟรช</button><button class="btn sm" data-sr="xl">ดาวน์โหลด Excel</button><label class="btn sm" style="cursor:pointer">นำเข้ารายการ Consumable<input id="srxl" type="file" accept=".xlsx,.xls,.csv" hidden></label>${prBtn()}`;
   const h = head('แจ้งขอจากพนักงาน', 'พนักงานแจ้งของใกล้หมด/หมด พร้อมจำนวนที่นับจริง · เทียบกับยอด SL8 · กดเปลี่ยนสถานะตามงานจริง', acts);
   const warn = !SY.on ? '<div class="srbar bad">ยังไม่ได้เชื่อม Google Sheet</div>' : SR.err ? `<div class="srbar bad">${esc(SR.err)}</div>` : SR.srv===null ? '<div class="srbar">กำลังโหลด...</div>' : '';
-  const kpi = `<div class="srkpi"><div class="r"><b>${nOut}</b><span>หมดแล้ว</span></div><div class="a"><b>${nLow}</b><span>ใกล้หมด</span></div><div class="n"><b>${nNew}</b><span>ยังไม่รับทราบ</span></div><div class="x"><b>${nFar}</b><span>ยอดไม่ตรง SL8 (≥10%)</span></div></div>`;
+  const kpi = `<div class="srkpi k5"><div class="r"><b>${nOut}</b><span>หมดแล้ว</span></div><div class="a"><b>${nLow}</b><span>ใกล้หมด</span></div><div class="b"><b>${nMv}</b><span>แจ้งย้ายตำแหน่ง</span></div><div class="n"><b>${nNew}</b><span>ยังไม่รับทราบ</span></div><div class="x"><b>${nFar}</b><span>ยอดไม่ตรง SL8 (≥10%)</span></div></div>`;
   const fl = `<div class="srtabs sm">${[['open','เปิดอยู่',op.length],['far','ยอดไม่ตรง',nFar],['done','ปิดแล้ว',0],['all','ทั้งหมด',0]].map(([k,l,n])=>`<button class="${f===k?'on':''}" data-sr="af:${k}">${l}${n?` <i>${n}</i>`:''}</button>`).join('')}</div>`;
   const rows = srAdminRows();
   const tb = rows.length ? `<div class="srtw"><table class="t srt"><thead><tr><th>แจ้งเมื่อ</th><th>รายการ</th><th>แจ้ง</th><th class="n">นับได้</th><th class="n">SL8</th><th class="n">ส่วนต่าง</th><th class="n">สั่งอยู่</th><th>คนแจ้ง</th><th>สถานะ</th><th></th></tr></thead><tbody>${rows.map(r=>{
-      const d = num(r.diff), nx = NEXT[r.status];
-      return `<tr class="${isOpen(r)?'':'closed'}"><td class="mono">${fmtT(r.time)}</td><td><div class="mono srtcode">${esc(r.item)}</div>${isOpen(r)?prChip(prOf(r.item)):''}<b>${esc(descOf(r)||'-')}</b><div class="d">${r.uom?'หน่วย '+esc(r.uom):''}</div>${r.note?`<div class="d">หมายเหตุ: ${esc(r.note)}</div>`:''}${num(r.want)?`<div class="srwant">ขอให้สั่ง <b class="mono">${nf(num(r.want))}</b> ${esc(r.uom||'')}</div>`:''}${r.why?`<div class="d">เหตุผลที่แจ้งซ้ำ: ${esc(r.why)}</div>`:''}</td><td>${r.urg==='urgent'?'<span class="chip c-r">ด่วน</span> ':''}${kindChip(r.kind)}</td>
+      const d = num(r.diff), mv = r.kind==='move', nx = mv ? (isOpen(r) ? 'moved' : '') : NEXT[r.status];
+      return `<tr class="${isOpen(r)?'':'closed'}"><td class="mono">${fmtT(r.time)}</td><td><div class="mono srtcode">${esc(r.item)}</div>${isOpen(r)?prChip(prOf(r.item)):''}<b>${esc(descOf(r)||'-')}</b><div class="d">${r.uom?'หน่วย '+esc(r.uom):''}</div>${r.note?`<div class="d">หมายเหตุ: ${esc(r.note)}</div>`:''}${num(r.want)?`<div class="srwant">ขอให้สั่ง <b class="mono">${nf(num(r.want))}</b> ${esc(r.uom||'')}</div>`:''}${r.why?`<div class="d">เหตุผลที่แจ้งซ้ำ: ${esc(r.why)}</div>`:''}${mv?`<div class="srmvto">ย้ายจาก <b class="mono">${esc(r.oldLoc||'-')}</b> ไป <b class="mono">${esc(r.newLoc||'-')}</b></div>`:''}</td><td>${r.urg==='urgent'?'<span class="chip c-r">ด่วน</span> ':''}${kindChip(r.kind)}</td>
         <td class="n mono"><b>${esc(r.qty)}</b></td><td class="n mono">${r.sl8===''?'<span class="d">-</span>':esc(r.sl8)}</td>
         <td class="n mono ${far(r)?'srfar':''}">${d==null?'<span class="d">-</span>':(d>0?'+':'')+nf(d)}${far(r)?'<div><span class="chip c-r">ไม่ตรง</span></div>':''}</td><td class="n mono">${r.ordered===''||+r.ordered===0?'<span class="d">0</span>':esc(r.ordered)}</td>
         <td>${esc(r.user||'-')}</td><td>${stChip(r.status)}${r.pr?`<div class="mono d">PR ${esc(r.pr)}</div>`:''}</td>
-        <td class="sract">${nx?`<button class="btn sm pri" data-sr="next:${esc(r.id)}">${esc(SR_ST[nx][0])}</button>`:''}${isOpen(r)?`<button class="btn sm" data-sr="set:${esc(r.id)}:cancel" title="ยกเลิก">ยกเลิก</button>`:''}</td></tr>`; }).join('')}</tbody></table></div>`
+        <td class="sract">${nx?`<button class="btn sm pri" data-sr="${mv?'set':'next'}:${esc(r.id)}${mv?':moved':''}">${mv?'อนุมัติย้าย':esc(SR_ST[nx][0])}</button>`:''}${isOpen(r)?`<button class="btn sm" data-sr="set:${esc(r.id)}:cancel" title="${mv?'ไม่อนุมัติ':'ยกเลิก'}">${mv?'ไม่อนุมัติ':'ยกเลิก'}</button>`:''}</td></tr>`; }).join('')}</tbody></table></div>`
     : `<p class="d" style="padding:18px">${f==='open'?'ไม่มีรายการค้าง':'ไม่มีรายการ'}</p>`;
   const foot = `<p class="d" style="font-size:12px;margin-top:8px">ส่วนต่าง = นับได้ − SL8 On Hand ณ ตอนแจ้ง (ยอด SL8 จากไฟล์ที่นำเข้าล่าสุด) · "ไม่ตรง" = ต่างกันตั้งแต่ 10% ควรตรวจนับและปรับยอดใน SL8 · รายการ Consumable ในระบบ ${nf(SR.items.length)} รายการ · ${prSrc()}</p>`;
   return h + warn + kpi + panel('รายการแจ้งขอ', fl + tb + foot, {flush:false});
@@ -638,21 +650,63 @@ function srItem(code){
   if (!IMv().rows) return `<div class="swrap">${top}<p class="sfoot">กำลังโหลดรายการสินค้า...</p></div>`;
   const i = info(code);
   if (!i) { const MA = window.DSS.MA; return `<div class="swrap">${top}<div class="srbar bad">${MA && !MA.rows && !MA.err ? 'กำลังค้นใน Master ทั้งหมด รอสักครู่...' : `ไม่พบรหัส <b class="mono">${esc(code)}</b> ในรายการสินค้า`}</div></div>`; }
-  const c = ccOf(i[0]), s = stockOf(i[0]), loc = locAll(i[0]), p = prOf(i[0]), o = openFor(i[0]), u = i[2];
-  const at = SY.itemsAt || (IMv().meta && IMv().meta.at) || '';
-  const box = (l, v, cls='') => `<div class="iqv ${cls}"><span>${l}</span><b class="mono">${v}</b></div>`;
+  const c = ccOf(i[0]), s = stockOf(i[0]), loc = locAll(i[0]), p = prOf(i[0]), o = openFor(i[0]), mo = openMove(i[0]), u = i[2];
+  /* On Hand = the SL8 file the Admin imported last: show its date, orange when it is not today's */
+  const at = SY.itemsAt || (IMv().meta && IMv().meta.at) || '', today = !!at && dKey(new Date(at))===dKey(new Date());
+  const asOf = at ? `<small class="${today?'':'iqold'}">ยอด ณ ${fmtT(at)}${today?'':' (ยังไม่ใช่ของวันนี้)'}</small>` : '<small class="iqold">ยังไม่มีวันที่นำเข้า</small>';
+  /* coming = SL8 Ordered (bought, not received yet). No PO / PR numbers here. */
+  const pq = p && num(p.qty) ? ` ${nf(num(p.qty))} ${esc(p.uom||u||'')}` : '';
+  const coming = s.ord > 0 ? `<small>สั่งแล้ว รอรับเข้า</small>` : p ? `<small>${p.po ? 'สั่งแล้ว' + pq + ' ยอด SL8 ยังไม่ขึ้น' : 'เปิด PR แล้ว' + pq + ' รอสั่ง'}</small>` : `<small>ไม่มีของกำลังมา</small>`;
+  const box = (l, v, cls='', sub='') => `<div class="iqv ${cls}"><span>${l}</span><b class="mono">${v}</b>${sub}</div>`;
   const stv = c ? ccSt(c.st) : '<span class="chip c-n">ไม่มีข้อมูลยอดใช้</span>';
-  const ord = s.ord==null ? '-' : nf(s.ord);
   return `<div class="swrap iq">${top}
     <div class="iqhead"><strong class="srcode mono">${esc(i[0])}</strong><b>${esc(i[1]||'-')}</b>
       <span>${u?'หน่วย '+esc(u):''}</span>
       <div class="iqloc"><span>ตำแหน่ง</span><b class="mono" ${loc?'':'style="color:var(--r)"'}>${esc(loc||'ไม่มี Location')}</b></div></div>
-    <div class="iqgrid">${box('On Hand (SL8)', s.oh==null ? '-' : nf(s.oh), c && c.st==='urgent' ? 'bad' : '')}${box('Ordered (SL8)', ord)}${box('Min', c && c.avg ? f1(c.min) : '-')}${box('Max', c && c.avg ? f1(c.max) : '-')}</div>
-    <div class="iqst">สถานะ ${stv}${c && c.days!=null ? ` · พอใช้ประมาณ ${daysTxt(c)}` : ''}${p ? ' ' + prChip(p) : ''}</div>
+    <div class="iqgrid">${box('On Hand', s.oh==null ? '-' : nf(s.oh), c && c.st==='urgent' ? 'bad' : '', asOf)}${box('กำลังมา', s.ord==null ? '-' : nf(s.ord), s.ord > 0 ? 'come' : '', coming)}${box('Min', c && c.avg ? f1(c.min) : '-')}${box('Max', c && c.avg ? f1(c.max) : '-')}</div>
+    <div class="iqst">สถานะ ${stv}${c && c.days!=null ? ` · พอใช้ประมาณ ${daysTxt(c)}` : ''}</div>
     ${c ? '' : '<p class="srhint" style="margin:6px 0 0">รายการนี้ยังไม่อยู่ในไฟล์ Consumable จึงยังไม่มี Min / Max</p>'}
-    ${o ? `<div class="srnote">แจ้งขอค้างอยู่: ${kindChip(o.kind)} ${o.urg==='urgent'?'<span class="chip c-r">ด่วน</span> ':''}โดย <b>${esc(o.user||'-')}</b> เมื่อ ${fmtT(o.time)} · ${stChip(o.status)}${o.pr?` · PR ${esc(o.pr)}`:''}${num(o.want)?` · ขอให้สั่ง ${nf(num(o.want))} ${esc(u||'')}`:''}</div>` : ''}
-    <button type="button" class="sbtn pri" data-sr="itemreq:${esc(i[0])}"><b>${o ? 'แจ้งเพิ่ม / อัปเดตจำนวน' : 'แจ้งขอเปิด PR'}</b></button>
-    <p class="sfoot">ยอด SL8 จากไฟล์ที่นำเข้า${at ? ' ' + fmtT(at) : ''} · Min / Max คำนวณโดยระบบ (หน้า ควบคุมวัสดุสิ้นเปลือง)${SR.prAt ? ' · ' + prSrc() : ''}</p></div>`;
+    ${o ? `<div class="srnote">แจ้งขอค้างอยู่: ${kindChip(o.kind)} ${o.urg==='urgent'?'<span class="chip c-r">ด่วน</span> ':''}นับได้ ${esc(o.qty)} ${esc(u||'')} โดย <b>${esc(o.user||'-')}</b> เมื่อ ${fmtT(o.time)} · ${stChip(o.status)}${num(o.want)?` · ขอให้สั่ง ${nf(num(o.want))} ${esc(u||'')}`:''}</div>` : ''}
+    ${mo ? `<div class="srnote">แจ้งย้ายค้างอยู่: ไป <b class="mono">${esc(mo.newLoc)}</b> โดย <b>${esc(mo.user||'-')}</b> เมื่อ ${fmtT(mo.time)} · ${stChip(mo.status)} รอแอดมินอนุมัติ</div>` : ''}
+    <button type="button" class="sbtn pri" data-sr="itemreq:${esc(i[0])}"><b>${o ? 'แจ้งเพิ่ม / อัปเดตจำนวน' : 'แจ้งขอเปิด PR'}</b><span>ใส่จำนวนที่เหลือจริง + จำนวนที่ขอให้สั่ง</span></button>
+    ${SR.mv && SR.mv.code===i[0] ? mvForm(i, loc) : `<button type="button" class="sbtn iqmv" data-sr="mv:${esc(i[0])}"><b>แจ้งย้ายตำแหน่ง</b><span>ของไม่ได้อยู่ที่ตำแหน่งนี้ หรือย้ายไปเก็บที่อื่นแล้ว</span></button>`}
+    <p class="sfoot">On Hand / กำลังมา จากไฟล์ SL8 ที่นำเข้า${at ? ' ' + fmtT(at) : ''} · Min / Max คำนวณโดยระบบ (หน้า ควบคุมวัสดุสิ้นเปลือง)</p></div>`;
+}
+/* แจ้งย้ายตำแหน่ง: new location (type or scan the shelf QR) + the real count. The Admin approves it, then the location
+   in the Locations tab changes (Code.gs srSet "moved"). */
+function mvForm(i, loc){
+  const m = SR.mv;
+  return `<fieldset class="srstep iqmvf"><legend><i>↔</i>แจ้งย้ายตำแหน่ง</legend>
+    <p class="srhint" style="margin:0 0 8px">ตำแหน่งในระบบตอนนี้: <b class="mono">${esc(loc||'-')}</b></p>
+    <label class="srlbl">ตำแหน่งใหม่ (ที่ของอยู่จริง) <em class="srreq">ต้องใส่</em><span class="camrow"><input id="srmvloc" class="srin mono" value="${esc(m.loc)}" placeholder="เช่น S03-1-2" autocomplete="off" autocapitalize="characters" spellcheck="false"><button type="button" class="scam" data-cam="srmvloc" aria-label="สแกน QR ชั้นวาง">📷</button></span></label>
+    <label class="srlbl">จำนวนที่เหลือจริง${i[2]?` (${esc(i[2])})`:''} <em class="srreq">ต้องใส่</em><input id="srmvqty" class="srin mono" type="number" inputmode="decimal" min="0" step="any" value="${esc(m.qty)}" autocomplete="off"></label>
+    <label class="srlbl">หมายเหตุ (ไม่ใส่ก็ได้)<input id="srmvnote" class="srin" value="${esc(m.note)}" placeholder="เช่น ย้ายมารวมกับขนาดเดียวกัน" autocomplete="off"></label>
+    ${m.msg?`<div class="srerr" role="alert">${esc(m.msg)}</div>`:''}
+    <div class="iqmvb"><button type="button" class="sbtn" data-sr="mvx">ยกเลิก</button><button type="button" class="sbtn pri" data-sr="mvsend" ${m.sending?'disabled':''}><b>${m.sending?'กำลังส่ง...':'ส่งแจ้งย้าย'}</b></button></div></fieldset>`;
+}
+const normLoc2 = v => { let s = String(v||'').trim(); const h = s.search(/[#?]/); if (/^https?:/i.test(s) && h >= 0) s = s.slice(h+1).replace(/^[a-z]+=/i,''); return s.replace(/\s+/g,' ').toUpperCase(); };
+async function mvSend(){
+  const m = SR.mv; if (!m || m.sending) return; const i = info(m.code); if (!i) return;
+  const g = id => document.getElementById(id); if (g('srmvloc')) m.loc = g('srmvloc').value; if (g('srmvqty')) m.qty = g('srmvqty').value; if (g('srmvnote')) m.note = g('srmvnote').value;
+  const loc = normLoc2(m.loc), cur = locAll(i[0]), q = String(m.qty).trim();
+  if (!loc || /^stock$/i.test(loc)) { m.msg = 'ใส่ตำแหน่งใหม่ก่อน เช่น S03-1-2'; return render(); }
+  if (cur.split(' / ').some(x=>x.toUpperCase()===loc)) { m.msg = 'ตำแหน่งนี้ตรงกับในระบบอยู่แล้ว'; return render(); }
+  if (q==='' || isNaN(+q) || +q<0) { m.msg = 'ใส่จำนวนที่เหลือจริงก่อน'; return render(); }
+  const row = {id:newId(), cat:(SR.items.find(r=>r[0].toUpperCase()===i[0].toUpperCase())||[])[3]||'consum', item:i[0], kind:'move', qty:+q, note:m.note.trim(), newLoc:loc, oldLoc:cur, device:/Mobi|Android/i.test(navigator.userAgent)?'mobile':'pc'};
+  m.msg = ''; m.sending = true; render();
+  let pend = false;
+  try { const j = await sheetPost({action:'srAdd', rows:[row]}); if (j.bad && j.bad.length) { m.sending = false; m.msg = 'ระบบไม่รับข้อมูลนี้ ตรวจตำแหน่งและจำนวนแล้วส่งใหม่'; return render(); } }
+  catch(e) {
+    if (e instanceof AuthError) { m.sending = false; return render(); }
+    if (/unknown action/i.test(e.message||'')) { m.sending = false; m.msg = 'Apps Script ยังไม่มีส่วน "แจ้งขอ" ให้หัวหน้าอัปเดต Code.gs ก่อน'; return render(); }
+    queue('srAdd', [row]); pend = true;                       /* offline: sent again by the normal sync */
+  }
+  addMine(row.id);
+  const o = openMove(i[0]);
+  if (o) Object.assign(o, {qty:row.qty, newLoc:loc}); else SR.rows.push({...row, desc:i[1], uom:i[2], time:new Date().toISOString(), user:AUTH.user||'', status:'new', _pend:pend});
+  SR.mv = null; navBadge(); cacheSave(); render();
+  toast(pend ? 'บันทึกแล้ว ยังไม่มีเน็ต ระบบจะส่งให้เองเมื่อเชื่อมต่อได้' : `แจ้งย้าย ${i[0]} ไป ${loc} แล้ว รอแอดมินอนุมัติ`);
+  if (!pend) setTimeout(()=>srLoad(), 800);
 }
 
 /* ---------- Smart Warehouse: item QR labels ----------
@@ -744,8 +798,12 @@ st.textContent = `
 .srreq{color:var(--r);font-style:normal;font-size:13px}
 .srerr{background:var(--rb);color:var(--r);border-radius:10px;padding:10px 12px;font-weight:600}
 .srkpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}.srkpi div{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 14px;border-left:4px solid var(--gr)}.srkpi b{font-size:24px;display:block}.srkpi span{font-size:12px;color:var(--mut)}
-.srkpi .r{border-left-color:var(--r)}.srkpi .a{border-left-color:var(--a)}.srkpi .n{border-left-color:var(--bl)}.srkpi .x{border-left-color:#7a3fb5}
-@media(max-width:700px){.srkpi{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.srkpi .r{border-left-color:var(--r)}.srkpi .a{border-left-color:var(--a)}.srkpi .n{border-left-color:var(--bl)}.srkpi .x{border-left-color:#7a3fb5}.srkpi .b{border-left-color:var(--navy)}.srkpi.k5{grid-template-columns:repeat(5,minmax(0,1fr))}
+/* Stock inquiry: date of the SL8 figure, coming qty, location move */
+.iqv small{font-size:11.5px;color:var(--mut);line-height:1.25}.iqv small.iqold{color:#a05f00;font-weight:700}.iqv.come{border-color:#9fbde6;background:#f2f7fe}.iqv.come b{color:var(--navy)}
+.sbtn.iqmv{margin-top:10px;background:#fff;border:1.5px dashed #8aa3c4}.sbtn.iqmv b{color:var(--navy)}.iqmvf{margin-top:12px}.iqmvf .srlbl{margin-top:8px}.iqmvb{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:12px}.iqmvb .sbtn{min-height:52px}
+.srmvto{margin-top:4px;font-size:13px;color:var(--navy)}
+@media(max-width:700px){.srkpi,.srkpi.k5{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .srbar{background:var(--blb);color:var(--bl);border-radius:10px;padding:10px 12px;margin-bottom:10px}.srbar.bad{background:var(--rb);color:var(--r)}
 .srt td{vertical-align:top}
 .srkpi button{font:inherit;text-align:left;cursor:pointer;background:#fff;border:1px solid var(--line);border-left-width:4px;color:inherit}.srkpi button:hover{background:#f6f9fe}.cclist label[hidden]{display:none}.srkpi button.on{outline:2px solid var(--navy);outline-offset:-1px}
