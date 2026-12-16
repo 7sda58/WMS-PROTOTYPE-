@@ -7,7 +7,7 @@
 <title>Digital Stock System</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
 /* VOICE work: enterprise warehouse software used on the shop floor
    IDEA a real WMS console: fixed navy sidebar, dense tables, one status language
@@ -18,7 +18,7 @@
 :root{color-scheme:light;--navy:#14284b;--navy2:#1e3a68;--navy3:#2b4c82;--blue:#1f56b8;--bg:#f2f4f7;--panel:#fff;--line:#dde2ea;--line2:#eef1f5;--ink:#141d2b;--mut:#5a6577;--g:#1d8049;--gb:#e5f3ea;--a:#a05f00;--ab:#fdf1d8;--r:#c0352b;--rb:#fbe8e6;--bl:#1f56b8;--blb:#e7eefb;--gr:#5a6577;--grb:#eef0f4}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "IBM Plex Sans","IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip}
 button,input,select{font:inherit;color:inherit}
 .mono{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:12.5px}
 .app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100%}
@@ -201,7 +201,7 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}
 .leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
 .fig{position:relative;height:240px}
 .fig>svg{position:absolute;inset:0;width:100%;height:100%}
-.fig text{font:12px "IBM Plex Sans",sans-serif;fill:var(--mut)}
+.fig text{font:12px "IBM Plex Sans","IBM Plex Sans Thai",sans-serif;fill:var(--mut)}
 .db{display:grid;grid-template-columns:minmax(130px,max-content) minmax(0,1fr) max-content;gap:10px 12px;align-items:center;font-size:12.5px}
 .db .tr{position:relative;height:18px}
 .db .tr::before{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:var(--line)}
@@ -599,6 +599,7 @@ tr[data-q][hidden],.rxitem[hidden]{display:none}
 .ovgrid{grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:14px}
 .ovc{border:1px solid #dfe5ee;border-left:4px solid #c3cad6;border-radius:12px;padding:12px 14px;gap:1px;transition:box-shadow .15s}
 .ovc:hover{box-shadow:0 2px 10px rgba(20,40,75,.08)}
+.ovgh{font-size:12.5px;font-weight:700;color:#5b6575;letter-spacing:.02em;margin:0 0 6px 2px}
 .ovc .ovn{font-size:30px}.ovc .ovn small{font-size:16px}.ovc b{font-size:15px}.ovc .ove{display:none}
 .ovc .ovs{font-size:12.5px;color:#5b6575;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ovc.red{border-left-color:var(--r)}.ovc.amber{border-left-color:#e2a33a}.ovc.green{border-left-color:var(--g)}.ovc.green .ovn{color:var(--g)}.ovc.zero .ovn{color:#9aa3b2}
@@ -687,11 +688,41 @@ tr[data-q][hidden],.rxitem[hidden]{display:none}
   .rxitem{padding:10px 12px}
 }
 @media(max-width:600px){.tmeta .dt,.tmeta .sh{display:none}.content{padding-top:12px}.phead h1{font-size:20px}.locs{grid-template-columns:1fr}.hb{grid-template-columns:minmax(90px,max-content) minmax(0,1fr) 54px}.db{grid-template-columns:minmax(100px,max-content) minmax(0,1fr) max-content}.vsum{grid-template-columns:1fr 1fr 1fr}}
+/* ---------- PC: collapsible menu (☰), page transitions, small polish. Phones keep their own layout ---------- */
+.sidebtn{display:none}
+.nav{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) transparent;position:relative}
+.nav::-webkit-scrollbar{width:6px}.nav::-webkit-scrollbar-track{background:transparent}.nav::-webkit-scrollbar-thumb{background:rgba(255,255,255,.18);border-radius:3px}.nav::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.3)}
+@media(min-width:981px){
+  .brand{flex-wrap:wrap;row-gap:8px}.brand>div{flex-basis:100%;order:3}.sidebtn{order:2;margin-left:auto}
+  body.navmini .sidebtn{margin:0}
+  .sidebtn{display:grid;place-items:center;flex:none;width:34px;height:34px;border:0;border-radius:7px;background:rgba(255,255,255,.08);color:#fff;cursor:pointer;transition:background .15s}.sidebtn:hover{background:rgba(255,255,255,.18)}
+  .app{transition:grid-template-columns .24s ease}
+  .side{overflow:hidden}
+  .ni{position:relative;z-index:1;transition:background .15s,color .15s}.ni.on{background:transparent}
+  .navpill{position:absolute;top:0;left:8px;right:8px;height:0;border-radius:6px;background:var(--navy3);z-index:0;pointer-events:none}
+  .navpill.anim{transition:transform .22s ease,height .22s ease}
+  .ni .nl,.grp,.brand>div,.sfoot{transition:opacity .15s}
+  body.navmini:not(.staff) .app{grid-template-columns:64px minmax(0,1fr)}
+  body.navmini .ni{justify-content:center;padding:9px 0}
+  body.navmini .ni .nl,body.navmini .brand>div,body.navmini .sfoot{opacity:0;pointer-events:none;position:absolute;width:1px;overflow:hidden}
+  body.navmini .grp{height:1px;padding:0;margin:10px 12px;background:rgba(255,255,255,.12);font-size:0}
+  body.navmini .ni .bd{position:absolute;top:2px;right:6px;margin:0;padding:0 5px;font-size:10px;line-height:15px;min-width:15px;text-align:center}
+  body.navmini .brand{justify-content:center;padding:14px 6px}body.navmini .brand .blogo{display:none}
+  body.navmini .navpill{left:8px;right:8px}
+  body.scrolled .top{box-shadow:0 2px 10px rgba(15,30,60,.08)}
+  .btn{transition:background .15s,border-color .15s,box-shadow .15s}.btn:hover{box-shadow:0 1px 3px rgba(15,30,60,.12)}
+  .t tbody tr{transition:background .12s}
+}
+@media(min-width:981px) and (prefers-reduced-motion:no-preference){
+  .content.pgin{animation:pgin .24s ease both}
+  @keyframes pgin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+}
+@media(prefers-reduced-motion:reduce){.app,.navpill.anim{transition:none!important}}
 </style>
 
 <div class="app">
   <aside class="side" id="side">
-    <div class="brand"><img class="blogo" id="blogo" alt="Heil Trailer"><div><b>Digital Stock</b><span>Heil Trailer Asia Limited</span></div></div>
+    <div class="brand"><button class="sidebtn" id="sideBtn" type="button" aria-label="ย่อ/ขยายเมนู" title="ย่อ/ขยายเมนู"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><img class="blogo" id="blogo" alt="Heil Trailer"><div><b>Digital Stock</b><span>Heil Trailer Asia Limited</span></div></div>
     <nav class="nav" id="nav"></nav>
     <div class="sfoot">
       <div><span class="dot"></span>Mock data, Phase 01 prototype</div>
@@ -815,7 +846,7 @@ const logoReady = () => LOGO_IMG.complete && LOGO_IMG.naturalWidth > 0 ? Promise
 function drawLabel(l, box, nbox){
   if (l.itemOnly) return drawItemLabel(l);
   const W = 1181, H = 886, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
-  const F = (s,w=500,mono) => `${w} ${s}px ${mono?'"IBM Plex Mono",ui-monospace,monospace':'"IBM Plex Sans","Noto Sans Thai",Tahoma,sans-serif'}`;
+  const F = (s,w=500,mono) => `${w} ${s}px ${mono?'"IBM Plex Mono",ui-monospace,monospace':'"IBM Plex Sans","IBM Plex Sans Thai","Noto Sans Thai",Tahoma,sans-serif'}`;
   const sundry = !l.item, P = 40;
   x.fillStyle = '#fff'; x.fillRect(0,0,W,H); x.strokeStyle = '#000'; x.lineWidth = 6; x.strokeRect(14,14,W-28,H-28); x.fillStyle = '#000'; x.textBaseline = 'top';
   /* header: logo | label type + date */
@@ -849,7 +880,7 @@ function drawLabel(l, box, nbox){
 /* Item label: QR = the item code only (no PO, no box). For finding / checking an item, not for receiving. */
 function drawItemLabel(l){
   const W = 1181, H = 886, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
-  const F = (s,w=500,mono) => `${w} ${s}px ${mono?'"IBM Plex Mono",ui-monospace,monospace':'"IBM Plex Sans","Noto Sans Thai",Tahoma,sans-serif'}`, P = 40;
+  const F = (s,w=500,mono) => `${w} ${s}px ${mono?'"IBM Plex Mono",ui-monospace,monospace':'"IBM Plex Sans","IBM Plex Sans Thai","Noto Sans Thai",Tahoma,sans-serif'}`, P = 40;
   x.fillStyle = '#fff'; x.fillRect(0,0,W,H); x.strokeStyle = '#000'; x.lineWidth = 6; x.strokeRect(14,14,W-28,H-28); x.fillStyle = '#000'; x.textBaseline = 'top';
   const lh = 96; if (LOGO_IMG.naturalWidth) x.drawImage(LOGO_IMG, P, 34, lh*LOGO_IMG.naturalWidth/LOGO_IMG.naturalHeight, lh); else { x.font = F(44,700); x.fillText('HEIL TRAILER', P, 58); }
   x.textAlign = 'right'; x.font = F(38,700); x.fillText('ITEM LABEL', W-P, 40); x.font = F(28,500); x.fillText('ป้ายรหัสสินค้า', W-P, 92); x.textAlign = 'left';
@@ -950,7 +981,13 @@ P.overview = () => {
   const moved = SL.filter(r=>r.status==='stored' && r.planLoc && r.loc && String(r.loc).toUpperCase()!==String(r.planLoc).toUpperCase() && !fixedLater(r)).slice(-30).reverse();
   const noLoc = M.incomingPlan.filter(r=>r.item && !r.loc && r.inMaster!==false);
   const card = (n, th, en, sub, tone, id) => `<button class="ovc ${tone}" data-ov="${id}"><span class="ovn">${n}</span><b>${th}</b><span class="ove">${en}</span><span class="ovs">${sub}</span></button>`;
-  const sel = ['today','late','wait'].includes(S.ov) ? S.ov : 'today';
+  /* issuing (ใบเบิก) and, from sreq.js, staff requests + consumables */
+  const rqNew = RQ.list.filter(r=>r.status==='new'), rqKey = RQ.list.filter(r=>r.status==='printed');
+  const rqOld = rqKey.filter(r=>r.printedAt && Date.now()-Date.parse(r.printedAt) >= 3*864e5).length;
+  const SRO = typeof window.srOverview==='function' ? window.srOverview() : null;
+  const sel = ['today','late','wait','rq','sreq','cc'].includes(S.ov) ? S.ov : 'today';
+  const rqTable = rows => rows.length ? table([{h:'เลขที่',f:r=>`<span class="mono">${esc(r.no)}</span>`},{h:'ขอเมื่อ',f:r=>rqTime(r.createdAt),c:'nw'},{h:'ผู้เบิก',f:r=>esc(r.name)},{h:'แผนก / ฝ่าย',f:r=>`${esc(r.section)}<br><span class="d">${esc(r.dept)}</span>`},{h:'รายการ',f:r=>rqLines(r).length,c:'num'},{h:'สถานะ',f:rqChip}], rows) : '<p class="ovempty">ไม่มีใบเบิกค้าง</p>';
+  const wrap = h => `<div class="scroll">${h}</div>`;
   const poRow = x => { const o = sel==='today' ? x.on(today) : null; return {po:x.po, sup:x.ls[0]?.supplier||'', date:o?fmtD(new Date()):x.d?fmtD(x.d):'-', late:o?0:x.late, prog:o?`${o.done}/${o.n}`:`${x.done}/${x.ls.length}`, open:o?o.done<o.n:x.open}; };
   const poTable = rows => rows.length ? table([{h:'PO',f:r=>`<span class="mono">${esc(r.po)}</span>`},{h:'ผู้ขาย',k:'sup'},{h:'วันนัด',k:'date',c:'nw'},{h:'รับแล้ว (รายการ)',k:'prog',c:'num'},{h:'สถานะ',f:r=>!r.open?'<span class="chip c-g">รับครบ</span>':r.late>0?`<span class="chip c-r">ค้าง ${r.late} วัน</span>`:'<span class="chip c-a">รอรับ</span>'}], rows.map(poRow)) : '<p class="ovempty">ไม่มีรายการ</p>';
   const boxTable = rows => rows.length ? table([{h:'ป้าย',f:r=>`<span class="mono">${esc(r.label||r.code)}</span>`},{h:'สินค้า',f:r=>esc(r.desc)},{h:'PO',f:r=>`<span class="mono">${esc(r.po)}</span>`},{h:'จำนวน',f:r=>`${esc(r.qty)} ${esc(r.uom)}`,c:'num'},{h:'Location',f:r=>r.plan||r.loc?`<span class="mono">${esc(r.plan||r.loc)}</span>`:'<span class="chip c-r">ไม่มี</span>'},{h:'รอมา',f:r=>esc(r.age||r.time||'')}], rows) : '<p class="ovempty">ไม่มีรายการ</p>';
@@ -958,7 +995,10 @@ P.overview = () => {
     today: ['PO ที่นัดส่งวันนี้', 'รายการตามแผนรับเข้าของวันนี้ และรับไปแล้วกี่รายการ', poTable(tdy)],
     late: ['PO ค้างรับ', 'เลยวันนัดแล้วแต่ยังรับไม่ครบ ควรตามผู้ขาย หรือลบ PO ที่ไม่ใช้แล้ว (ในหน้าพนักงาน)', poTable(late)],
     wait: ['กล่องรอจัดเก็บ', 'สแกนรับแล้ว แต่ยังไม่ได้นำขึ้นชั้น (รวมของไม่มีรหัสไอเทม)', boxTable(wait)],
-    pick: ['ไม่มีรหัสไอเทม รอผู้ใช้มารับ', 'ของสั่งเฉพาะงาน ไม่ต้องจัดเก็บ รอแผนกที่สั่งมารับ', boxTable(pick)]
+    pick: ['ไม่มีรหัสไอเทม รอผู้ใช้มารับ', 'ของสั่งเฉพาะงาน ไม่ต้องจัดเก็บ รอแผนกที่สั่งมารับ', boxTable(pick)],
+    rq: ['ใบเบิกค้าง', 'รอพิมพ์ และพิมพ์แล้วแต่ยังไม่คีย์เข้า SL8 · จัดการได้ที่หน้า เบิกอุปกรณ์สิ้นเปลือง', rqTable([...rqNew, ...rqKey])],
+    sreq: ['แจ้งขอจากพนักงาน', 'รายการที่ยังเปิดอยู่ (แจ้งใหม่ขึ้นก่อน) · เปลี่ยนสถานะได้ที่หน้า แจ้งขอจากพนักงาน', SRO ? wrap(SRO.reqT) : ''],
+    cc: ['วัสดุสิ้นเปลืองที่ต้องเปิด PR', 'Urgent (On Hand + Ordered ≤ Min) และยังไม่มี PR · ใกล้หมดก่อนขึ้นก่อน · รายละเอียดที่หน้า ควบคุมวัสดุสิ้นเปลือง', SRO ? wrap(SRO.ccT) : '']
   }[sel];
   const scans = SL.slice(-10).reverse(), shortL = shortNow().slice(-30).reverse();
   /* what the supervisor should do next, most urgent first */
@@ -970,17 +1010,28 @@ P.overview = () => {
     wait.length && [oldW && wait[0].t && Date.now()-wait[0].t>=864e5 ? 'r' : 'a', `นำของขึ้นชั้น ${wait.length} กล่อง`, oldW ? 'รอนานสุด ' + oldW : 'สแกนรับแล้ว ยังไม่ขึ้นชั้น', 'ไปหน้าจัดเก็บ ›', 'data-go="putaway"'],
     shortL.length && ['a', `ตรวจของรับไม่ครบ / ไม่ตรงแผน ${shortL.length} รายการ`, 'ดูรายละเอียดด้านล่าง', '', ''],
     moved.length && ['a', `ตรวจกล่องที่วางไม่ตรงตำแหน่งระบบ ${moved.length} กล่อง`, 'แก้ได้ที่หน้า จัดเก็บ > จัดเก็บแล้ว', 'ไปหน้าจัดเก็บ ›', 'data-go="putaway"'],
+    SRO && SRO.nNew && [SRO.nOut ? 'r' : 'a', `รับทราบแจ้งขอจากพนักงาน ${SRO.nNew} รายการ`, SRO.nOut ? `มีของหมดแล้ว ${SRO.nOut} รายการ` : 'พนักงานแจ้งของใกล้หมด', 'ไปหน้าแจ้งขอ ›', 'data-go="sreq"'],
+    SRO && SRO.need && [SRO.risk ? 'r' : 'a', `เปิด PR วัสดุสิ้นเปลือง ${SRO.need} รายการ`, SRO.risk ? `${SRO.risk} รายการจะขาดก่อนของมา` : 'ต่ำกว่า Min และยังไม่มี PR', 'ดูรายการ ›', 'data-ov="cc"'],
+    rqNew.length && ['a', `พิมพ์ใบเบิก ${rqNew.length} ใบ`, 'พนักงานกรอกใบเบิกแล้ว รอสโตร์พิมพ์', 'ไปหน้าใบรอพิมพ์ ›', 'data-goiss="print"'],
+    rqKey.length && [rqOld ? 'r' : 'n', `คีย์ใบเบิกเข้า SL8 ${rqKey.length} ใบ`, rqOld ? `ค้างเกิน 3 วัน ${rqOld} ใบ` : 'จ่ายของแล้ว รอคีย์ SL8', 'ไปหน้าคีย์ SL8 ›', 'data-goiss="key"'],
     noLoc.length && ['n', `กำหนด Location ให้ Item ในแผน ${noLoc.length} รายการ`, 'ควรทำก่อนของมาถึง', '', '']
   ].filter(Boolean);
   const todo = `<div class="todo">${TD_.length ? TD_.map(x=>`<button type="button" ${x[4]||'tabindex="-1"'}><i class="${x[0]}"></i><div><b>${x[1]}</b><span>${esc(x[2])}</span></div>${x[3]?`<em>${x[3]}</em>`:''}</button>`).join('') : '<div class="ok">✓ ไม่มีงานค้าง</div>'}</div>`;
   return head('ภาพรวมวันนี้', 'อัปเดตอัตโนมัติทุก 15 วินาที · แตะการ์ดเพื่อดูรายการ', `<button class="btn pri" data-s="xlout">${SV.dl}ส่งออก Excel</button>`) + `
+  <div class="ovgh">รับเข้า / จัดเก็บ</div>
   <div class="ovgrid">
     ${card(`${tDone}<small>/${tLines}</small>`, 'รับเข้าวันนี้', '', tdy.length ? `${tdy.length} PO นัดส่งวันนี้ (นับเป็นรายการ)` : 'ไม่มี PO นัดส่งวันนี้', (tLines && tDone>=tLines ? 'green ' : !tLines ? 'zero ' : '')+(sel==='today'?'on':''), 'today')}
     ${card(late.length, 'ค้างรับ', '', late.length ? 'PO เลยวันนัด ยังรับไม่ครบ' : 'ไม่มี PO ค้าง', (late.length?'red ':'zero ')+(sel==='late'?'on':''), 'late')}
     ${card(wait.length, 'รอจัดเก็บ', '', wait.length ? (oldW ? 'รอนานสุด ' + oldW : 'กล่องที่ยังไม่ขึ้นชั้น') : 'ไม่มีกล่องรอ', (wait.length?'amber ':'zero ')+(sel==='wait'?'on':''), 'wait')}
   </div>
+  <div class="ovgh">เบิกจ่าย / วัสดุสิ้นเปลือง</div>
+  <div class="ovgrid">
+    ${card(rqNew.length + rqKey.length, 'ใบเบิกค้าง', '', rqNew.length || rqKey.length ? `รอพิมพ์ ${rqNew.length} · รอคีย์ SL8 ${rqKey.length}${rqOld?` (เกิน 3 วัน ${rqOld})`:''}` : 'ไม่มีใบเบิกค้าง', (rqOld?'red ':rqNew.length||rqKey.length?'amber ':'zero ')+(sel==='rq'?'on':''), 'rq')}
+    ${card(SRO ? SRO.nNew : '-', 'แจ้งขอใหม่', '', !SRO ? 'ยังไม่ได้โหลด' : SRO.nOpen ? `เปิดอยู่ ${SRO.nOpen} รายการ${SRO.nOut?` · หมดแล้ว ${SRO.nOut}`:''}` : 'ไม่มีรายการแจ้งขอค้าง', (!SRO||!SRO.nNew ? 'zero ' : SRO.nOut ? 'red ' : 'amber ')+(sel==='sreq'?'on':''), 'sreq')}
+    ${card(SRO ? SRO.need : '-', 'ต้องเปิด PR', '', !SRO || !SRO.items ? 'ยังไม่ได้นำเข้าไฟล์ Consumable' : SRO.need ? `จะขาดก่อนของมา ${SRO.risk}${SRO.nPr?` · เปิด PR แล้ว ${SRO.nPr}`:''}` : `ครบตาม Min${SRO.nPr?` · เปิด PR แล้ว ${SRO.nPr}`:''}`, (!SRO||!SRO.need ? 'zero ' : SRO.risk ? 'red ' : 'amber ')+(sel==='cc'?'on':''), 'cc')}
+  </div>
   ${panel(`สิ่งที่ต้องทำต่อ${TD_.length?` (${TD_.length})`:''}`, todo, {flush:true, style:'margin-bottom:14px'})}
-  ${panel(detail[0], detail[2], {sub: detail[1], flush:true})}
+  <div id="ovdet" style="scroll-margin-top:70px">${panel(detail[0], detail[2], {sub: detail[1], flush:true})}</div>
   <div class="ovtwo">
     ${panel(`ตำแหน่งไม่ตรงระบบ (${moved.length})`, moved.length ? table([{h:'เวลา',k:'time',c:'nw'},{h:'สินค้า',f:r=>`${esc(r.desc)}<br><span class="mono d">${esc(r.item||'')}</span>`},{h:'ในระบบ → วางจริง',f:r=>`<span class="mono">${esc(r.planLoc)} → <b>${esc(r.loc)}</b></span>`},{h:'หมายเหตุ',f:r=>esc(r.note||'')}], moved) : '<p class="ovempty">ไม่มี ทุกกล่องวางตรงตำแหน่ง</p>', {sub:'พนักงานวางไม่ตรง Location ในระบบ แก้ได้ที่หน้า จัดเก็บ > จัดเก็บแล้ว แตะแถวแล้วกด แก้ไข', flush:true})}
     ${panel(`Item ในแผนที่ยังไม่มี Location (${noLoc.length})`, noLoc.length ? table([{h:'Item',f:r=>`<span class="mono">${esc(r.item)}</span>`},{h:'สินค้า',k:'desc'},{h:'PO',f:r=>`<span class="mono">${esc(r.po)}</span>`}], noLoc.slice(0,30)) : '<p class="ovempty">ทุก Item ในแผนมี Location แล้ว</p>', {sub:'ควรกำหนด Location ก่อนของมาถึง', flush:true})}
@@ -2348,7 +2399,7 @@ async function readPlanFile(file){
   for (const name of wb.SheetNames) {
     const a = X.utils.sheet_to_json(wb.Sheets[name], {header:1, raw:true, defval:null});
     const hi = a.findIndex(r=>r && r.some(c=>normH(c)==='po') && r.some(c=>normH(c)==='item'));
-    if (hi<0) continue;
+    if (hi<0 || a[hi].some(c=>normH(c)==='requisition')) continue;   /* the PR sheet also has PO and Item: not a delivery plan */
     const H = a[hi].map(normH), ix = k => H.indexOf(k), um = H.map((h,i)=>h==='u/m'?i:-1).filter(i=>i>=0);
     const g = (r,i) => i<0 || r[i]==null ? '' : r[i];
     /* no "Line" header (14-Dec file): use the blank-header column that holds only small whole numbers */
@@ -2548,7 +2599,8 @@ function staffHome(){
   ${Q_('href="find.html?from=app"', '#0f6b6b', '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/>', 'ค้นหาไอเทม', 'รหัส ชื่อ ตำแหน่ง')}
   ${Q_('data-s="go:store"', '#6a3fb5', '<path d="M3 21V9l9-6 9 6v12"/><path d="M7 21v-8h10v8M7 17h10"/>', 'จัดเก็บ', nWait ? `รอเก็บ ${nWait} กล่อง` : 'ไม่มีกล่องรอเก็บ')}
   ${Q_('data-s="go:receive"', '#1f56b8', IC.receiving, 'รับของเข้า', `รอรับวันนี้ ${todo} รายการ`)}
-  ${Q_('data-s="go:backlog"', '#b3261e', '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', 'ค้างรับ', nLate ? `${nLate} PO ค้างจากวันก่อน` : 'ไม่มี PO ค้าง', nLate>0, ' last')}
+  ${Q_('data-s="go:sreq"', '#c2410c', '<path d="M4 10v4h3l6 4V6L7 10z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/>', 'แจ้งขอ', window.srOpenCount && srOpenCount() ? `ที่ฉันแจ้งค้าง ${srOpenCount()} รายการ` : 'ของใกล้หมด / หมด')}
+  ${Q_('data-s="go:backlog"', '#b3261e', '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', 'ค้างรับ', nLate ? `${nLate} PO ค้างจากวันก่อน` : 'ไม่มี PO ค้าง', nLate>0)}
   </div>
   ${sundry?`<div class="snote">📦 มีของไม่มีรหัสไอเทม ${sundry} รายการ สแกนรับแล้ววางที่จุดรอจัดเก็บเหมือนของอื่น ใส่ตำแหน่งตอนเก็บขึ้นชั้น</div>`:''}
   <p class="sfoot">${SY.on ? 'ข้อมูลบันทึกลง Google Sheet จริง · ของจะนับว่ารับแล้วเมื่อสแกนป้ายครั้งแรก' : 'โหมดพนักงาน: ยังไม่ได้เชื่อม Google Sheet ข้อมูลอยู่ในเครื่องนี้เท่านั้น'}</p></div>`;
@@ -2824,12 +2876,13 @@ function stFindRes(){
   return `<div class="slist">${out.slice(0,30).map(r=>`<div class="srow"><div><b>${esc(r.d||'-')}</b><span class="mono">${esc(r.it)} · คงเหลือ ${r.oh==null?'-':nf(r.oh)} ${esc(r.u)} <small>(${r.ohSrc})</small></span></div><div class="sr"><b class="mono" ${r.loc?'':'style="color:#b3261e"'}>${esc(r.loc||'ไม่มี Location')}</b><span>ตำแหน่ง</span>${chkTag(r.it, r.cur)}${master(r.it)?`<button type="button" class="btn sm" style="margin-top:8px" data-s="itemqr:${esc(r.it)}">พิมพ์ QR</button>`:""}</div></div>`).join('')}</div>
     <p class="sfoot">${out.length ? (out.length>30?`แสดง 30 จาก ${nf(out.length)} รายการ พิมพ์เพิ่มเพื่อให้แคบลง`:`พบ ${nf(out.length)} รายการ`) : 'ไม่พบรายการ'}${MA.rows?` · Master ${nf(MA.rows.length)} รายการ (${esc(MA.at)})`:' · กำลังโหลด Master...'}</p>`;
 }
-function staffView(){ return !W.flow ? staffHome() : {receive:stReceive, putaway:stPut, issue:stIssue, find:stFind, findqr:stFindQR, scan:stScan, store:stStore, addpo:stAddPO}[W.flow](); }
+function staffView(){ return !W.flow ? staffHome() : {receive:stReceive, putaway:stPut, issue:stIssue, find:stFind, findqr:stFindQR, scan:stScan, store:stStore, addpo:stAddPO, sreq:()=>window.srStaff ? srStaff() : staffHome()}[W.flow](); }
 
 function sAct(cmd){
   const [c, a] = [cmd.split(':')[0], cmd.slice(cmd.indexOf(':')+1)];
   if (c==='home') { sReset(); if (location.hash==='#store') history.replaceState(null, '', '#staff'); }
-  else if (c==='go') { sReset(); W.flow = a==='backlog' ? 'receive' : a; if (a==='store') history.replaceState(null, '', '#store'); if (a==='backlog') W.rf = 'late'; else if (a==='receive') W.rf = 'open'; SC.res = null; if (a==='scan') setTimeout(()=>{ if (document.getElementById('wsc')) camOpen('wsc'); }, 60); if (a==='store') setTimeout(()=>contOpen('put'), 60); }
+  else if (c==='sr') { return window.srAct && srAct(a); }
+  else if (c==='go') { sReset(); if (a==='sreq' && window.srReset) srReset(); W.flow = a==='backlog' ? 'receive' : a; if (a==='store') history.replaceState(null, '', '#store'); if (a==='backlog') W.rf = 'late'; else if (a==='receive') W.rf = 'open'; SC.res = null; if (a==='scan') setTimeout(()=>{ if (document.getElementById('wsc')) camOpen('wsc'); }, 60); if (a==='store') setTimeout(()=>contOpen('put'), 60); }
   else if (c==='apadd') { AP.lines.push({item:'',desc:'',qty:1,uom:'EA'}); }
   else if (c==='apdel') { AP.lines.splice(+a,1); }
   else if (c==='apq') { const [i,dd] = a.split(':'); AP.lines[+i].qty = Math.max(1,(+AP.lines[+i].qty||1)+(+dd)); }
@@ -3526,7 +3579,9 @@ async function importSL8(file, pre){
     if (SY.on) {
       toast(`อ่านได้ ${nf(r.rows.length)} รายการ กำลังส่งขึ้น Google Sheet...`);
       const j = await sheetPost({action:'items', rows: r.rows, file: file.name}); SY.itemsAt = j.itemsAt;
-      toast(`${pre}On Hand: อัปเดต ${nf(r.rows.length)} รายการ ทุกเครื่องจะเห็นภายใน 15 วินาที`);
+      /* the same file may carry a PR sheet (PurchaseOrderRequisitionLines): import it after On Hand, so Ordered is already up to date */
+      let prm = ''; if (typeof window.srPrAuto==='function') { try { prm = await window.srPrAuto(file); } catch(e) { prm = 'PR: นำเข้าไม่สำเร็จ ' + (e.message||e); } }
+      toast(`${pre}On Hand: อัปเดต ${nf(r.rows.length)} รายการ${prm?' · '+prm:''} · ทุกเครื่องจะเห็นภายใน 15 วินาที`);
     } else toast(`${pre}On Hand: อัปเดต ${nf(r.rows.length)} รายการ (เฉพาะเครื่องนี้)`);
   } catch(e) { toast('นำเข้าไม่สำเร็จ: ' + (e.message||e)); }
 }
@@ -3765,19 +3820,39 @@ function drawTrend(){
 }
 
 /* ================= RENDER / ROUTING ================= */
+/* PC: the highlight of the chosen menu slides from the old item to the new one */
+let pillY = null, pillH = 0;
+function navPill(anim){
+  const nav = $('#nav'); if (!nav || innerWidth <= 980) return;
+  let pill = nav.querySelector('.navpill'); if (!pill) { pill = document.createElement('div'); pill.className = 'navpill'; nav.prepend(pill); }
+  const on = nav.querySelector('.ni.on'); if (!on) { pill.style.height = '0'; return; }
+  const y = on.offsetTop, h = on.offsetHeight;
+  if (anim && pillY !== null && pillY !== y) { pill.classList.remove('anim'); pill.style.transform = `translateY(${pillY}px)`; pill.style.height = pillH+'px'; pill.offsetHeight; pill.classList.add('anim'); }
+  else pill.classList.remove('anim');
+  pill.style.transform = `translateY(${y}px)`; pill.style.height = h+'px'; pillY = y; pillH = h;
+}
+let lastView = '';
+/* PC: fade the content in only when the screen changes (not when data refreshes) */
+function pgAnim(){
+  const k = S.mode==='staff' ? 'staff|' + W.flow : S.page;
+  if (k === lastView) return; const first = !lastView; lastView = k;
+  const v = $('#view'); if (first || innerWidth <= 980) return;
+  v.classList.remove('pgin'); void v.offsetWidth; v.classList.add('pgin');
+}
+$('#view').addEventListener('animationend', e=>{ if (e.target.id==='view') e.target.classList.remove('pgin'); });
 function renderNav(){
-  $('#nav').innerHTML = NAV.map(n=>`<div class="grp">${n.g}</div><div class="${n.demo?'navdemo':''}">${n.items.map(([id,l,b,w])=>`<button class="ni ${S.page===id?'on':''}" data-go="${id}"><svg viewBox="0 0 24 24">${IC[id]||IC.dashboard}</svg>${esc(l)}${b?`<span class="bd ${w||''}">${b}</span>`:''}</button>`).join('')}</div>`).join('');
+  $('#nav').innerHTML = NAV.map(n=>`<div class="grp">${n.g}</div><div class="${n.demo?'navdemo':''}">${n.items.map(([id,l,b,w])=>`<button class="ni ${S.page===id?'on':''}" data-go="${id}" title="${esc(l)}"><svg viewBox="0 0 24 24">${IC[id]||IC.dashboard}</svg><span class="nl">${esc(l)}</span>${b?`<span class="bd ${w||''}">${b}</span>`:''}</button>`).join('')}</div>`).join('');
 }
 function render(){
   if (S.mode!=='staff' && !canSup()) S.mode = 'staff';
   document.body.classList.toggle('staff', S.mode==='staff');
   $('#mFull').hidden = !canSup();
   $('#mStaff').classList.toggle('on', S.mode==='staff'); $('#mFull').classList.toggle('on', S.mode!=='staff');
-  if (S.mode==='staff') { $('#crumb').textContent = 'โหมดพนักงาน / Staff mode'; $('#ptitle').textContent = 'Digital Stock'; $('#view').innerHTML = staffView(); if (ro) { ro.disconnect(); ro = null; } return; }
-  renderNav();
+  if (S.mode==='staff') { $('#crumb').textContent = 'โหมดพนักงาน / Staff mode'; $('#ptitle').textContent = 'Digital Stock'; $('#view').innerHTML = staffView(); pgAnim(); if (ro) { ro.disconnect(); ro = null; } return; }
+  renderNav(); navPill(true);
   $('#crumb').textContent = GROUP[S.page]==='ใช้งานจริง' ? 'Digital Stock' : GROUP[S.page];
   $('#ptitle').textContent = TITLE[S.page];
-  $('#view').innerHTML = P[S.page]();
+  $('#view').innerHTML = P[S.page](); pgAnim();
   rxFilter();
   if (ro) { ro.disconnect(); ro = null; }
   const tr = $('#trend'); if (tr) { ro = new ResizeObserver(drawTrend); ro.observe(tr); }
@@ -3801,7 +3876,7 @@ document.addEventListener('click', e => {
   const el = e.target.closest('[data-go],[data-tab],[data-po],[data-poitem],[data-lopt],[data-case],[data-ds],[data-sl8t],[data-sl8s],[data-invf],[data-goput],[data-goiss],[data-proto],[data-add],[data-edit],[data-pg],[data-s],[data-mode],[data-print],[data-pick],[data-pickall],[data-ov],#poGo');
   if (!el) return;
   const d = el.dataset;
-  if (d.ov) { S.ov = d.ov; return render(); }
+  if (d.ov) { S.ov = d.ov; render(); if (el.closest('.todo')) { const t = document.getElementById('ovdet'); if (t) t.scrollIntoView({behavior:'smooth', block:'start'}); } return; }
   if (el.tagName === 'A') e.preventDefault();
   if (d.pick) { const i = +d.pick; S.sel.has(i) ? S.sel.delete(i) : S.sel.add(i); return render(); }
   if (d.pickall) { const pl = M.incomingPlan, rows = pl.map((r,i)=>i).filter(i=>S.planDate==='All'||pl[i].promise===S.planDate); const all = rows.every(i=>S.sel.has(i)); rows.forEach(i=>all?S.sel.delete(i):S.sel.add(i)); return render(); }
@@ -3854,7 +3929,13 @@ document.addEventListener('keydown', e => {
   if (id==='wqty' || id==='wmq' || id==='wbox') render();
 });
 document.addEventListener('keydown', e => { if (e.key==='Enter' && e.target.id==='poSearch') $('#poGo').click(); if (e.key==='Enter' && e.target.id==='gs') toast('Global search is not active in the prototype.'); });
-$('#menuBtn').addEventListener('click', ()=>{ $('#side').classList.add('open'); $('#scrim').classList.add('open'); });
+$('#sideBtn').addEventListener('click', ()=>{ const m = !document.body.classList.contains('navmini'); document.body.classList.toggle('navmini', m); try { localStorage.setItem('dss-navmini', m?'1':''); } catch(e) {} setTimeout(()=>navPill(false), 260); });
+$('#menuBtn').addEventListener('click', ()=>{
+  if (innerWidth > 980) { const m = !document.body.classList.contains('navmini'); document.body.classList.toggle('navmini', m); try { localStorage.setItem('dss-navmini', m?'1':''); } catch(e) {} setTimeout(()=>navPill(false), 260); return; }   /* PC: menu shrinks to icons */
+  $('#side').classList.add('open'); $('#scrim').classList.add('open'); });
+try { if (localStorage.getItem('dss-navmini')) document.body.classList.add('navmini'); } catch(e) {}
+addEventListener('scroll', ()=>document.body.classList.toggle('scrolled', scrollY > 4), {passive:true});
+addEventListener('resize', ()=>navPill(false));
 $('#scrim').addEventListener('click', closeMenu);
 window.addEventListener('hashchange', ()=>{ const p = location.hash.slice(1); if (p && (p!==S.page || p.startsWith('s-'))) go(p); });
 
@@ -3908,5 +3989,7 @@ $('#blogo').src = $('#tlogo').src = LOGO_COLOR;
 go(location.hash.slice(1) || 'staff', false);
 loadItems();
 try { const ad = SY.on ? [] : JSON.parse(localStorage.getItem('dss-addedplan')||'[]'); if (Array.isArray(ad) && ad.length) { const k = new Set(M.incomingPlan.map(planKey)); ad.forEach(r=>{ if (!k.has(planKey(r))) M.incomingPlan.push(r); }); render(); } } catch(e) {}
+window.DSS = { S, W, P, NAV, GROUP, TITLE, IC, SY, AUTH, esc, sTop, nf, master, newId, head, panel, dKey, AuthError, sheetGet, sheetPost, IM };   /* for add-on files such as sreq.js */
 }
 </script>
+<script src="sreq.js?v=20261215i"></script>
