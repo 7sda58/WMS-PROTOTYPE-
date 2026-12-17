@@ -970,7 +970,7 @@ function srItem(code){
   return `<div class="swrap iq">${top}
     <div class="iqhead"><strong class="srcode mono">${esc(i[0])}</strong><b>${esc(i[1]||'-')}</b>
       <span>${u?'หน่วย '+esc(u):''}</span>
-      <div class="iqloc"><span>ตำแหน่ง</span><b class="mono" ${loc?'':'style="color:var(--r)"'}>${esc(loc||'ไม่มี Location')}</b>${loc ? `<a class="btn sm" href="store3d.html#item=${encodeURIComponent(i[0])}" target="_blank" rel="noopener" style="text-decoration:none;align-self:flex-start;margin-top:6px">📍 ดูใน 3D</a>` : ''}</div></div>
+      <div class="iqloc"><span>ตำแหน่ง</span><b class="mono" ${loc?'':'style="color:var(--r)"'}>${esc(loc||'ไม่มี Location')}</b>${loc && !matchMedia('(max-width:700px)').matches ? `<a class="btn sm" href="store3d.html#item=${encodeURIComponent(i[0])}" target="_blank" rel="noopener" style="text-decoration:none;align-self:flex-start;margin-top:6px">📍 ดูใน 3D</a>` : ''}</div></div>
     <div class="iqgrid">${box('On Hand', s.oh==null ? '-' : nf(s.oh), c && c.st==='urgent' ? 'bad' : '', asOf)}${box('กำลังมา', s.ord==null ? '-' : nf(s.ord), s.ord > 0 ? 'come' : '', coming)}${box('Min', c && c.avg ? f1(c.min) : '-')}${box('Max', c && c.avg ? f1(c.max) : '-')}</div>
     <div class="iqst">สถานะ ${stv}${c && c.days!=null ? ` · พอใช้ประมาณ ${daysTxt(c)}` : ''}</div>
     ${c ? '' : '<p class="srhint" style="margin:6px 0 0">รายการนี้ยังไม่อยู่ในไฟล์ Consumable จึงยังไม่มี Min / Max</p>'}
@@ -1054,7 +1054,7 @@ window.swPage = () => {
   const nMM = rows.filter(r=>r.c && r.c.avg).length, types = {}; rows.forEach(r=>types[r.type] = (types[r.type]||0) + 1);
   const acts = `<button class="btn sm pri" data-sw="xl" ${rows.length?'':'disabled'}>ดาวน์โหลด Excel ทำป้าย</button><button class="btn sm" data-sw="a4" ${rows.length?'':'disabled'}>พิมพ์ทดสอบบน A4</button>`;
   const prev = rows.length ? `<div class="swprev"><span class="d">ตัวอย่างป้าย ขนาด 3.5 × 14 ซม. (พิมพ์ A4 ได้แผ่นละ 7 ป้าย ตั้งค่าพิมพ์ Scale 100%)</span><div class="swscroll">${swLabel(rows[0])}</div></div>` : '';
-  const tb = rows.length ? `<div class="srtw"><table class="t swt"><thead><tr><th>ที่เก็บ</th><th>รหัส</th><th>ชื่อ</th><th>ประเภท</th><th>หน่วย</th><th>ตำแหน่ง</th><th class="n">Min</th><th class="n">Max</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.zone)}</td><td class="mono srtcode">${esc(r.item)}</td><td>${esc(r.desc||'-')}</td><td>${esc(r.type)}</td><td>${esc(r.uom||'')}</td><td class="d">${esc(r.loc)}</td><td class="n mono">${r.c&&r.c.avg?f1(r.c.min):'<span class="d">-</span>'}</td><td class="n mono">${r.c&&r.c.avg?f1(r.c.max):'<span class="d">-</span>'}</td><td class="nw"><a class="btn sm" href="#item=${encodeURIComponent(r.item)}">เปิดหน้า</a> <a class="btn sm" href="store3d.html#item=${encodeURIComponent(r.item)}" target="_blank" rel="noopener" style="text-decoration:none">3D</a></td></tr>`).join('')}</tbody></table></div>` : '<p class="d" style="padding:12px 0">ไม่พบสินค้าที่ตำแหน่งนี้</p>';
+  const tb = rows.length ? `<div class="srtw"><table class="t swt"><thead><tr><th>ที่เก็บ</th><th>รหัส</th><th>ชื่อ</th><th>ประเภท</th><th>หน่วย</th><th>ตำแหน่ง</th><th class="n">Min</th><th class="n">Max</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.zone)}</td><td class="mono srtcode">${esc(r.item)}</td><td>${esc(r.desc||'-')}</td><td>${esc(r.type)}</td><td>${esc(r.uom||'')}</td><td class="d">${esc(r.loc)}</td><td class="n mono">${r.c&&r.c.avg?f1(r.c.min):'<span class="d">-</span>'}</td><td class="n mono">${r.c&&r.c.avg?f1(r.c.max):'<span class="d">-</span>'}</td><td class="nw"><a class="btn sm" href="#item=${encodeURIComponent(r.item)}">เปิดหน้า</a>${matchMedia('(max-width:700px)').matches ? '' : ` <button type="button" class="btn sm" data-sw="3d:${esc(r.item)}">3D</button>`}</td></tr>`).join('')}</tbody></table></div>` : '<p class="d" style="padding:12px 0">ไม่พบสินค้าที่ตำแหน่งนี้</p>';
   const foot = `<p class="d" style="font-size:12px;margin-top:8px">${nf(rows.length)} รายการ (${Object.entries(types).map(([k,n])=>`${esc(k)} ${n}`).join(' · ')}) · มี Min / Max ${nf(nMM)} รายการ (ที่เหลือยังไม่มีข้อมูลยอดใช้) · QR = ลิงก์ไปหน้าข้อมูลสินค้าของรหัสนั้น สแกนด้วยกล้องมือถือหรือปุ่มสแกนในระบบก็ได้ ต้องเข้าสู่ระบบก่อนเห็นยอด · Excel มีคอลัมน์ QR Link ให้โปรแกรมพิมพ์ป้ายสร้าง QR เอง</p>`;
   return panel(title, `<div class="swbar">${seg}<span style="flex:1"></span>${acts}</div>` + prev + tb + foot, {flush:false});
 };
@@ -1076,8 +1076,8 @@ function swA4(){
   try { window.print(); } catch(e) { done(); toast('สั่งพิมพ์ไม่ได้ในหน้านี้'); }
 }
 document.addEventListener('click', e=>{ const b = e.target.closest('[data-sw]'); if (!b || b.disabled) return; e.preventDefault();
-  const [c, a] = b.dataset.sw.split(':');
-  if (c==='zone') { SW.zone = a; render(); } else if (c==='xl') swExcel(); else if (c==='a4') swA4(); });
+  const c = b.dataset.sw.split(':')[0], a = b.dataset.sw.slice(c.length + 1);
+  if (c==='zone') { SW.zone = a; render(); } else if (c==='xl') swExcel(); else if (c==='a4') swA4(); else if (c==='3d' && window.sw3dShow) sw3dShow(a); });
 
 /* ---------- hook into the app ---------- */
 IC.sreq = '<path d="M4 10v4h3l6 4V6L7 10z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/>';

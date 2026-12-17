@@ -86,6 +86,8 @@ button,input,select{font:inherit;color:inherit}
 .btn:hover{background:#f6f8fb;border-color:#c9d1dd}
 .btn.pri{background:var(--navy);border-color:var(--navy);color:#fff}
 .btn.pri:hover{background:var(--navy2)}
+.sw3dbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 8px;font-size:13px;color:var(--mut)}.sw3dbar span{flex:1;min-width:220px}
+#sw3dHost{height:calc(100vh - 200px);min-height:440px;border-radius:8px;background:#eef1f5}
 .btn.sm{height:27px;padding:0 9px;font-size:12px}
 .btn.ok{background:var(--g);border-color:var(--g);color:#fff}
 .btn.dis{opacity:.5;cursor:not-allowed}
@@ -2498,9 +2500,29 @@ P.sl8 = () => {
 
 /* Smart Warehouse (Admin only, go() blocks staff): electrical / digital systems of the warehouse.
    First part: item QR labels (pilot: FST- at Nut Bolt No.8 / No.9 and S01-S03), built by sreq.js as window.swPage. */
-P.smartwh = () => head('Smart Warehouse', 'ระบบไฟฟ้าและระบบดิจิทัลของคลัง') +
-  panel('3D Warehouse simulator', `<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><p style="margin:0;flex:1;min-width:220px">ผังสโตร์ 3 มิติ ค้นรหัสหรือสแกน QR บนป้าย แล้วระบบชี้ช่องและชั้นที่เก็บ พร้อมเส้นทางเดินจากประตู · คลิกช่องในผังเพื่อดูของทุกชั้น</p><a class="btn pri" href="store3d.html" target="_blank" rel="noopener" style="text-decoration:none">เปิดผัง 3D</a></div>`) +
-  (window.swPage ? swPage() : panel('ป้าย QR สินค้า', `<p style="margin:0">กำลังโหลด...</p>`));
+const isPhone = () => matchMedia('(max-width:700px)').matches;   /* 3D map is for computers only, for now */
+P.smartwh = () => { S.tab.smartwh = S.tab.smartwh || 'qr'; if (isPhone()) S.tab.smartwh = 'qr';
+  return head('Smart Warehouse', 'ระบบไฟฟ้าและระบบดิจิทัลของคลัง') + tabs('smartwh', isPhone() ? [['qr','ป้าย QR สินค้า']] : [['qr','ป้าย QR สินค้า'],['3d','3D Warehouse simulator']]) +
+  (S.tab.smartwh==='3d'
+    ? `<div class="sw3dbar"><span>ค้นรหัสหรือสแกน QR แล้วระบบชี้ช่องและชั้น พร้อมทางเดินจากประตู · คลิกช่องเพื่อดูของทุกชั้น</span><a class="btn sm" href="store3d.html" target="_blank" rel="noopener" style="text-decoration:none">เปิดเต็มจอ ↗</a></div><div id="sw3dHost"></div>`
+    : (window.swPage ? swPage() : panel('ป้าย QR สินค้า', `<p style="margin:0">กำลังโหลด...</p>`))); };
+/* The 3D tab shows store3d.html in ONE iframe kept outside #view, so a re-render (sync every 15 s) does not reload it.
+   sw3dPlace() lays it over #sw3dHost after each render and on scroll / resize, and hides it on other pages. */
+let SW3D = null, SW3D_ITEM = '';
+function sw3dPlace(){
+  const host = document.getElementById('sw3dHost');
+  if (host && isPhone() && S.page==='smartwh') { S.tab.smartwh = 'qr'; return render(); }   /* turned to a phone-size window */
+  if (!host) { if (SW3D) SW3D.style.display = 'none'; return; }
+  if (!SW3D) { SW3D = document.createElement('iframe'); SW3D.title = '3D Warehouse simulator'; SW3D.allow = 'camera';
+    SW3D.src = 'store3d.html' + (SW3D_ITEM ? '#item=' + encodeURIComponent(SW3D_ITEM) : ''); SW3D_ITEM = '';
+    SW3D.style.cssText = 'position:fixed;border:1px solid var(--line);border-radius:8px;background:#eef1f5;z-index:4'; document.body.appendChild(SW3D); }
+  else if (SW3D_ITEM) { try { SW3D.contentWindow.location.hash = 'item=' + encodeURIComponent(SW3D_ITEM); } catch(e) {} SW3D_ITEM = ''; }
+  const r = host.getBoundingClientRect();
+  Object.assign(SW3D.style, {display:'block', left:r.left+'px', top:r.top+'px', width:r.width+'px', height:r.height+'px'});
+}
+window.addEventListener('resize', sw3dPlace); window.addEventListener('scroll', sw3dPlace, true);
+/* open the 3D tab at an item (buttons "3D" in the QR label table) */
+window.sw3dShow = code => { SW3D_ITEM = code || ''; S.tab.smartwh = '3d'; if (S.page!=='smartwh' || S.mode==='staff') go('smartwh'); else render(); };
 
 P.kpi = () => {
   const k = M.kpi;
@@ -3852,6 +3874,7 @@ function renderNav(){
   $('#nav').innerHTML = nav.map(n=>`<div class="grp">${n.g}</div><div class="${n.demo?'navdemo':''}">${n.items.map(([id,l,b,w])=>`<button class="ni ${S.page===id?'on':''}" data-go="${id}" title="${esc(l)}"><svg viewBox="0 0 24 24">${IC[id]||IC.dashboard}</svg><span class="nl">${esc(l)}</span>${b?`<span class="bd ${w||''}">${b}</span>`:''}</button>`).join('')}</div>`).join('');
 }
 function render(){
+  queueMicrotask(sw3dPlace);   /* 3D tab iframe follows the new page */
   if (S.mode!=='staff' && !canSup() && !(limRole() && LIM_PAGES.includes(S.page))) S.mode = 'staff';
   document.body.classList.toggle('staff', S.mode==='staff');
   $('#mFull').hidden = !canSup() && !limRole();
@@ -4001,4 +4024,4 @@ try { const ad = SY.on ? [] : JSON.parse(localStorage.getItem('dss-addedplan')||
 window.DSS = { S, W, P, NAV, GROUP, TITLE, IC, SY, AUTH, esc, sTop, nf, master, newId, head, panel, dKey, AuthError, sheetGet, sheetPost, IM, MA, loadMA };   /* for add-on files such as sreq.js */
 }
 </script>
-<script src="sreq.js?v=20261217g"></script>
+<script src="sreq.js?v=20261217i"></script>
