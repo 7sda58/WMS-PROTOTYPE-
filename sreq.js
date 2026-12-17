@@ -9,7 +9,7 @@
 if (!window.DSS) return;
 const { S, W, P, NAV, GROUP, TITLE, IC, SY, AUTH, esc, sTop, nf, master, newId, head, panel, dKey, AuthError, sheetGet, sheetPost } = window.DSS;
 const SR = { rows:[], items:[], ih:'', prs:[], prAt:'', prFile:'', at:0, busy:false, err:'', srv:null, cat:'', q:'', pick:'', kind:'', qty:'', note:'', want:'', urg:'', why:'', job:'', msg:'', tab:'new', ok:null, sending:false, at2:'', pf:'all', resFor:'' };
-const FRESH = {q:'', pick:'', kind:'', qty:'', note:'', want:'', urg:'', why:'', job:'', msg:''};   /* an empty form */
+const FRESH = {q:'', pick:'', kind:'', qty:'', note:'', want:'', urg:'', why:'', job:'', msg:'', photo:'', phBusy:false};   /* an empty form */
 const SR_CAT = { consum:{n:'วัสดุสิ้นเปลือง', en:'Consumables', c:'#b4530a', sub:'ถุงมือ เทป กระดาษทราย น็อต แหวน ฯลฯ'}, part:{n:'พาร์ทผลิต', en:'Production parts', c:'#1f56b8', sub:''} };
 const catInfo = c => SR_CAT[c] || {n:c, en:'', c:'#5a6577', sub:''};
 const SR_ST = { new:['แจ้งใหม่','r'], ack:['รับเรื่องแล้ว','a'], pr:['เปิด PR แล้ว','b'], ordered:['สั่งแล้ว','b'], recv:['ของมาแล้ว','g'], cancel:['ยกเลิก','n'], moved:['ย้ายตำแหน่งแล้ว','g'], done:['จัดการแล้ว','b'], closed:['ปิดเรื่อง','g'] };
@@ -178,7 +178,8 @@ function srSteps(){
       ${cmp}
       <div class="srkind sm"><button type="button" class="sbtn ${SR.urg!=='urgent'?'srnorm on':''}" data-sr="urg:normal"><b>ปกติ</b></button><button type="button" class="sbtn ${SR.urg==='urgent'?'srout on':''}" data-sr="urg:urgent"><b>ด่วน</b><span>งานหยุดถ้าไม่มีของ</span></button></div>
       <label class="srlbl">Job ที่รอของ (ไม่ใส่ก็ได้)<input id="srjob" class="srin mono" value="${esc(SR.job)}" placeholder="เช่น J000123" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
-      <label class="srlbl">หมายเหตุ (ไม่ใส่ก็ได้)<input id="srnote" class="srin" value="${esc(SR.note)}" placeholder="${k==='dmg'?'เช่น ชำรุด 3 ชิ้น สนิมขึ้น':k==='lost'?'เช่น หาที่ G01 ไม่เจอ':'เช่น ช่วงนี้ใช้เยอะ'}" autocomplete="off"></label></fieldset>
+      <label class="srlbl">หมายเหตุ (ไม่ใส่ก็ได้)<input id="srnote" class="srin" value="${esc(SR.note)}" placeholder="${k==='dmg'?'เช่น ชำรุด 3 ชิ้น สนิมขึ้น':k==='lost'?'เช่น หาที่ G01 ไม่เจอ':'เช่น ช่วงนี้ใช้เยอะ'}" autocomplete="off"></label>
+      ${srPhotoBox()}</fieldset>
     ${cons ? srAsk(on) : ''}
     ${SR.msg?`<div class="srerr" role="alert">${esc(SR.msg)}</div>`:''}
     <button type="button" class="sbtn pri" data-sr="send" ${!on||SR.sending?'disabled':''}><b>${SR.sending?'กำลังส่ง...':o?'อัปเดตรายการเดิม':'ส่งแจ้งปัญหา'}</b></button>`;
@@ -201,7 +202,7 @@ function srPage(){
   const warn = !SY.on ? '<div class="snote">ยังไม่ได้เชื่อม Google Sheet ใช้ "แจ้งปัญหาสต็อก" ไม่ได้</div>' : SR.err ? `<div class="snote">${esc(SR.err)}</div>` : '';
   if (SR.tab==='mine') return `<div class="swrap">${top}${tb}${warn}${srMine()}</div>`;
   return `<div class="swrap">${top}${tb}${warn}
-    ${ok?`<div class="srok"><b>ส่งให้ ${ok.side==='plan'?'Planning':'Store'} แล้ว</b><span>${esc(ok.item)} ${esc(ok.desc||'')} · ${esc(kindTh(ok.kind))} · ${esc(qtyLbl(ok.kind))} ${esc(ok.qty)} ${esc(ok.uom||'')}${ok.want?` · ขอให้สั่ง ${esc(ok.want)}`:''}${ok.urg?' · ด่วน':''}${ok.job?` · Job ${esc(ok.job)}`:''}${ok.pend?' · ยังไม่มีเน็ต ระบบจะส่งให้เองเมื่อเชื่อมต่อได้':''}</span></div>`:''}
+    ${ok?`<div class="srok"><b>ส่งให้ ${ok.side==='plan'?'Planning':'Store'} แล้ว</b><span>${esc(ok.item)} ${esc(ok.desc||'')} · ${esc(kindTh(ok.kind))} · ${esc(qtyLbl(ok.kind))} ${esc(ok.qty)} ${esc(ok.uom||'')}${ok.want?` · ขอให้สั่ง ${esc(ok.want)}`:''}${ok.urg?' · ด่วน':''}${ok.job?` · Job ${esc(ok.job)}`:''}${ok.photo?' · แนบรูปแล้ว':''}${ok.pend?' · ยังไม่มีเน็ต ระบบจะส่งให้เองเมื่อเชื่อมต่อได้':''}</span></div>`:''}
     <fieldset class="srstep"><legend><i>1</i>รหัสสินค้า</legend>
       <div class="srqwrap"><span class="camrow"><input id="srq" class="srin mono" value="${esc(SR.q)}" placeholder="พิมพ์รหัสหรือชื่อ เช่น FAC0124" autocomplete="off" autocapitalize="characters" spellcheck="false"><button type="button" class="scam" data-cam="srq" aria-label="สแกนด้วยกล้อง">📷</button></span><div id="srsug" class="srsug" hidden></div></div>
       <div id="sritembox">${srItemBox()}</div></fieldset>
@@ -220,7 +221,7 @@ async function srSend(){
   if (w!=='' && (isNaN(+w) || +w<0)) { SR.msg = 'จำนวนที่ขอให้สั่งไม่ถูกต้อง'; return partial(); }
   if (cons && onOrder(i[0]) && !SR.why.trim()) { SR.msg = 'มีการสั่งค้างอยู่แล้ว ใส่เหตุผลที่ต้องแจ้งอีกก่อน'; partial(); const f = document.getElementById('srwhy'); if (f) f.focus(); return; }
   const row = {id:newId(), cat, item:i[0], desc:i[1], uom:i[2], kind:SR.kind, qty:+q, note:SR.note.trim(), device:/Mobi|Android/i.test(navigator.userAgent)?'mobile':'pc',
-    want:w===''||+w===0 ? '' : +w, urg:SR.urg==='urgent'?'urgent':'', why:cons ? SR.why.trim() : '', job:SR.job.trim().toUpperCase()};
+    want:w===''||+w===0 ? '' : +w, urg:SR.urg==='urgent'?'urgent':'', why:cons ? SR.why.trim() : '', job:SR.job.trim().toUpperCase(), photo:SR.photo||''};
   SR.msg = ''; SR.sending = true; partial();
   let pend = false;
   try { const j = await sheetPost({action:'srAdd', rows:[row]}); if (j.bad && j.bad.length) { SR.sending = false; SR.msg = 'ระบบไม่รับจำนวนนี้ ตรวจตัวเลขแล้วส่งใหม่'; return partial(); } }
@@ -232,11 +233,28 @@ async function srSend(){
   addMine(row.id);
   const o = openFor(i[0]);
   if (o) { Object.assign(o, {qty:row.qty, kind:(KRANK[o.kind]||1) >= KRANK[row.kind] ? o.kind : row.kind, want:row.want!==''?row.want:o.want, urg:o.urg==='urgent'||row.urg?'urgent':'', why:[o.why, row.why].filter(Boolean).join(' / '), job:row.job||o.job||''}); addMine(o.id); }
-  else SR.rows.push({...row, time:new Date().toISOString(), user:AUTH.user||'', status:'new', _pend:pend});
-  Object.assign(SR, FRESH, {sending:false, ok:{item:i[0], desc:i[1], uom:i[2], kind:row.kind, qty:row.qty, want:row.want, urg:row.urg, job:row.job, side:o ? sideOf(o) : sideOf(row), pend}});
+  else SR.rows.push({...row, photo:'', time:new Date().toISOString(), user:AUTH.user||'', status:'new', _pend:pend});   /* the picture is not kept in the page: it comes back as a Drive file id */
+  Object.assign(SR, FRESH, {sending:false, ok:{item:i[0], desc:i[1], uom:i[2], kind:row.kind, qty:row.qty, want:row.want, urg:row.urg, job:row.job, side:o ? sideOf(o) : sideOf(row), pend, photo:!!row.photo}});
   navBadge(); cacheSave(); render(); window.scrollTo(0,0);
   if (!pend) setTimeout(()=>srLoad(), 800);
 }
+/* one picture per report (camera or gallery). Shrunk on the phone to at most 1280 px JPEG, about 200 KB, before it is sent. */
+const srPhotoBox = () => `<div class="srlbl">รูป (ไม่ใส่ก็ได้ · 1 รูป)
+      ${SR.phBusy ? '<p class="srhint">กำลังย่อรูป...</p>'
+        : SR.photo ? `<div class="srph"><img src="${esc(SR.photo)}" alt="รูปที่แนบ"><button type="button" class="sbtn" data-sr="phrm"><b>ลบรูป</b></button></div>`
+        : `<label class="sbtn srphbtn"><b>📷 ถ่ายรูป / เลือกรูป</b><input id="srphoto" type="file" accept="image/*" hidden></label>`}</div>`;
+function shrinkPhoto(file){
+  return new Promise((res, rej)=>{ const u = URL.createObjectURL(file), im = new Image();
+    im.onload = ()=>{ URL.revokeObjectURL(u); const s = Math.min(1, 1280/Math.max(im.width, im.height)), c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(im.width*s)); c.height = Math.max(1, Math.round(im.height*s)); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      let q = 0.72, d = c.toDataURL('image/jpeg', q); while (d.length > 280000 && q > 0.35) { q -= 0.1; d = c.toDataURL('image/jpeg', q); } res(d); };
+    im.onerror = ()=>{ URL.revokeObjectURL(u); rej(new Error('เปิดรูปนี้ไม่ได้ ลองเลือกรูปอื่น')); };
+    im.src = u; });
+}
+document.addEventListener('change', async e=>{ if (e.target.id!=='srphoto' || !e.target.files[0]) return;
+  const f = e.target.files[0], qi = document.getElementById('srqty'); if (qi) SR.qty = qi.value; srKeep(); SR.phBusy = true; SR.msg = ''; partial();
+  try { SR.photo = await shrinkPhoto(f); } catch(x) { SR.photo = ''; SR.msg = x.message || 'เปิดรูปไม่ได้'; }
+  SR.phBusy = false; partial(); });
 /* keep what was typed before a step is drawn again */
 const srKeep = () => { const g = id => document.getElementById(id); if (g('srnote')) SR.note = g('srnote').value; if (g('srwant')) SR.want = g('srwant').value; if (g('srwhy')) SR.why = g('srwhy').value; if (g('srjob')) SR.job = g('srjob').value; };
 const loadMaster = () => { const f = window.DSS.loadMA; if (typeof f==='function') try { f(); } catch(e) {} };
@@ -247,6 +265,7 @@ function srAct(cmd){
   else if (c==='cat') { loadMaster(); Object.assign(SR, FRESH, {cat:a, ok:null}); setTimeout(()=>{ const i = document.getElementById('srq'); if (i && !/Mobi|Android/i.test(navigator.userAgent)) i.focus(); }, 30); }
   else if (c==='back') { if (SR.from) { const f = SR.from; SR.from = ''; Object.assign(SR, FRESH, {cat:'', ok:null}); location.hash = '#item=' + encodeURIComponent(f); return; } Object.assign(SR, FRESH, {cat:'', ok:null}); }
   else if (c==='clear') { Object.assign(SR, FRESH); render(); const i = document.getElementById('srq'); if (i) i.focus(); return; }
+  else if (c==='phrm') { const qi = document.getElementById('srqty'); if (qi) SR.qty = qi.value; srKeep(); SR.photo = ''; return partial(); }
   else if (c==='urg') { srKeep(); SR.urg = a==='urgent' ? 'urgent' : ''; return partial(); }
   else if (c==='mv') { SR.mv = {code:a, loc:'', qty:'', note:'', msg:'', sending:false}; render(); const f = document.getElementById('srmvloc'); if (f) { f.scrollIntoView({block:'center'}); if (!/Mobi|Android/i.test(navigator.userAgent)) f.focus(); } return; }
   else if (c==='mvx') { SR.mv = null; }
@@ -267,6 +286,9 @@ function srAct(cmd){
   else if (c==='pasend') return paSend();
   else if (c==='pf2') { SR.pf2 = a; SR.po = ''; SR.pc = ''; }
   else if (c==='pclose') { SR.po = a; SR.pc = SR.pc===a ? '' : a; SR.pcErr = ''; }
+  else if (c==='pox') { SR.po = ''; SR.pc = ''; SR.pcErr = ''; }
+  else if (c==='pbig') SR.pbig = a;
+  else if (c==='pbigx') SR.pbig = '';
   else if (c==='pcx') { SR.pc = ''; SR.pcErr = ''; }
   else if (c==='pcok') return pClose(a);
   else if (c==='px') { SR.px = !SR.px; SR.pa = null; if (SR.px && !SR.pxf && !(SR.pck && SR.pck.size)) { const d = new Date(); SR.pxf = dKey(new Date(d.getFullYear(), d.getMonth(), 1)); SR.pxt = dKey(d); } }
@@ -548,12 +570,22 @@ async function pClose(id){
   try { const j = await sheetPost({action:'srClose', id, cause, fix, pr, note}); if (j && j.ok===false) throw new Error(j.msg || j.error); toast(`ปิดเรื่อง ${r.item} แล้ว`); srLoad(); }
   catch(e) { Object.assign(r, old); navBadge(); render(); if (!(e instanceof AuthError)) toast(/unknown action/i.test(e.message||'') ? 'Apps Script ยังเป็นตัวเก่า ให้หัวหน้าอัปเดต Code.gs ก่อน' : 'ปิดเรื่องไม่สำเร็จ: ' + (e.message||e)); }
 }
-function pDetail(r){
-  const s = stockOf(r.item), loc = locAll(r.item), open = isOpen(r), line = (l, v) => v==null || v==='' ? '' : `<div><span>${l}</span><b>${v}</b></div>`;
-  const info1 = `<div class="pdgrid">${line('ที่มา', esc(srcTh(r)))}${line('คนแจ้ง', esc(r.user||'-'))}${line('แจ้งเมื่อ', esc(dmy(r.time)))}${line('ตำแหน่ง', esc(loc||'-'))}
-    ${line('SL8 ตอนแจ้ง', r.sl8===''?'-':esc(r.sl8) + ' ' + esc(r.uom||''))}${line('นับได้', r.qty===''||r.qty==null?'-':esc(r.qty) + ' ' + esc(r.uom||''))}
-    ${line('On Hand ตอนนี้', s.oh==null?'-':nf(s.oh))}${line('กำลังมา', s.oh==null?'':nf(s.ord||0))}${line('Job', esc(r.job||''))}${line('หมายเหตุ', esc(r.note||''))}
-    ${open?'':line('การแก้ไข', esc(r.fix||r.res||'-') + (r.pr?' · PR '+esc(r.pr):''))}${open?'':line('ปิดโดย', esc(r.updBy||'-') + ' ' + esc(dmy(r.updAt)))}</div>`;
+/* the right-side panel of one problem: item, numbers, the staff photo, history, and "ปิดเรื่อง". Full screen on a phone. */
+function pPhoto(r){
+  const pc = SR.phc || (SR.phc = {}), c = pc[r.id];
+  if (c===undefined) { pc[r.id] = 0;
+    sheetPost({action:'srPhoto', id:r.id}).then(j=>{ pc[r.id] = j && j.ok && j.data ? j.data : 'x:' + (j && j.msg || 'เปิดรูปไม่ได้'); })
+      .catch(e=>{ pc[r.id] = 'x:' + (e instanceof AuthError ? 'ต้องเข้าสู่ระบบก่อน' : /unknown action/i.test(e.message||'') ? 'Apps Script ยังเป็นตัวเก่า ให้หัวหน้าอัปเดต Code.gs' : 'โหลดรูปไม่ได้ ลองกดรีเฟรช'); })
+      .then(()=>{ if (SR.po===r.id) render(); }); }
+  if (!c) return '<div class="pph none">กำลังโหลดรูป...</div>';
+  if (String(c).startsWith('x:')) return `<div class="pph none">${esc(c.slice(2))}</div>`;
+  return `<button type="button" class="pph" data-sr="pbig:${esc(r.id)}" title="กดเพื่อดูรูปใหญ่"><img src="${esc(c)}" alt="รูปที่พนักงานแนบ"></button>`;
+}
+function pSide(r){
+  const s = stockOf(r.item), loc = locAll(r.item), open = isOpen(r), u = esc(r.uom||''), d = num(r.diff);
+  const qv = x => x===''||x==null ? '-' : esc(x) + ' ' + u, line = (l, v) => v==null || v==='' ? '' : `<div><span>${l}</span><b>${v}</b></div>`;
+  const hist = String(r.log||'').split('\n').filter(Boolean).map(l=>{ const m = /^(\d{4})-(\d\d)-(\d\d) (\d\d:\d\d) (.*)$/.exec(l);
+    return `<li><span>${m ? esc(`${m[3]}/${m[2]} ${m[4]}`) : ''}</span>${esc(m ? m[5] : l)}</li>`; }).join('');
   const form = open && canClose(r) && SR.pc===r.id ? `<div class="pcform"><b>ปิดเรื่อง</b>
     <label>สาเหตุ ${pSel('pccause', CAUSES, r.cause||'', 'เลือกสาเหตุ')}</label>
     <label>การแก้ไข ${pSel('pcfix', FIXES, '', 'เลือกการแก้ไข')}</label>
@@ -561,7 +593,19 @@ function pDetail(r){
     <label>หมายเหตุ <input id="pcnote" class="srin" placeholder="ไม่ใส่ก็ได้" autocomplete="off"></label>
     ${SR.pcErr?`<div class="srerr">${esc(SR.pcErr)}</div>`:''}
     <div class="pabtn"><button class="btn" data-sr="pcx">ยกเลิก</button><button class="btn pri" data-sr="pcok:${esc(r.id)}">บันทึก ปิดเรื่อง</button></div></div>` : '';
-  return `<tr class="pdrow"><td></td><td colspan="6">${info1}${form}</td></tr>`;
+  const btn = !open ? `<p class="pdone">ปิดเรื่องแล้ว</p>` : form ? '' : canClose(r) ? `<button class="btn pri pcbig" data-sr="pclose:${esc(r.id)}">ปิดเรื่อง</button>` : `<p class="d">${sideOf(r)==='plan'?'Planning':'Store'} เป็นคนปิดเรื่องนี้</p>`;
+  return `<aside class="pside" aria-label="รายละเอียด ${esc(r.item)}">
+    <div class="pstop"><span>${esc(dmy(r.time))} · แจ้งโดย ${esc(r.user||'-')}</span><button type="button" class="pclx" data-sr="pox" aria-label="ปิดรายละเอียด">✕</button></div>
+    <h3 class="mono">${esc(r.item)}</h3><p class="psdesc">${esc(descOf(r)||'-')} <span class="pscat">${r.cat==='consum'?'สิ้นเปลือง':'พาร์ทผลิต'}</span></p>
+    <div class="psgrid">${line('ตำแหน่ง', esc(loc||'-'))}${line('ปัญหา', (r.urg==='urgent'?'<span class="chip c-r">ด่วน</span> ':'') + esc(kindTh(r.kind)))}
+      ${line('ยอดในระบบ (SL8 ตอนแจ้ง)', qv(r.sl8))}${line('นับได้', qv(r.qty))}${line('Diff', d==null ? '-' : diffTxt(d))}
+      ${line('On Hand ตอนนี้', s.oh==null ? '-' : nf(s.oh) + ' ' + u)}${line('กำลังมา', s.oh==null ? '' : nf(s.ord||0) + ' ' + u)}
+      ${line('Job ที่รอ', esc(r.job||''))}${line('ที่มา', esc(srcTh(r)))}${line('หมายเหตุ', esc(r.note||''))}
+      ${line('สาเหตุ', r.cause ? esc(r.cause) : '<span class="pnone">ยังไม่ระบุ</span>')}
+      ${open ? '' : line('การแก้ไข', esc(r.fix||r.res||'-') + (r.pr ? ' · PR ' + esc(r.pr) : ''))}${open ? '' : line('ปิดโดย', esc(r.updBy||'-') + ' ' + esc(dmy(r.updAt)))}</div>
+    ${r.photo ? pPhoto(r) : '<div class="pph none">ไม่มีรูปแนบ</div>'}
+    ${hist ? `<p class="pshd">ประวัติ</p><ul class="phist">${hist}</ul>` : ''}
+    ${btn}${form}</aside>`;
 }
 const pRows = () => { const q = (SR.pq||'').trim().toLowerCase(), f = SR.pf2 || 'open';
   return SR.rows.filter(r=>!r._pend && r.kind!=='move').filter(r=>f==='open' ? isOpen(r) : !isOpen(r))
@@ -579,7 +623,7 @@ function pTable(){
       <td>${esc(dmy(r.time).split(' ')[0])}<div class="d">${esc(dmy(r.time).split(' ')[1]||'')}</div></td>
       <td><b class="mono pcode">${esc(r.item)}</b><div class="pdesc">${esc(descOf(r)||'-')}${loc?` · ${esc(loc)}`:''}</div></td>
       <td>${esc(kindTh(r.kind))}</td><td class="n mono">${diffTxt(num(r.diff))}</td>
-      <td>${r.cause?esc(r.cause):'<span class="pnone">ยังไม่ระบุ</span>'}</td><td class="pact">${act}</td></tr>${on?pDetail(r):''}`; }).join('')}</tbody></table></div>`;
+      <td>${r.cause?esc(r.cause):'<span class="pnone">ยังไม่ระบุ</span>'}</td><td class="pact">${act}</td></tr>`; }).join('')}</tbody></table></div>`;
 }
 /* Excel report: the ticked problems, or every problem reported in the chosen dates. One sheet, 13 columns, no prices or costs. */
 function pxRows(){
@@ -611,7 +655,9 @@ function planView(head0, tabs){
   const bar = `<div class="pbar">${canAsk()?`<button class="btn ${SR.pa?'':'pri'}" data-sr="pa">+ เพิ่มรายการ</button>`:''}<button class="btn" data-sr="px">Excel รีพอร์ต</button><button class="btn" data-sr="reload">รีเฟรช</button>
     <span style="flex:1"></span><div class="srtabs sm pfl"><button class="${f==='open'?'on':''}" data-sr="pf2:open">ค้าง${op.length?` <i>${op.length}</i>`:''}</button><button class="${f==='done'?'on':''}" data-sr="pf2:done">ปิดแล้ว</button></div>
     <input id="pq" class="srin" placeholder="ค้นหารหัส / ชื่อ" value="${esc(SR.pq||'')}" autocomplete="off"></div>`;
-  return head0 + tabs + kpi + bar + (SR.pa && canAsk() ? paPanel() : '') + (SR.px ? pxPanel() : '') + `<div class="pwrap">${pTable()}</div>`
+  return head0 + tabs + kpi + bar + (SR.pa && canAsk() ? paPanel() : '') + (SR.px ? pxPanel() : '') + (()=>{ const sel = SR.po && SR.rows.find(r=>r.id===SR.po), big = SR.pbig && SR.phc && SR.phc[SR.pbig];
+      return `<div class="plsplit ${sel?'on':''}"><div class="pwrap">${pTable()}</div>${sel?pSide(sel):''}</div>`
+        + (big && !String(big).startsWith('x:') ? `<div class="pbig" data-sr="pbigx" role="dialog" aria-label="รูปใหญ่"><img src="${esc(big)}" alt="รูปที่พนักงานแนบ"><span>กดที่ไหนก็ได้เพื่อปิด</span></div>` : ''); })()
     + '<p class="pfoot">Diff = นับได้ − SL8 ตอนแจ้ง · กดที่แถวเพื่อดูรายละเอียด</p>';
 }
 document.addEventListener('input', e=>{ const t = e.target;
@@ -628,7 +674,9 @@ document.addEventListener('change', e=>{ const t = e.target;
   if (t.dataset && t.dataset.pck) { const s = SR.pck || (SR.pck = new Set()); t.checked ? s.add(t.dataset.pck) : s.delete(t.dataset.pck); if (SR.px) render(); }
   else if (t.dataset && t.dataset.pckall) { const s = SR.pck || (SR.pck = new Set()); pRows().forEach(r=>t.checked ? s.add(r.id) : s.delete(r.id)); render(); }
   else if (t.id==='pxf' || t.id==='pxt') { SR[t.id] = t.value; render(); } });
-document.addEventListener('click', e=>{ const tr = e.target.closest('tr.prow'); if (!tr || e.target.closest('button,input,select,a,label')) return; SR.po = SR.po===tr.dataset.prid ? '' : tr.dataset.prid; if (SR.po!==SR.pc) SR.pc = ''; render(); });
+document.addEventListener('click', e=>{ const tr = e.target.closest('tr.prow'); if (!tr || e.target.closest('button,input,select,a,label')) return; SR.po = SR.po===tr.dataset.prid ? '' : tr.dataset.prid; if (SR.po!==SR.pc) SR.pc = '';
+  const pc = SR.phc && SR.phc[SR.po]; if (pc && String(pc).startsWith('x:')) delete SR.phc[SR.po];   /* a photo that failed is tried again */
+  render(); });
 /* button text for the next status (the chip shows the state, the button the action) */
 const ACT = { ack:'รับเรื่อง', pr:'เปิด PR แล้ว', ordered:'สั่งแล้ว', recv:'ของมาแล้ว', done:'จัดการแล้ว...', closed:'ปิดเรื่อง' };
 function srActCell(r){
@@ -1089,6 +1137,22 @@ st.textContent = `
 .prow{cursor:pointer}.prow:hover td{background:#f6f9fd}.prow.on td{background:#eaf2fd}
 .pnone{color:#a05f00;font-weight:600}.pdone{color:#1f6f3a;font-weight:700}.pact{white-space:nowrap}
 .pdrow td{background:#f6f9fd;padding:4px 12px 16px}
+.plsplit{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}.plsplit.on{grid-template-columns:minmax(0,1fr) 420px}.plsplit.on .ptab{min-width:0}.plsplit.on .ptab th:last-child,.plsplit.on .ptab td.pact{display:none}
+.pside{position:sticky;top:84px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 18px 20px;max-height:calc(100vh - 100px);overflow:auto;font-size:15px}
+.pstop{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--mut);font-size:13px}
+.pclx{border:1px solid var(--line);background:#fff;border-radius:8px;width:34px;height:34px;font-size:16px;cursor:pointer;flex:none}
+.pside h3{font-size:24px;margin:6px 0 2px}.psdesc{margin:0 0 12px;font-size:16px}.pscat{display:inline-block;background:#eef1f5;border-radius:999px;padding:2px 10px;font-size:13px;color:#4a5568}
+.psgrid{display:grid;grid-template-columns:1fr;gap:0}.psgrid>div{display:grid;grid-template-columns:170px 1fr;gap:8px;padding:7px 0;border-bottom:1px solid #f0f2f5}.psgrid span{color:var(--mut)}.psgrid b{font-weight:600}
+.pph{display:block;width:100%;margin:14px 0 4px;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#f3f5f8;cursor:zoom-in}.pph img{display:block;width:100%;max-height:340px;object-fit:contain;background:#111}
+.pph.none{cursor:default;padding:26px 10px;text-align:center;color:var(--mut);font-size:14px;background:repeating-linear-gradient(45deg,#f3f5f8 0 12px,#eaedf2 12px 24px)}
+.pshd{margin:16px 0 6px;color:var(--mut);font-size:14px}.phist{list-style:none;margin:0 0 12px;padding:0 0 0 4px}.phist li{position:relative;padding:0 0 10px 22px;line-height:1.5}
+.phist li:before{content:"";position:absolute;left:0;top:6px;width:11px;height:11px;border-radius:50%;background:#1f8a4c}.phist li:not(:last-child):after{content:"";position:absolute;left:5px;top:18px;bottom:0;width:1px;background:#cfd6df}
+.phist span{color:var(--mut);margin-right:8px;font-variant-numeric:tabular-nums}
+.pcbig{height:44px;font-size:16px;padding:0 22px}.pside .pcform{grid-template-columns:1fr}
+.pbig{position:fixed;inset:0;z-index:90;background:rgba(10,14,22,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;cursor:zoom-out}.pbig img{max-width:94vw;max-height:86vh;object-fit:contain}.pbig span{color:#cfd6df;font-size:14px}
+@media (max-width:1000px){.plsplit.on{grid-template-columns:minmax(0,1fr)}.pside{position:fixed;inset:0;z-index:80;border-radius:0;max-height:none;top:0}.psgrid>div{grid-template-columns:140px 1fr}}
+.srph{display:flex;align-items:center;gap:12px;margin-top:6px}.srph img{width:110px;height:110px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+.srphbtn{display:flex;justify-content:center;margin-top:6px;cursor:pointer;min-height:48px;align-items:center}
 .pdgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px 18px;font-size:14.5px}.pdgrid span{display:block;color:var(--mut);font-size:13px}.pdgrid b{font-weight:600}
 .pcform{margin-top:14px;padding:14px;background:#fff;border:1.5px solid var(--navy);border-radius:12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px 16px;align-items:end}
 .pcform>b{grid-column:1/-1;font-size:16px}.pcform label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600}.pcform .ccsel,.pcform .srin{height:42px;font-size:15px;max-width:none;width:100%}
