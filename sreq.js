@@ -178,8 +178,7 @@ function srSteps(){
       ${cmp}
       <div class="srkind sm"><button type="button" class="sbtn ${SR.urg!=='urgent'?'srnorm on':''}" data-sr="urg:normal"><b>ปกติ</b></button><button type="button" class="sbtn ${SR.urg==='urgent'?'srout on':''}" data-sr="urg:urgent"><b>ด่วน</b><span>งานหยุดถ้าไม่มีของ</span></button></div>
       <label class="srlbl">Job ที่รอของ (ไม่ใส่ก็ได้)<input id="srjob" class="srin mono" value="${esc(SR.job)}" placeholder="เช่น J000123" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
-      <label class="srlbl">หมายเหตุ (ไม่ใส่ก็ได้)<input id="srnote" class="srin" value="${esc(SR.note)}" placeholder="${k==='dmg'?'เช่น ชำรุด 3 ชิ้น สนิมขึ้น':k==='lost'?'เช่น หาที่ G01 ไม่เจอ':'เช่น ช่วงนี้ใช้เยอะ'}" autocomplete="off"></label>
-      ${srPhotoBox()}</fieldset>
+      <label class="srlbl">หมายเหตุ (ไม่ใส่ก็ได้)<input id="srnote" class="srin" value="${esc(SR.note)}" placeholder="${k==='dmg'?'เช่น ชำรุด 3 ชิ้น สนิมขึ้น':k==='lost'?'เช่น หาที่ G01 ไม่เจอ':'เช่น ช่วงนี้ใช้เยอะ'}" autocomplete="off"></label></fieldset>
     ${cons ? srAsk(on) : ''}
     ${SR.msg?`<div class="srerr" role="alert">${esc(SR.msg)}</div>`:''}
     <button type="button" class="sbtn pri" data-sr="send" ${!on||SR.sending?'disabled':''}><b>${SR.sending?'กำลังส่ง...':o?'อัปเดตรายการเดิม':'ส่งแจ้งปัญหา'}</b></button>`;
@@ -221,7 +220,7 @@ async function srSend(){
   if (w!=='' && (isNaN(+w) || +w<0)) { SR.msg = 'จำนวนที่ขอให้สั่งไม่ถูกต้อง'; return partial(); }
   if (cons && onOrder(i[0]) && !SR.why.trim()) { SR.msg = 'มีการสั่งค้างอยู่แล้ว ใส่เหตุผลที่ต้องแจ้งอีกก่อน'; partial(); const f = document.getElementById('srwhy'); if (f) f.focus(); return; }
   const row = {id:newId(), cat, item:i[0], desc:i[1], uom:i[2], kind:SR.kind, qty:+q, note:SR.note.trim(), device:/Mobi|Android/i.test(navigator.userAgent)?'mobile':'pc',
-    want:w===''||+w===0 ? '' : +w, urg:SR.urg==='urgent'?'urgent':'', why:cons ? SR.why.trim() : '', job:SR.job.trim().toUpperCase(), photo:SR.photo||''};
+    want:w===''||+w===0 ? '' : +w, urg:SR.urg==='urgent'?'urgent':'', why:cons ? SR.why.trim() : '', job:SR.job.trim().toUpperCase()};
   SR.msg = ''; SR.sending = true; partial();
   let pend = false;
   try { const j = await sheetPost({action:'srAdd', rows:[row]}); if (j.bad && j.bad.length) { SR.sending = false; SR.msg = 'ระบบไม่รับจำนวนนี้ ตรวจตัวเลขแล้วส่งใหม่'; return partial(); } }
@@ -603,7 +602,6 @@ function pSide(r){
       ${line('Job ที่รอ', esc(r.job||''))}${line('ที่มา', esc(srcTh(r)))}${line('หมายเหตุ', esc(r.note||''))}
       ${line('สาเหตุ', r.cause ? esc(r.cause) : '<span class="pnone">ยังไม่ระบุ</span>')}
       ${open ? '' : line('การแก้ไข', esc(r.fix||r.res||'-') + (r.pr ? ' · PR ' + esc(r.pr) : ''))}${open ? '' : line('ปิดโดย', esc(r.updBy||'-') + ' ' + esc(dmy(r.updAt)))}</div>
-    ${r.photo ? pPhoto(r) : '<div class="pph none">ไม่มีรูปแนบ</div>'}
     ${hist ? `<p class="pshd">ประวัติ</p><ul class="phist">${hist}</ul>` : ''}
     ${btn}${form}</aside>`;
 }
