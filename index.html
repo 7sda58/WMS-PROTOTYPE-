@@ -2499,6 +2499,7 @@ P.sl8 = () => {
 /* Smart Warehouse (Admin only, go() blocks staff): electrical / digital systems of the warehouse.
    First part: item QR labels (pilot: FST- at Nut Bolt No.8 / No.9 and S01-S03), built by sreq.js as window.swPage. */
 P.smartwh = () => head('Smart Warehouse', 'ระบบไฟฟ้าและระบบดิจิทัลของคลัง') +
+  panel('3D Warehouse simulator', `<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><p style="margin:0;flex:1;min-width:220px">ผังสโตร์ 3 มิติ ค้นรหัสหรือสแกน QR บนป้าย แล้วระบบชี้ช่องและชั้นที่เก็บ พร้อมเส้นทางเดินจากประตู · คลิกช่องในผังเพื่อดูของทุกชั้น</p><a class="btn pri" href="store3d.html" target="_blank" rel="noopener" style="text-decoration:none">เปิดผัง 3D</a></div>`) +
   (window.swPage ? swPage() : panel('ป้าย QR สินค้า', `<p style="margin:0">กำลังโหลด...</p>`));
 
 P.kpi = () => {
@@ -4000,4 +4001,4 @@ try { const ad = SY.on ? [] : JSON.parse(localStorage.getItem('dss-addedplan')||
 window.DSS = { S, W, P, NAV, GROUP, TITLE, IC, SY, AUTH, esc, sTop, nf, master, newId, head, panel, dKey, AuthError, sheetGet, sheetPost, IM, MA, loadMA };   /* for add-on files such as sreq.js */
 }
 </script>
-<script src="sreq.js?v=20261217f"></script>
+<script src="sreq.js?v=20261217g"></script>

@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D Warehouse simulator</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;font-family:"Segoe UI",Tahoma,sans-serif;background:#eef1f5;color:#1d2733}
+  #app{display:flex;height:100%}
+  #side{width:360px;max-width:88vw;background:#fff;border-right:1px solid #d6dbe2;display:flex;flex-direction:column;z-index:2}
+  #side h1{font-size:18px;margin:0;padding:14px 14px 2px}
+  .sub{margin:0 14px 8px;font-size:12px;color:#5a6577}
+  .srow{display:flex;gap:6px;margin:6px 14px}
+  #q{flex:1;min-width:0;padding:11px 12px;font-size:16px;border:1px solid #b9c2cd;border-radius:8px}
+  #scan{width:48px;border:1px solid #1f6feb;background:#1f6feb;color:#fff;border-radius:8px;font-size:20px;cursor:pointer}
+  #status{margin:0 14px 4px;font-size:12px;color:#5a6577}
+  #results{flex:1;overflow:auto;padding:4px 8px 8px;min-height:60px}
+  .item{padding:8px 10px;border-radius:8px;cursor:pointer;border:1px solid transparent}
+  .item:hover{background:#f1f5fb}
+  .item.sel{background:#e3f2e6;border-color:#7cc08a}
+  .code{font-weight:600;font-family:Consolas,monospace}
+  .name{font-size:13px;color:#4a5767}
+  .loc{display:inline-block;margin:3px 4px 0 0;font-size:12px;background:#1f6feb;color:#fff;border-radius:4px;padding:1px 6px;font-family:Consolas,monospace}
+  .loc.bad{background:#999}
+  #info{border-top:1px solid #e1e5ea;padding:10px 14px;font-size:14px;line-height:1.5;max-height:46%;overflow:auto}
+  #info:empty{display:none}
+  .lbtn{display:inline-block;margin:4px 4px 0 0;padding:4px 9px;border:1px solid #1f6feb;border-radius:6px;background:#fff;color:#1f6feb;font:600 13px Consolas,monospace;cursor:pointer}
+  .lbtn.on{background:#1f6feb;color:#fff}
+  .lbtn.off{border-color:#bbb;color:#888;cursor:default}
+  .lv{margin-top:6px;border:1px solid #e1e5ea;border-radius:8px;overflow:hidden}
+  .lv h4{margin:0;padding:5px 9px;font-size:13px;background:#f3f5f8;display:flex;justify-content:space-between}
+  .lv.on h4{background:#fff4c2}
+  .lv div{padding:4px 9px;font-size:13px;border-top:1px solid #f0f2f5;cursor:pointer}
+  .lv div:hover{background:#f1f5fb}
+  .lv .none{color:#999;cursor:default}
+  .mono{font-family:Consolas,monospace}
+  .muted{color:#777}
+  .route{margin-top:6px;font-size:13px;color:#1f6feb}
+  #view{flex:1;position:relative}
+  #c{width:100%;height:100%;display:block}
+  #tools{position:absolute;top:10px;right:10px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+  #tools button,#tools select{padding:8px 12px;border:1px solid #b9c2cd;background:#fff;border-radius:7px;cursor:pointer;font-size:14px}
+  #help{position:absolute;left:10px;bottom:10px;background:rgba(255,255,255,.9);border-radius:7px;padding:6px 10px;font-size:12px;color:#4a5767}
+  #cam{position:fixed;inset:0;background:#000;z-index:20;display:flex;flex-direction:column}
+  #cam[hidden]{display:none}
+  #cam video{flex:1;width:100%;object-fit:cover;min-height:0}
+  #cam .bar{display:flex;align-items:center;gap:10px;padding:12px;background:#111;color:#fff;font-size:14px}
+  #cam .bar span{flex:1}
+  #cam button{padding:10px 16px;border:0;border-radius:8px;font-size:15px;cursor:pointer}
+  #cam .frame{position:absolute;left:50%;top:45%;width:min(70vw,300px);aspect-ratio:1;transform:translate(-50%,-50%);border:3px solid #ffd400;border-radius:14px;pointer-events:none}
+  @media (max-width:700px){#app{flex-direction:column}#side{width:100%;max-width:none;height:46%;border-right:0;border-bottom:1px solid #d6dbe2}#help{display:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="side">
+    <h1>3D Warehouse simulator</h1>
+    <div class="sub">ผังตามไฟล์ ผังจำลอง-สโตร์.xlsx (ไม่ตามสเกลจริง) · ความสูงชั้นเป็นค่าสมมติ</div>
+    <div class="srow"><input id="q" placeholder="รหัส ชื่อ หรือ Location เช่น G01-1" autocomplete="off"><button id="scan" title="สแกน QR / บาร์โค้ด">📷</button></div>
+    <div id="status">กำลังโหลดรายการสินค้า...</div>
+    <div id="results"></div>
+    <div id="info">ค้นหาสินค้า สแกน QR บนป้าย หรือคลิกช่องในผังเพื่อดูว่ามีอะไรเก็บอยู่</div>
+  </div>
+  <div id="view">
+    <canvas id="c"></canvas>
+    <div id="tools">
+      <select id="from" title="เริ่มเดินจาก"><option value="ประตู 1">เดินจาก ประตู 1</option><option value="ประตู 2">เดินจาก ประตู 2</option></select>
+      <button id="btnTop">มุมบน</button><button id="btnReset">มุมเริ่มต้น</button>
+    </div>
+    <div id="help">ลากซ้าย = หมุน · ลากขวา = เลื่อน · ล้อเมาส์ = ซูม · มือถือ: 1 นิ้วหมุน 2 นิ้วซูม</div>
+  </div>
+</div>
+<div id="cam" hidden>
+  <video id="camV" playsinline muted></video><div class="frame"></div>
+  <div class="bar"><span id="camMsg">กำลังเปิดกล้อง...</span><button id="camX">ปิด</button></div>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+/* ===== ผังจากไฟล์ Excel (แท็บ "ผัง") =====
+   แต่ละรายการ = [แถว, คอลัมน์, จำนวนแถว, จำนวนคอลัมน์, ข้อความ, สีพื้น]  ·  1 ช่อง Excel = CELL เมตร */
+const LAYOUT = [
+[4,2,20,14,"ใต้บันได","#E3E3E3"],
+[6,17,18,19,"บันไดขึ้นชั้น 2","#E3E3E3"],
+[6,38,5,12,"ประตู 1","#F4B6B6"],
+[6,52,5,20,"แร็ค NUT,BOLT No.9","#CDEFE4"],
+[11,52,5,20,"กองพื้น NUT,BOLT No.9","#FFFFFF"],
+[12,73,22,4,"ประตู 2","#F4B6B6"],
+[26,3,5,5,"NB8-5","#CDEFE4"],
+[26,8,5,5,"NB8-4","#CDEFE4"],
+[26,13,5,6,"NB8-3","#CDEFE4"],
+[26,19,5,5,"NB8-2","#CDEFE4"],
+[26,24,5,5,"NB8-1","#CDEFE4"],
+[26,29,5,12,"แร็ค NUT,BOLT No.8","#A0D6C4"],
+[33,3,4,3,"T","#A0D6C4"],
+[33,6,4,9,"T01-4","#CDEFE4"],
+[33,15,4,9,"T01-3","#CDEFE4"],
+[33,24,4,8,"T01-2","#CDEFE4"],
+[33,32,4,9,"T01-1","#CDEFE4"],
+[33,46,5,21,"กองพื้น CON","#FFF2A8"],
+[35,70,15,7,"โต๊ะ","#E8D9C4"],
+[37,3,4,3,"S","#A0D6C4"],
+[37,6,4,9,"S01-4","#CDEFE4"],
+[37,15,4,9,"S01-3","#CDEFE4"],
+[37,24,4,8,"S01-2","#CDEFE4"],
+[37,32,4,9,"S01-1","#CDEFE4"],
+[39,46,4,7,"CON 1","#CDEFE4"],
+[39,53,4,7,"CON 2","#CDEFE4"],
+[39,60,4,7,"CON 3","#CDEFE4"],
+[43,46,4,7,"CON 4","#CDEFE4"],
+[43,53,4,7,"CON 5","#CDEFE4"],
+[43,60,4,7,"CON 6","#CDEFE4"],
+[48,3,6,35,"Q","#E4DDFB"],
+[52,43,4,5,"G01-1","#CDEFE4"],
+[52,48,4,5,"G01-2","#CDEFE4"],
+[52,53,4,4,"G01-3","#CDEFE4"],
+[52,57,4,5,"G01-4","#CDEFE4"],
+[52,62,4,5,"G01-5","#CDEFE4"],
+[52,67,4,3,"G","#A0D6C4"],
+[56,43,4,5,"H01-1","#CDEFE4"],
+[56,48,4,5,"H01-2","#CDEFE4"],
+[56,53,4,4,"H01-3","#CDEFE4"],
+[56,57,4,5,"H01-4","#CDEFE4"],
+[56,62,4,5,"H01-5","#CDEFE4"],
+[56,67,4,3,"H","#A0D6C4"],
+[62,5,4,10,"Q01-3","#CDEFE4"],
+[62,15,4,11,"Q01-2","#CDEFE4"],
+[62,26,4,10,"Q01-1","#CDEFE4"],
+[62,36,4,3,"Q","#A0D6C4"],
+[64,43,4,5,"I01-1","#CDEFE4"],
+[64,48,4,5,"I01-2","#CDEFE4"],
+[64,53,4,4,"I01-3","#CDEFE4"],
+[64,57,4,5,"I01-4","#CDEFE4"],
+[64,62,4,5,"I01-5","#CDEFE4"],
+[64,67,4,3,"I","#A0D6C4"],
+[66,5,4,10,"P01-3","#CDEFE4"],
+[66,15,4,11,"P01-2","#CDEFE4"],
+[66,26,4,10,"P01-1","#CDEFE4"],
+[66,36,4,3,"P","#A0D6C4"],
+[68,43,4,5,"J01-1","#CDEFE4"],
+[68,48,4,5,"J01-2","#CDEFE4"],
+[68,53,4,4,"J01-3","#CDEFE4"],
+[68,57,4,5,"J01-4","#CDEFE4"],
+[68,62,4,5,"J01-5","#CDEFE4"],
+[68,67,4,3,"J","#A0D6C4"],
+[76,5,6,10,"O01-3","#CDEFE4"],
+[76,15,6,11,"O01-2","#CDEFE4"],
+[76,26,6,10,"O01-1","#CDEFE4"],
+[76,36,6,3,"O","#A0D6C4"],
+[76,43,4,5,"K01-1","#CDEFE4"],
+[76,48,4,5,"K01-2","#CDEFE4"],
+[76,53,4,4,"K01-3","#CDEFE4"],
+[76,57,4,5,"K01-4","#CDEFE4"],
+[76,62,4,5,"K01-5","#CDEFE4"],
+[76,67,4,3,"K","#A0D6C4"],
+[81,43,4,5,"L01-1","#CDEFE4"],
+[81,48,4,5,"L01-2","#CDEFE4"],
+[81,53,4,4,"L01-3","#CDEFE4"],
+[81,57,4,5,"L01-4","#CDEFE4"],
+[81,62,4,5,"L01-5","#CDEFE4"],
+[81,67,4,3,"L","#A0D6C4"],
+[82,5,6,10,"N01-3","#CDEFE4"],
+[82,15,6,11,"N01-2","#CDEFE4"],
+[82,26,6,10,"N01-1","#CDEFE4"],
+[82,36,6,3,"N","#A0D6C4"],
+[90,39,6,6,"M01-1","#CDEFE4"],
+[90,45,6,5,"M01-2","#CDEFE4"],
+[90,50,6,6,"M01-3","#CDEFE4"],
+[90,56,6,5,"M01-4","#CDEFE4"],
+[90,61,6,6,"M01-5","#CDEFE4"],
+[90,67,6,3,"M","#A0D6C4"],
+[92,5,7,31,"แร็คยาวด้านล่าง (ยังไม่มีชื่อ)","#E4DDFB"]
+];
+const CELL = 0.4;
+const LEVELS = 4, LEVEL_H = 0.5;   /* จำนวนชั้นของแร็ค (ค่าสมมติ) */
+const SITE = 'https://7sda58.github.io/WMS-PROTOTYPE-/';
+const getJson = async f => { for (const u of [f, SITE + f]) { try { const r = await fetch(u); if (r.ok) return await r.json(); } catch (e) {} } return null; };
+
+const T = s => String(s||'').trim();
+function kindOf(b){
+  const t = T(b[4]), f = String(b[5]||'').toUpperCase();
+  if (/ประตู/.test(t)) return 'door';
+  if (/กองพื้น/.test(t)) return 'floor';
+  if (/โต๊ะ/.test(t)) return 'table';
+  if (/บันได/.test(t) && !/ใต้/.test(t)) return 'stairs';
+  if (/ใต้บันได/.test(t)) return 'area';
+  if (/^([A-Z]+\d\d|NB\d+|CON)[- ]\d+$/.test(t)) return 'bay';
+  if (f === '#A0D6C4') return 'cap';
+  if (f === '#CDEFE4' || f === '#E4DDFB') return 'rack';
+  return '';
+}
+const r0 = Math.min(...LAYOUT.map(b=>b[0])), c0 = Math.min(...LAYOUT.map(b=>b[1]));
+const r1 = Math.max(...LAYOUT.map(b=>b[0]+b[2])), c1 = Math.max(...LAYOUT.map(b=>b[1]+b[3]));
+const ROOM = { w:(c1-c0)*CELL, d:(r1-r0)*CELL };
+const pos = b => ({ x:(b[1]-c0)*CELL, z:(b[0]-r0)*CELL, w:b[3]*CELL, d:b[2]*CELL });
+const bayKey = t => T(t).toUpperCase().replace(' ', '-');
+
+/* ===== ฉาก 3D ===== */
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias:true });
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xeef1f5);
+const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 500);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true; controls.maxPolarAngle = Math.PI/2 - 0.05; controls.minDistance = 2; controls.maxDistance = 90;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 1.1));
+const sun = new THREE.DirectionalLight(0xffffff, 0.8); sun.position.set(10,30,15); scene.add(sun);
+
+const floorM = new THREE.Mesh(new THREE.PlaneGeometry(ROOM.w+1, ROOM.d+1), new THREE.MeshLambertMaterial({color:0xdfe4ea}));
+floorM.rotation.x = -Math.PI/2; floorM.position.set(ROOM.w/2,0,ROOM.d/2); scene.add(floorM);
+const wallMat = new THREE.MeshLambertMaterial({color:0x9aa5b2, transparent:true, opacity:.5});
+[[ROOM.w/2,-0.5,ROOM.w+1,0.12],[ROOM.w/2,ROOM.d+0.5,ROOM.w+1,0.12],[-0.5,ROOM.d/2,0.12,ROOM.d+1],[ROOM.w+0.5,ROOM.d/2,0.12,ROOM.d+1]].forEach(([x,z,w,d])=>{
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w,1.4,d), wallMat); m.position.set(x,0.7,z); scene.add(m); });
+
+function label(text, x, y, z, color='#1d2733', scale=1){
+  const c = document.createElement('canvas'), g = c.getContext('2d'); g.font = 'bold 40px Tahoma, sans-serif';
+  const tw = Math.max(120, g.measureText(text).width + 30); c.width = tw; c.height = 64;
+  const g2 = c.getContext('2d'); g2.fillStyle = 'rgba(255,255,255,.92)'; g2.fillRect(0,0,tw,64);
+  g2.fillStyle = color; g2.font = 'bold 40px Tahoma, sans-serif'; g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.fillText(text, tw/2, 34);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c), depthTest:false}));
+  s.scale.set(0.5*scale*tw/64, 0.5*scale, 1); s.position.set(x,y,z); s.renderOrder = 10; return s;
+}
+const box = (w,h,d,color,opacity=1) => new THREE.Mesh(new THREE.BoxGeometry(w,h,d), new THREE.MeshLambertMaterial({color, transparent:opacity<1, opacity}));
+
+const BAYS = {};        /* "G01-1" -> {block, group, cells:[level1..], center} */
+const DOORS = {};       /* "ประตู 1" -> block */
+const cellMeshes = [];
+const frameMat = new THREE.MeshLambertMaterial({color:0x56606c, transparent:true, opacity:1});
+const H = LEVELS*LEVEL_H, BASE = 0x9fdcc4;
+for (const b of LAYOUT) {
+  const k = kindOf(b); if (!k) continue;
+  const p = pos(b), cx = p.x + p.w/2, cz = p.z + p.d/2, t = T(b[4]);
+  if (k === 'bay') {
+    const g = new THREE.Group(); g.position.set(cx, 0, cz);
+    const w = p.w*0.96, d = p.d*0.9, cells = [];
+    for (const sx of [-1,1]) for (const sz of [-1,1]) { const post = box(0.05, H+0.1, 0.05); post.material = frameMat; post.position.set(sx*w/2, (H+0.1)/2, sz*d/2); g.add(post); }
+    for (let lv = 1; lv <= LEVELS; lv++) {
+      const sh = box(w, 0.03, d); sh.material = frameMat; sh.position.y = (lv-1)*LEVEL_H + 0.05; g.add(sh);
+      const m = box(w*0.92, LEVEL_H*0.7, d*0.85, BASE, .45); m.position.y = (lv-1)*LEVEL_H + 0.07 + LEVEL_H*0.35;
+      m.userData = { bay:bayKey(t), level:lv }; g.add(m); cells.push(m); cellMeshes.push(m);
+    }
+    g.add(label(t.replace(/^([A-Z]+)\d\d-/, '$1').replace(/^NB\d+-/, '').replace(/^CON /, 'CON'), 0, H+0.25, 0, '#2c3e50', 0.6));
+    scene.add(g); BAYS[bayKey(t)] = { block:b, group:g, cells, center:new THREE.Vector3(cx, H/2, cz) };
+  } else if (k === 'cap' || k === 'rack') {
+    const solid = k === 'rack';
+    const m = box(p.w*0.96, solid ? H : 0.3, p.d*0.9, solid ? (String(b[5]).toUpperCase()==='#E4DDFB' ? 0x9b8fd6 : 0x48a87a) : 0x2f7d62, solid ? .55 : 1);
+    m.position.set(cx, solid ? H/2 : 0.15, cz); scene.add(m);
+    scene.add(label(t, cx, (solid ? H : 0.3) + 0.6, cz, '#0f3d2e', solid ? 0.9 : 1.1));
+  } else if (k === 'floor') {
+    const m = box(p.w*0.96, 0.35, p.d*0.94, 0xf2c94c); m.position.set(cx, 0.175, cz); scene.add(m);
+    scene.add(label(t, cx, 0.9, cz, '#7a5a00', 0.8));
+  } else if (k === 'door') {
+    const m = box(p.w, 0.04, p.d, 0xe25555); m.position.set(cx, 0.02, cz); scene.add(m);
+    scene.add(label(t, cx, 0.7, cz, '#b3261e', 0.9)); DOORS[t] = b;
+  } else if (k === 'table') {
+    const top = box(p.w*0.9, 0.06, p.d*0.94, 0xb08a5a); top.position.set(cx, 0.8, cz); scene.add(top);
+    for (const sx of [-1,1]) for (const sz of [-1,1]) { const l = box(0.06, 0.8, 0.06, 0x7a5c3a); l.position.set(cx+sx*p.w*0.4, 0.4, cz+sz*p.d*0.44); scene.add(l); }
+    scene.add(label(t, cx, 1.4, cz, '#5a4022', 0.9));
+  } else if (k === 'stairs') {
+    const n = 10; for (let i = 0; i < n; i++) { const st = box(p.w/n, (i+1)*0.28, p.d*0.9, 0xb8c0ca); st.position.set(p.x + p.w - (i+0.5)*p.w/n, (i+1)*0.14, cz); scene.add(st); }
+    scene.add(label(t, cx, 3.4, cz, '#333', 0.9));
+  } else if (k === 'area') {
+    const m = box(p.w*0.96, 0.05, p.d*0.96, 0xc9ced6); m.position.set(cx, 0.025, cz); scene.add(m);
+    scene.add(label(t, cx, 0.8, cz, '#333', 0.9));
+  }
+}
+
+/* ===== ทางเดิน: ตารางตามช่อง Excel, ช่องที่มีของวาง = เดินไม่ได้ (ยกเว้นประตู) ===== */
+const GW = c1 - c0, GH = r1 - r0, BLOCK = new Uint8Array(GW*GH);
+for (const b of LAYOUT) { const k = kindOf(b); if (!k || k === 'door') continue;
+  for (let r = b[0]; r < b[0]+b[2]; r++) for (let c = b[1]; c < b[1]+b[3]; c++) BLOCK[(r-r0)*GW + (c-c0)] = 1; }
+function route(fromBlock, toBlock){
+  const inT = (r,c) => r>=toBlock[0]-r0 && r<toBlock[0]-r0+toBlock[2] && c>=toBlock[1]-c0 && c<toBlock[1]-c0+toBlock[3];
+  const prev = new Int32Array(GW*GH).fill(-2), q = [];
+  const sr = Math.round(fromBlock[0]-r0 + fromBlock[2]/2 - 0.5), sc = Math.round(fromBlock[1]-c0 + fromBlock[3]/2 - 0.5);
+  prev[sr*GW+sc] = -1; q.push(sr*GW+sc);
+  let end = -1;
+  for (let i = 0; i < q.length && end < 0; i++) {
+    const v = q[i], r = Math.floor(v/GW), c = v%GW;
+    for (const [dr,dc] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+      const nr = r+dr, nc = c+dc; if (nr<0||nc<0||nr>=GH||nc>=GW) continue;
+      if (inT(nr,nc)) { end = v; break; }
+      const n = nr*GW+nc; if (BLOCK[n] || prev[n] !== -2) continue; prev[n] = v; q.push(n);
+    }
+  }
+  if (end < 0) return null;
+  const pts = []; for (let v = end; v !== -1; v = prev[v]) pts.push([Math.floor(v/GW), v%GW]);
+  return pts.reverse();
+}
+const pathGroup = new THREE.Group(); scene.add(pathGroup);
+const pathMat = new THREE.MeshBasicMaterial({color:0x1f6feb});
+function drawRoute(pts){
+  pathGroup.clear(); if (!pts || pts.length < 2) return 0;
+  const W = p => new THREE.Vector3((p[1]+0.5)*CELL, 0.03, (p[0]+0.5)*CELL);
+  const corners = [pts[0]];
+  for (let i = 1; i < pts.length-1; i++) { const a = pts[i-1], b = pts[i], c = pts[i+1]; if ((b[0]-a[0]) !== (c[0]-b[0]) || (b[1]-a[1]) !== (c[1]-b[1])) corners.push(b); }
+  corners.push(pts[pts.length-1]);
+  for (let i = 1; i < corners.length; i++) {
+    const a = W(corners[i-1]), b = W(corners[i]), len = a.distanceTo(b);
+    const seg = new THREE.Mesh(new THREE.BoxGeometry(len + 0.18, 0.02, 0.18), pathMat);
+    seg.position.copy(a).add(b).multiplyScalar(0.5); seg.rotation.y = -Math.atan2(b.z-a.z, b.x-a.x); pathGroup.add(seg);
+  }
+  const end = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.03, 20), pathMat);
+  end.position.copy(W(pts[pts.length-1])); pathGroup.add(end);
+  return Math.round(pts.length * CELL);
+}
+
+/* ===== ไฮไลต์ (หลายช่องพร้อมกันได้) + กล้อง ===== */
+let HL = [], pulse = 0, activeBay = '';
+const markers = [];
+function markerAt(i){ if (!markers[i]) { const m = new THREE.Mesh(new THREE.ConeGeometry(0.3,0.7,16), new THREE.MeshLambertMaterial({color:0xe0262b})); m.rotation.x = Math.PI; scene.add(m); markers[i] = m; } return markers[i]; }
+function clearHL(){
+  for (const bay of Object.values(BAYS)) bay.cells.forEach(m=>{ m.material.color.setHex(BASE); m.material.opacity = .45; m.scale.set(1,1,1); }); frameMat.opacity = 1; frameMat.depthWrite = true;
+  HL = []; markers.forEach(m=>m.visible = false); pathGroup.clear();
+}
+/* locs = [{bay, level}], main = ช่องที่จะเดินไป */
+function showLocs(locs, main=0){
+  clearHL();
+  if (locs.length) { cellMeshes.forEach(m=>m.material.opacity = .12); frameMat.opacity = .18; frameMat.depthWrite = false; }
+  locs.forEach((L, i) => {
+    const bay = BAYS[L.bay]; if (!bay) return;
+    bay.cells.forEach(m=>m.material.opacity = .3);
+    const cell = bay.cells[Math.min(Math.max(L.level||1,1), LEVELS)-1];
+    cell.material.color.setHex(0xffd400); cell.material.opacity = 1; cell.scale.set(1.08,1.15,1.15);
+    HL.push(cell);
+    const mk = markerAt(i); mk.position.set(bay.center.x, H + 1.3, bay.center.z); mk.visible = true;
+    mk.material.color.setHex(i === main ? 0xe0262b : 0xf08a24);
+  });
+  const L = locs[main], bay = L && BAYS[L.bay];
+  if (!bay) return 0;
+  activeBay = L.bay;
+  const from = DOORS[document.getElementById('from').value] || Object.values(DOORS)[0];
+  const m = from ? drawRoute(route(from, bay.block)) : 0;
+  flyTo(bay.center); return m;
+}
+let fly = null;
+function flyTo(t){ fly = { t:0, fp:camera.position.clone(), ft:controls.target.clone(), ep:t.clone().add(new THREE.Vector3(1.5, 9, 6)), et:t.clone() }; }
+function setView(p, t){ fly = { t:0, fp:camera.position.clone(), ft:controls.target.clone(), ep:p, et:t }; }
+const HOME_T = new THREE.Vector3(ROOM.w/2, 0, ROOM.d/2), HOME_P = new THREE.Vector3(ROOM.w/2, ROOM.d*0.9, ROOM.d*1.25);
+camera.position.copy(HOME_P); controls.target.copy(HOME_T);
+document.getElementById('btnReset').onclick = () => setView(HOME_P.clone(), HOME_T.clone());
+document.getElementById('btnTop').onclick = () => setView(new THREE.Vector3(ROOM.w/2, ROOM.d*1.4, ROOM.d/2+0.01), HOME_T.clone());
+
+/* ===== Location -> ช่อง  เช่น G01-1-3 = แร็ค G ช่อง 1 ชั้น 3 ; ของที่มีหลายที่เก็บคั่นด้วย / ===== */
+function parseLocs(s){
+  const out = [];
+  for (const part of String(s||'').toUpperCase().split('/')) {
+    const raw = part.trim(), m = raw.match(/^([A-Z]+\d\d-\d+)(?:-(\d+))?$/);
+    out.push(m && BAYS[m[1]] ? { bay:m[1], level:m[2] ? +m[2] : 1, raw } : { bay:'', level:0, raw });
+  }
+  return out.filter(x=>x.raw);
+}
+const inMap = s => parseLocs(s).some(x=>x.bay);
+
+/* ===== ค้นหา ===== */
+let ITEMS = [], CUR = null;
+const qEl = document.getElementById('q'), resEl = document.getElementById('results'), infoEl = document.getElementById('info'), stEl = document.getElementById('status'), fromEl = document.getElementById('from');
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const nf = n => Number(n||0).toLocaleString();
+function render(){
+  const q = qEl.value.trim().toLowerCase(); if (!q) { resEl.innerHTML = ''; return; }
+  const list = []; for (const r of ITEMS) { if (String(r[0]).toLowerCase().includes(q) || String(r[1]).toLowerCase().includes(q) || String(r[5]).toLowerCase().includes(q)) { list.push(r); if (list.length >= 60) break; } }
+  resEl.innerHTML = list.map(r => `<div class="item" data-c="${esc(r[0])}"><div class="code">${esc(r[0])}</div><div class="name">${esc(r[1])}</div>${parseLocs(r[5]).map(L=>`<span class="loc ${L.bay?'':'bad'}">${esc(L.raw)}</span>`).join('') || '<span class="loc bad">-</span>'}</div>`).join('') || '<div style="padding:10px;color:#777">ไม่พบสินค้า</div>';
+}
+resEl.addEventListener('click', e=>{ const el = e.target.closest('.item'); if (!el) return;
+  resEl.querySelectorAll('.sel').forEach(x=>x.classList.remove('sel')); el.classList.add('sel'); pick(ITEMS.find(x=>x[0]===el.dataset.c)); });
+qEl.addEventListener('input', render);
+qEl.addEventListener('keydown', e=>{ if (e.key==='Enter') { if (!goText(qEl.value)) resEl.querySelector('.item')?.click(); } });
+const routeTxt = m => m ? `<div class="route">เส้นสีน้ำเงิน = ทางเดินจาก${esc(fromEl.value)} ประมาณ ${m} ม.</div>` : '';
+
+/* เลือกสินค้า: ชี้ทุกที่เก็บ, เดินไปที่เก็บที่เลือก */
+function pick(r, main=0){
+  if (!r) return;
+  CUR = r; const locs = parseLocs(r[5]), ok = locs.filter(L=>L.bay);
+  const m = ok.length ? showLocs(ok, main) : (clearHL(), 0);
+  const btns = locs.map(L => L.bay ? `<button class="lbtn ${ok[main]===L?'on':''}" data-go="${ok.indexOf(L)}">${esc(L.raw)}</button>` : `<span class="lbtn off" title="ไม่มีในผัง">${esc(L.raw)}</span>`).join('');
+  const L = ok[main];
+  infoEl.innerHTML = `<b class="mono">${esc(r[0])}</b> ${esc(r[1])}` + (+r[3] ? `<br>On Hand <b>${nf(r[3])}</b> ${esc(r[2]||'')}` : '') +
+    `<br>${locs.length > 1 ? `ที่เก็บ ${locs.length} ที่ (กดเลือกที่จะไป)` : 'ที่เก็บ'}<br>${btns || '<span class="muted">ไม่มี Location</span>'}` +
+    (L ? `<div>แร็ค <b>${esc(L.bay.replace(/\d\d-.*/, ''))}</b> ช่อง <b>${esc(L.bay.split('-')[1])}</b> ชั้น <b>${L.level}</b></div>` + routeTxt(m) +
+      `<div class="muted" style="margin-top:4px;font-size:12px">คลิกช่องในผังเพื่อดูของทุกชั้นในช่องนั้น</div>` : '<div style="color:#b00">ตำแหน่งนี้ไม่มีในผัง</div>');
+}
+infoEl.addEventListener('click', e=>{
+  const g = e.target.closest('[data-go]'); if (g && CUR) return pick(CUR, +g.dataset.go);
+  const it = e.target.closest('[data-item]'); if (it) { const r = ITEMS.find(x=>x[0]===it.dataset.item); if (r) { qEl.value = r[0]; render(); pick(r); } }
+});
+fromEl.addEventListener('change', ()=>{ if (CUR) pick(CUR, Math.max(0, parseLocs(CUR[5]).filter(L=>L.bay).findIndex(L=>L.bay===activeBay))); else if (activeBay) bayPanel(activeBay, 1); });
+
+/* คลิกช่องในผัง -> แผงแสดงของทุกชั้นในช่องนั้น */
+function bayPanel(key, level){
+  CUR = null; const m = showLocs([{bay:key, level}]);
+  const all = ITEMS.map(r => ({r, Ls:parseLocs(r[5]).filter(L=>L.bay===key)})).filter(x=>x.Ls.length);
+  let html = `ช่อง <b class="mono">${esc(key)}</b> · มีสินค้า ${all.length} รายการ` + routeTxt(m);
+  for (let lv = LEVELS; lv >= 1; lv--) {
+    const rows = all.filter(x=>x.Ls.some(L=>L.level===lv)).map(x=>x.r);
+    html += `<div class="lv ${lv===level?'on':''}"><h4><span>ชั้น ${lv}</span><span class="muted">${rows.length} รายการ</span></h4>` +
+      (rows.length ? rows.slice(0, 30).map(r=>`<div data-item="${esc(r[0])}"><b class="mono">${esc(r[0])}</b> ${esc(r[1])}${+r[3] ? ` <span class="muted">· ${nf(r[3])} ${esc(r[2]||'')}</span>` : ''}</div>`).join('') + (rows.length > 30 ? `<div class="none">…อีก ${rows.length-30} รายการ</div>` : '') : '<div class="none">ว่าง (ในข้อมูล)</div>') + '</div>';
+  }
+  infoEl.innerHTML = html; infoEl.scrollTop = 0;
+}
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(); let down = null;
+canvas.addEventListener('pointerdown', e=>{ down = [e.clientX, e.clientY]; });
+canvas.addEventListener('pointerup', e=>{
+  if (!down || Math.hypot(e.clientX-down[0], e.clientY-down[1]) > 5) return;
+  const rc = canvas.getBoundingClientRect(); mouse.set(((e.clientX-rc.left)/rc.width)*2-1, -((e.clientY-rc.top)/rc.height)*2+1);
+  ray.setFromCamera(mouse, camera); const hit = ray.intersectObjects(cellMeshes)[0]; if (!hit) return;
+  bayPanel(hit.object.userData.bay, hit.object.userData.level);
+});
+
+/* ข้อความจากช่องค้นหา / QR / ลิงก์: รหัสสินค้า หรือ Location */
+function goText(raw){
+  let t = String(raw||'').trim(); if (!t) return false;
+  const ii = t.search(/#item=/i); if (ii >= 0) t = decodeURIComponent(t.slice(ii+6).split('&')[0]).trim();
+  const li = t.search(/#loc=/i); if (li >= 0) t = decodeURIComponent(t.slice(li+5).split('&')[0]).trim();
+  const r = ITEMS.find(x => String(x[0]).toUpperCase() === t.toUpperCase());
+  qEl.value = t; render();
+  if (r) { resEl.querySelector('.item')?.classList.add('sel'); pick(r); return true; }
+  const L = parseLocs(t)[0]; if (L && L.bay) { bayPanel(L.bay, L.level); return true; }
+  return false;
+}
+
+/* ===== สแกน QR / บาร์โค้ด ด้วยกล้อง ===== */
+const CAM = { st:null, gen:0, det:null };
+const camEl = document.getElementById('cam'), camV = document.getElementById('camV'), camMsg = t => document.getElementById('camMsg').textContent = t;
+const loadJsQR = () => window.jsQR ? Promise.resolve(window.jsQR) : new Promise((res,rej)=>{ const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js'; s.onload = ()=>res(window.jsQR); s.onerror = ()=>rej(); document.head.appendChild(s); });
+async function camOpen(){
+  camEl.hidden = false; camMsg('กำลังเปิดกล้อง...'); const gen = ++CAM.gen;
+  if (!CAM.det && 'BarcodeDetector' in window) { try { const ok = await BarcodeDetector.getSupportedFormats(); CAM.det = new BarcodeDetector({formats:['qr_code','code_128','code_39','ean_13','ean_8'].filter(f=>ok.includes(f))}); } catch(e) { CAM.det = null; } }
+  if (!CAM.det) loadJsQR().catch(()=>{});
+  try {
+    if (!navigator.mediaDevices?.getUserMedia) throw {name:'NotSupported'};
+    const st = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}}, audio:false});
+    if (gen !== CAM.gen) { st.getTracks().forEach(t=>t.stop()); return; }
+    CAM.st = st; camV.srcObject = st; try { await camV.play(); } catch(e) {}
+    camMsg(CAM.det ? 'หันกล้องไปที่ QR หรือบาร์โค้ดบนป้าย' : 'หันกล้องไปที่ QR บนป้าย'); camLoop(gen);
+  } catch(e) { camMsg(e && e.name==='NotAllowedError' ? 'ยังไม่ได้อนุญาตกล้อง ให้อนุญาตกล้องในตั้งค่าเบราว์เซอร์' : 'เปิดกล้องไม่ได้ ลองเปิดใน Chrome หรือพิมพ์รหัสแทน'); }
+}
+function camClose(){ CAM.gen++; if (CAM.st) CAM.st.getTracks().forEach(t=>t.stop()); CAM.st = null; camV.srcObject = null; camEl.hidden = true; }
+const cv = document.createElement('canvas');
+async function camRead(){
+  if (CAM.det) { try { const r = await CAM.det.detect(camV); if (r && r[0]) return r[0].rawValue; } catch(e) {} return ''; }
+  if (!window.jsQR) return '';
+  const w = camV.videoWidth, h = camV.videoHeight, sc = Math.min(1, 800/Math.max(w,h)); cv.width = Math.round(w*sc); cv.height = Math.round(h*sc);
+  const x = cv.getContext('2d', {willReadFrequently:true}); x.drawImage(camV, 0, 0, cv.width, cv.height);
+  const r = window.jsQR(x.getImageData(0,0,cv.width,cv.height).data, cv.width, cv.height, {inversionAttempts:'attemptBoth'}); return r ? r.data : '';
+}
+async function camLoop(gen){
+  if (gen !== CAM.gen || !CAM.st) return;
+  if (camV.videoWidth) { const t = await camRead(); if (t && gen === CAM.gen) { camClose(); if (!goText(t)) infoEl.innerHTML = `อ่านได้ <b class="mono">${esc(t)}</b> แต่ไม่พบรหัสนี้ในรายการสินค้าหรือในผัง`; return; } }
+  setTimeout(()=>camLoop(gen), 200);
+}
+document.getElementById('scan').onclick = camOpen;
+document.getElementById('camX').onclick = camClose;
+
+/* โหลดรายการสินค้า (item-master.json ข้างไฟล์นี้ หรือจากเว็บ Digital Stock) แล้วเปิดตามลิงก์ #item= / #loc= */
+const fromHash = () => { const h = location.hash.match(/(item|loc)=([^&]+)/); if (h) goText('#' + h[1] + '=' + h[2]); };
+window.addEventListener('hashchange', fromHash);
+(async () => {
+  const [im, ex] = await Promise.all([getJson('item-master.json'), getJson('loc-extra.json')]);
+  ITEMS = im ? (Array.isArray(im) ? im : (im.rows || [])).map(r => r.slice()) : [];
+  /* ที่เก็บเพิ่มจาก loc-extra.json (ของที่มีหลายที่) */
+  const byCode = new Map(ITEMS.map(r => [String(r[0]).toUpperCase(), r]));
+  for (const x of (ex && ex.rows) || []) {
+    const k = String(x[0]).toUpperCase(), loc = String(x[3]||'').trim(); if (!loc) continue;
+    const r = byCode.get(k);
+    if (!r) { const n = [x[0], x[1], x[2], 0, 0, loc]; ITEMS.push(n); byCode.set(k, n); }
+    else if (!String(r[5]||'').toUpperCase().split('/').map(s=>s.trim()).includes(loc.toUpperCase())) r[5] = r[5] ? r[5] + ' / ' + loc : loc;
+  }
+  const n = ITEMS.filter(r => inMap(r[5])).length;
+  stEl.textContent = ITEMS.length ? `สินค้า ${nf(ITEMS.length)} รายการ · อยู่ในช่องที่มีในผัง ${nf(n)} รายการ` : 'โหลดรายการสินค้าไม่ได้ (ต้องต่อเน็ต) ยังคลิกดูผังได้';
+  fromHash();
+})();
+
+function resize(){ const w = canvas.clientWidth, h = canvas.clientHeight; renderer.setSize(w,h,false); camera.aspect = w/h; camera.updateProjectionMatrix(); }
+new ResizeObserver(resize).observe(canvas);
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(()=>{
+  const dt = clock.getDelta();
+  if (fly) { fly.t = Math.min(1, fly.t + dt/1.1); const k = 1 - Math.pow(1-fly.t, 3); camera.position.lerpVectors(fly.fp, fly.ep, k); controls.target.lerpVectors(fly.ft, fly.et, k); if (fly.t >= 1) fly = null; }
+  if (HL.length) { pulse += dt*4; HL.forEach(c=>c.material.color.setHSL(0.14, 1, 0.5 + 0.15*Math.sin(pulse))); }
+  controls.update(); renderer.render(scene, camera);
+});
+resize();
+</script>
+</body>
+</html>
