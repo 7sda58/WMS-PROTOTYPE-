@@ -997,7 +997,7 @@ P.overview = () => {
     wait: ['กล่องรอจัดเก็บ', 'สแกนรับแล้ว แต่ยังไม่ได้นำขึ้นชั้น (รวมของไม่มีรหัสไอเทม)', boxTable(wait)],
     pick: ['ไม่มีรหัสไอเทม รอผู้ใช้มารับ', 'ของสั่งเฉพาะงาน ไม่ต้องจัดเก็บ รอแผนกที่สั่งมารับ', boxTable(pick)],
     rq: ['ใบเบิกค้าง', 'รอพิมพ์ และพิมพ์แล้วแต่ยังไม่คีย์เข้า SL8 · จัดการได้ที่หน้า เบิกอุปกรณ์สิ้นเปลือง', rqTable([...rqNew, ...rqKey])],
-    sreq: ['แจ้งขอจากพนักงาน', 'รายการที่ยังเปิดอยู่ (แจ้งใหม่ขึ้นก่อน) · เปลี่ยนสถานะได้ที่หน้า แจ้งขอจากพนักงาน', SRO ? wrap(SRO.reqT) : ''],
+    sreq: ['แจ้งปัญหาสต็อก', 'รายการที่ยังเปิดอยู่ (แจ้งใหม่ขึ้นก่อน) · เปลี่ยนสถานะได้ที่หน้า แจ้งปัญหาสต็อก', SRO ? wrap(SRO.reqT) : ''],
     cc: ['วัสดุสิ้นเปลืองที่ต้องเปิด PR', 'Urgent (On Hand + Ordered ≤ Min) และยังไม่มี PR · ใกล้หมดก่อนขึ้นก่อน · รายละเอียดที่หน้า ควบคุมวัสดุสิ้นเปลือง', SRO ? wrap(SRO.ccT) : '']
   }[sel];
   const scans = SL.slice(-10).reverse(), shortL = shortNow().slice(-30).reverse();
@@ -1010,7 +1010,7 @@ P.overview = () => {
     wait.length && [oldW && wait[0].t && Date.now()-wait[0].t>=864e5 ? 'r' : 'a', `นำของขึ้นชั้น ${wait.length} กล่อง`, oldW ? 'รอนานสุด ' + oldW : 'สแกนรับแล้ว ยังไม่ขึ้นชั้น', 'ไปหน้าจัดเก็บ ›', 'data-go="putaway"'],
     shortL.length && ['a', `ตรวจของรับไม่ครบ / ไม่ตรงแผน ${shortL.length} รายการ`, 'ดูรายละเอียดด้านล่าง', '', ''],
     moved.length && ['a', `ตรวจกล่องที่วางไม่ตรงตำแหน่งระบบ ${moved.length} กล่อง`, 'แก้ได้ที่หน้า จัดเก็บ > จัดเก็บแล้ว', 'ไปหน้าจัดเก็บ ›', 'data-go="putaway"'],
-    SRO && SRO.nNew && [SRO.nOut ? 'r' : 'a', `รับทราบแจ้งขอจากพนักงาน ${SRO.nNew} รายการ`, SRO.nOut ? `มีของหมดแล้ว ${SRO.nOut} รายการ` : 'พนักงานแจ้งของใกล้หมด', 'ไปหน้าแจ้งขอ ›', 'data-go="sreq"'],
+    SRO && SRO.nNew && [SRO.nOut ? 'r' : 'a', `รับเรื่องแจ้งปัญหาสต็อก ${SRO.nNew} รายการ`, SRO.nOut ? `มีของหมดแล้ว ${SRO.nOut} รายการ` : 'พนักงานแจ้งปัญหาสต็อก', 'ไปหน้าแจ้งปัญหาสต็อก ›', 'data-go="sreq"'],
     SRO && SRO.need && [SRO.risk ? 'r' : 'a', `เปิด PR วัสดุสิ้นเปลือง ${SRO.need} รายการ`, SRO.risk ? `${SRO.risk} รายการจะขาดก่อนของมา` : 'ต่ำกว่า Min และยังไม่มี PR', 'ดูรายการ ›', 'data-ov="cc"'],
     rqNew.length && ['a', `พิมพ์ใบเบิก ${rqNew.length} ใบ`, 'พนักงานกรอกใบเบิกแล้ว รอสโตร์พิมพ์', 'ไปหน้าใบรอพิมพ์ ›', 'data-goiss="print"'],
     rqKey.length && [rqOld ? 'r' : 'n', `คีย์ใบเบิกเข้า SL8 ${rqKey.length} ใบ`, rqOld ? `ค้างเกิน 3 วัน ${rqOld} ใบ` : 'จ่ายของแล้ว รอคีย์ SL8', 'ไปหน้าคีย์ SL8 ›', 'data-goiss="key"'],
@@ -1027,7 +1027,7 @@ P.overview = () => {
   <div class="ovgh">เบิกจ่าย / วัสดุสิ้นเปลือง</div>
   <div class="ovgrid">
     ${card(rqNew.length + rqKey.length, 'ใบเบิกค้าง', '', rqNew.length || rqKey.length ? `รอพิมพ์ ${rqNew.length} · รอคีย์ SL8 ${rqKey.length}${rqOld?` (เกิน 3 วัน ${rqOld})`:''}` : 'ไม่มีใบเบิกค้าง', (rqOld?'red ':rqNew.length||rqKey.length?'amber ':'zero ')+(sel==='rq'?'on':''), 'rq')}
-    ${card(SRO ? SRO.nNew : '-', 'แจ้งขอใหม่', '', !SRO ? 'ยังไม่ได้โหลด' : SRO.nOpen ? `เปิดอยู่ ${SRO.nOpen} รายการ${SRO.nOut?` · หมดแล้ว ${SRO.nOut}`:''}` : 'ไม่มีรายการแจ้งขอค้าง', (!SRO||!SRO.nNew ? 'zero ' : SRO.nOut ? 'red ' : 'amber ')+(sel==='sreq'?'on':''), 'sreq')}
+    ${card(SRO ? SRO.nNew : '-', 'แจ้งปัญหาใหม่', '', !SRO ? 'ยังไม่ได้โหลด' : SRO.nOpen ? `เปิดอยู่ ${SRO.nOpen} รายการ${SRO.nOut?` · หมดแล้ว ${SRO.nOut}`:''}` : 'ไม่มีรายการแจ้งปัญหาค้าง', (!SRO||!SRO.nNew ? 'zero ' : SRO.nOut ? 'red ' : 'amber ')+(sel==='sreq'?'on':''), 'sreq')}
     ${card(SRO ? SRO.need : '-', 'ต้องเปิด PR', '', !SRO || !SRO.items ? 'ยังไม่ได้นำเข้าไฟล์ Consumable' : SRO.need ? `จะขาดก่อนของมา ${SRO.risk}${SRO.nPr?` · เปิด PR แล้ว ${SRO.nPr}`:''}` : `ครบตาม Min${SRO.nPr?` · เปิด PR แล้ว ${SRO.nPr}`:''}`, (!SRO||!SRO.need ? 'zero ' : SRO.risk ? 'red ' : 'amber ')+(sel==='cc'?'on':''), 'cc')}
   </div>
   ${panel(`สิ่งที่ต้องทำต่อ${TD_.length?` (${TD_.length})`:''}`, todo, {flush:true, style:'margin-bottom:14px'})}
@@ -2600,7 +2600,7 @@ function staffHome(){
   ${Q_('href="find.html?from=app"', '#0f6b6b', '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/>', 'ค้นหาไอเทม', 'รหัส ชื่อ ตำแหน่ง')}
   ${Q_('data-s="go:store"', '#6a3fb5', '<path d="M3 21V9l9-6 9 6v12"/><path d="M7 21v-8h10v8M7 17h10"/>', 'จัดเก็บ', nWait ? `รอเก็บ ${nWait} กล่อง` : 'ไม่มีกล่องรอเก็บ')}
   ${Q_('data-s="go:receive"', '#1f56b8', IC.receiving, 'รับของเข้า', `รอรับวันนี้ ${todo} รายการ`)}
-  ${Q_('data-s="go:sreq"', '#c2410c', '<path d="M4 10v4h3l6 4V6L7 10z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/>', 'แจ้งขอ', window.srOpenCount && srOpenCount() ? `ที่ฉันแจ้งค้าง ${srOpenCount()} รายการ` : 'ของใกล้หมด / หมด')}
+  ${Q_('data-s="go:sreq"', '#c2410c', '<path d="M4 10v4h3l6 4V6L7 10z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/>', 'แจ้งปัญหาสต็อก', window.srOpenCount && srOpenCount() ? `ที่ฉันแจ้งค้าง ${srOpenCount()} รายการ` : 'ของหมด / ยอดไม่ตรง / หาไม่เจอ')}
   ${Q_('data-s="go:backlog"', '#b3261e', '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', 'ค้างรับ', nLate ? `${nLate} PO ค้างจากวันก่อน` : 'ไม่มี PO ค้าง', nLate>0)}
   </div>
   ${sundry?`<div class="snote">📦 มีของไม่มีรหัสไอเทม ${sundry} รายการ สแกนรับแล้ววางที่จุดรอจัดเก็บเหมือนของอื่น ใส่ตำแหน่งตอนเก็บขึ้นชั้น</div>`:''}
@@ -2992,10 +2992,13 @@ const authSave = () => { try { AUTH.token ? localStorage.setItem('dss-auth', JSO
 const loginReq = v => { try { if (v === undefined) return localStorage.getItem('dss-loginreq') === '1'; v ? localStorage.setItem('dss-loginreq','1') : localStorage.removeItem('dss-loginreq'); } catch(e) { return false; } };
 /* Supervisor screens: only supervisor accounts once login is on (the server checks again for imports) */
 const canSup = () => !loginReq() || AUTH.role === 'supervisor';
+/* Store / Planning logins: staff mode, plus Admin mode limited to the pages in LIM_PAGES (sreq.js "แจ้งปัญหาสต็อก") */
+const LIM_PAGES = ['sreq'];
+const limRole = () => loginReq() && (AUTH.role === 'store' || AUTH.role === 'planning');
 const NET_HINT ='เชื่อมต่อ Google Sheet ไม่ได้ ตรวจอินเทอร์เน็ต แล้วลองใหม่ ถ้ายังไม่ได้ ให้หัวหน้าเช็ก Apps Script: Deploy > Manage deployments ต้องเป็น New version และ Who has access = Anyone';
 function userPill(){
   const el = document.getElementById('tuser'); if (!el) return;
-  if (AUTH.user) { el.textContent = AUTH.user; el.className = 'av user'; el.title = `${AUTH.user} (${AUTH.role==='supervisor'?'Admin':'พนักงาน'}) แตะเพื่อออกจากระบบ`; }
+  if (AUTH.user) { el.textContent = AUTH.user; el.className = 'av user'; el.title = `${AUTH.user} (${AUTH.role==='supervisor'?'Admin':AUTH.role==='store'?'Store':AUTH.role==='planning'?'Planning':'พนักงาน'}) แตะเพื่อออกจากระบบ`; }
   else { el.textContent = 'WH'; el.className = 'av'; el.title = loginReq() ? 'ยังไม่ได้เข้าสู่ระบบ' : 'ระบบยังไม่เปิดการเข้าสู่ระบบ (ยังไม่มีผู้ใช้ในแท็บ Users)'; }
 }
 class AuthError extends Error {}
@@ -3844,12 +3847,13 @@ function pgAnim(){
 }
 $('#view').addEventListener('animationend', e=>{ if (e.target.id==='view') e.target.classList.remove('pgin'); });
 function renderNav(){
-  $('#nav').innerHTML = NAV.map(n=>`<div class="grp">${n.g}</div><div class="${n.demo?'navdemo':''}">${n.items.map(([id,l,b,w])=>`<button class="ni ${S.page===id?'on':''}" data-go="${id}" title="${esc(l)}"><svg viewBox="0 0 24 24">${IC[id]||IC.dashboard}</svg><span class="nl">${esc(l)}</span>${b?`<span class="bd ${w||''}">${b}</span>`:''}</button>`).join('')}</div>`).join('');
+  const lim = !canSup() && limRole(), nav = lim ? NAV.map(n=>({...n, items:n.items.filter(i=>LIM_PAGES.includes(i[0]))})).filter(n=>n.items.length) : NAV;
+  $('#nav').innerHTML = nav.map(n=>`<div class="grp">${n.g}</div><div class="${n.demo?'navdemo':''}">${n.items.map(([id,l,b,w])=>`<button class="ni ${S.page===id?'on':''}" data-go="${id}" title="${esc(l)}"><svg viewBox="0 0 24 24">${IC[id]||IC.dashboard}</svg><span class="nl">${esc(l)}</span>${b?`<span class="bd ${w||''}">${b}</span>`:''}</button>`).join('')}</div>`).join('');
 }
 function render(){
-  if (S.mode!=='staff' && !canSup()) S.mode = 'staff';
+  if (S.mode!=='staff' && !canSup() && !(limRole() && LIM_PAGES.includes(S.page))) S.mode = 'staff';
   document.body.classList.toggle('staff', S.mode==='staff');
-  $('#mFull').hidden = !canSup();
+  $('#mFull').hidden = !canSup() && !limRole();
   $('#mStaff').classList.toggle('on', S.mode==='staff'); $('#mFull').classList.toggle('on', S.mode!=='staff');
   if (S.mode==='staff') { $('#crumb').textContent = 'โหมดพนักงาน / Staff mode'; $('#ptitle').textContent = 'Digital Stock'; $('#view').innerHTML = staffView(); pgAnim(); if (ro) { ro.disconnect(); ro = null; } return; }
   renderNav(); navPill(true);
@@ -3865,7 +3869,7 @@ function go(p, scroll=true){
   if (p==='store') { S.mode = 'staff'; sReset(); W.flow = 'store'; render(); return; }   /* own link for putting boxes on the shelf */
   if (/^item=./i.test(p)) { S.mode = 'staff'; sReset(); W.flow = 'item'; W.item = decodeURIComponent(p.slice(5)).trim().toUpperCase(); render(); if (scroll) window.scrollTo(0,0); return; }   /* QR on an item label: Stock Inquiry page (sreq.js) */
   if (/^rq-RQ\d{6}-\d+$/i.test(p)) { RQS.open = p.slice(3).toUpperCase(); S.tab.issuing = 'key'; p = 'issuing'; }   /* QR on a printed request form */
-  if (p!=='staff' && !canSup()) { toast('โหมด Admin ใช้ได้เฉพาะบัญชี Admin'); p = 'staff'; }
+  if (p!=='staff' && !canSup()) { if (limRole()) { if (!LIM_PAGES.includes(p)) p = LIM_PAGES[0]; } else { toast('โหมด Admin ใช้ได้เฉพาะบัญชี Admin'); p = 'staff'; } }   /* Store / Planning: only their pages */
   if (p==='staff') { S.mode = 'staff'; render(); if (location.hash!=='#staff') history.replaceState(null,'','#staff'); return; }
   if (!P[p]) p = 'overview';
   S.mode = 'full'; S.page = p; render(); closeMenu();
@@ -3996,4 +4000,4 @@ try { const ad = SY.on ? [] : JSON.parse(localStorage.getItem('dss-addedplan')||
 window.DSS = { S, W, P, NAV, GROUP, TITLE, IC, SY, AUTH, esc, sTop, nf, master, newId, head, panel, dKey, AuthError, sheetGet, sheetPost, IM, MA, loadMA };   /* for add-on files such as sreq.js */
 }
 </script>
-<script src="sreq.js?v=20261216d"></script>
+<script src="sreq.js?v=20261217a"></script>
