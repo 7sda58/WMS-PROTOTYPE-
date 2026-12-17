@@ -22,13 +22,6 @@ const stChip = s => { const x = SR_ST[s] || [s||'-','n']; return `<span class="c
 const KIND = { low:['ใกล้หมด','a','ยังมีเหลืออยู่บ้าง'], out:['หมดแล้ว','r','ไม่มีเหลือเลย'], diff:['ยอดไม่ตรง','a','นับได้ไม่ตรงกับระบบ'], lost:['หาไม่เจอ / ผิดที่','r','ไม่อยู่ที่ตำแหน่งในระบบ'], dmg:['ชำรุด','r','ของเสีย ใช้ไม่ได้'], oth:['ปัญหาอื่น','n','เขียนในหมายเหตุ'], move:['ย้ายตำแหน่ง','b',''] };
 const KRANK = { low:1, oth:2, diff:2, dmg:3, lost:4, out:5 };
 const STAFF_KINDS = ['low','out','diff','lost','dmg','oth'];
-/* Planning asks Store to check a report (ask*), Store replies (ans*). wait = asked, no reply yet */
-const askSt = r => !r.ask ? '' : r.ansAt ? 'ans' : 'wait';
-const askChip = r => { const s = askSt(r); return s==='wait' ? '<span class="chip c-a">รอ Store ตรวจ</span>' : s==='ans' ? '<span class="chip c-g">Store ตอบแล้ว</span>' : ''; };
-const ANS = ['นับแล้ว ยอดตามที่ใส่', 'เจอที่ตำแหน่งอื่น', 'หาไม่เจอ', 'ชำรุด', 'อื่นๆ (ดูหมายเหตุ)'];
-const canAsk = () => myRole()==='supervisor' || myRole()==='planning';
-const canAns = () => myRole()!=='planning';
-const tasks = () => SR.rows.filter(r=>!r._pend && isOpen(r) && askSt(r)==='wait');
 const kindChip = k => { const x = KIND[k] || KIND.low; return `<span class="chip c-${x[1]}">${esc(x[0])}</span>`; };
 const kindTh = k => (KIND[k] || KIND.low)[0];
 /* who handles it: consumable (on the Consumables list) = Store, anything else = Planning. Same rule as Code.gs srSide_ */
@@ -75,9 +68,8 @@ async function srLoad(manual){
     const before = JSON.stringify([SR.rows, SR.ih, SR.prs]);
     if (Array.isArray(j.items)) { SR.items = j.items; SR.ih = j.ih || ''; }
     if (Array.isArray(j.prs)) { SR.prs = j.prs; SR.prAt = j.prAt || ''; SR.prFile = j.prFile || ''; }
-    const pend = SR.rows.filter(r=>r._pend && !(j.reqs||[]).some(x=>x.id===r.id)), nt0 = tasks().length;
-    SR.rows = (j.reqs||[]).concat(pend); SR.at = Date.now(); cacheSave(); navBadge(); bellDraw();
-    const nt = tasks().length; if (canAns() && SR.seen && nt > nt0) toast(`มีงานใหม่จาก Planning ${nt - nt0} เรื่อง กดกระดิ่งมุมขวาบนเพื่อดู`); SR.seen = true;
+    const pend = SR.rows.filter(r=>r._pend && !(j.reqs||[]).some(x=>x.id===r.id));
+    SR.rows = (j.reqs||[]).concat(pend); SR.at = Date.now(); cacheSave(); navBadge();
     if (before !== JSON.stringify([SR.rows, SR.ih, SR.prs]) || manual) redraw();
     if (manual) toast('อัปเดตรายการแจ้งปัญหาแล้ว');
   } catch(e) { SR.err = e instanceof AuthError ? '' : 'โหลดรายการแจ้งปัญหาไม่ได้: ' + (e.message||e); if (manual && SR.err) toast(SR.err); }
@@ -89,7 +81,7 @@ function redraw(){
   if ((S.mode==='staff' && (W.flow==='sreq' || W.flow==='item')) || S.mode!=='staff') { if (S.page==='cctl' && CC.dd) return; render(); }
 }
 function navBadge(){
-  const it = NAV[0].items.find(x=>x[0]==='sreq'); if (it) { const n = SR.rows.filter(r=>(r.status==='new' && canAct(r)) || (myRole()==='store' && askSt(r)==='wait' && isOpen(r)) || (myRole()==='planning' && askSt(r)==='ans' && isOpen(r) && sideOf(r)==='plan')).length; it[2] = n || ''; it[3] = n ? 'warn' : ''; }
+  const it = NAV[0].items.find(x=>x[0]==='sreq'); if (it) { const n = SR.rows.filter(r=>r.status==='new' && canAct(r)).length; it[2] = n || ''; it[3] = n ? 'warn' : ''; }
   const ct = NAV[0].items.find(x=>x[0]==='cctl'); if (ct && typeof ccRows==='function') { const n = ccRows().filter(r=>r.st==='urgent' && !r.pr).length; ct[2] = n || ''; ct[3] = n ? 'warn' : ''; }
 }
 
@@ -157,52 +149,6 @@ function srMine(){
   if (!list.length) return '<p class="sfoot">ยังไม่มีรายการที่แจ้ง</p>';
   return `<div class="slist">${list.slice(0,40).map(r=>`<div class="srow ${isOpen(r)?'':'ok'}"><div><strong class="srcode mono" style="font-size:19px">${esc(r.item)}</strong><b>${esc(descOf(r)||'-')}</b><span>นับได้ ${esc(r.qty)} ${esc(r.uom||'')} · ${fmtT(r.time)} · ส่งให้ ${sideOf(r)==='plan'?'Planning':'Store'}</span><span>${kindChip(r.kind)} ${r.urg==='urgent'&&r.kind!=='move'?'<span class="chip c-r">ด่วน</span> ':''}${r._pend?'<span class="chip c-n">รอส่ง</span>':''}</span>${r.res?`<span>ผล: ${esc(r.res)}</span>`:''}</div><div class="sr">${stChip(r.status)}${r.pr?`<span class="mono">PR ${esc(r.pr)}</span>`:''}</div></div>`).join('')}</div>`;
 }
-/* ---------- งานจาก Planning: Planning asked Store to check an item; Store counts / looks and replies ---------- */
-const itemLine = r => { const s = stockOf(r.item), loc = locAll(r.item);
-  return `${loc?`ตำแหน่ง <b class="mono">${esc(loc)}</b> · `:''}On Hand ตอนนี้ <b class="mono">${s.oh==null?'-':nf(s.oh)}</b> ${esc(r.uom||'')}${r.sl8!==''&&r.sl8!=null?` · SL8 ตอนแจ้ง ${esc(r.sl8)}`:''}${r.qty!==''&&r.qty!=null?` · นับได้ตอนแจ้ง ${esc(r.qty)}`:''}`; };
-function ansForm(r){
-  const k = esc(r.id);
-  return `<div class="sransf"><label class="srlbl">นับได้จริง${r.uom?` (${esc(r.uom)})`:''} <em class="srreq">ต้องใส่</em><input id="sraq-${k}" class="srin mono" type="number" inputmode="decimal" min="0" step="any" autocomplete="off"></label>
-    <label class="srlbl">ผลการตรวจ <em class="srreq">ต้องใส่</em><select id="sras-${k}" class="srin"><option value="">เลือกผล</option>${ANS.map(x=>`<option>${esc(x)}</option>`).join('')}</select></label>
-    <label class="srlbl">ตำแหน่งที่เจอ (ถ้าเจอที่อื่น)<input id="sral-${k}" class="srin mono" placeholder="เช่น G02-1-1" autocomplete="off" autocapitalize="characters"></label>
-    <label class="srlbl">หมายเหตุ (ไม่ใส่ก็ได้)<input id="sran-${k}" class="srin" autocomplete="off"></label>
-    <div class="srerr" id="srae-${k}" hidden></div>
-    <button type="button" class="sbtn pri" data-sr="anssend:${k}"><b>ส่งกลับ Planning</b></button></div>`;
-}
-function srTasks(){
-  const list = tasks().sort((a,b)=>String(a.askAt).localeCompare(String(b.askAt)));
-  const done = SR.rows.filter(r=>askSt(r)==='ans').sort((a,b)=>String(b.ansAt).localeCompare(String(a.ansAt))).slice(0,10);
-  const card = r => `<div class="srtask"><div class="srtaskh"><strong class="srcode mono">${esc(r.item)}</strong>${kindChip(r.kind)}</div><b>${esc(descOf(r)||'-')}</b>
-    <span class="d">${itemLine(r)}</span>
-    <div class="srask"><b>Planning:</b> ${esc(r.ask)}<small> · ${esc(r.askBy||'-')} ${fmtT(r.askAt)}</small></div>
-    ${ansForm(r)}</div>`;
-  return (list.length ? `<div class="shead"><span>รอตรวจ ${list.length} เรื่อง</span></div>${list.map(card).join('')}` : '<p class="sfoot">ไม่มีงานจาก Planning ค้าง</p>')
-    + (done.length ? `<div class="shead"><span>ตอบแล้วล่าสุด</span></div><div class="slist">${done.map(r=>`<div class="srow ok"><div><strong class="srcode mono" style="font-size:17px">${esc(r.item)}</strong><span>${esc(r.ans)} · นับได้ ${esc(r.ansQty)}${r.ansLoc?` ที่ ${esc(r.ansLoc)}`:''}</span><span class="d">${esc(r.ansBy||'-')} ${fmtT(r.ansAt)}</span></div></div>`).join('')}</div>` : '');
-}
-async function ansSend(id){
-  const r = SR.rows.find(x=>x.id===id); if (!r) return;
-  const g = s => document.getElementById(s + '-' + id), e = g('srae');
-  const q = String(g('sraq').value).trim(), ans = g('sras').value, loc = g('sral').value.trim().toUpperCase(), note = g('sran').value.trim();
-  const bad = m => { if (e) { e.textContent = m; e.hidden = false; } };
-  if (q==='' || isNaN(+q) || +q<0) return bad('ใส่จำนวนที่นับได้จริงก่อน (ไม่มีเลยใส่ 0)');
-  if (!ans) return bad('เลือกผลการตรวจก่อน');
-  if (ans==='เจอที่ตำแหน่งอื่น' && !loc) return bad('ใส่ตำแหน่งที่เจอก่อน');
-  const old = {ans:r.ans, ansQty:r.ansQty, ansLoc:r.ansLoc, ansBy:r.ansBy, ansAt:r.ansAt};
-  Object.assign(r, {ans: ans + (note ? ' · ' + note : ''), ansQty:+q, ansLoc:loc, ansBy:AUTH.user||'', ansAt:new Date().toISOString()}); navBadge(); bellDraw(); render();
-  try { await sheetPost({action:'srAns', id, ans, qty:+q, loc, note}); toast(`ส่งผลตรวจ ${r.item} กลับ Planning แล้ว`); srLoad(); }
-  catch(err) { Object.assign(r, old); navBadge(); bellDraw(); render(); if (!(err instanceof AuthError)) toast(/unknown action/i.test(err.message||'') ? 'Apps Script ยังเป็นตัวเก่า ให้หัวหน้าอัปเดต Code.gs ก่อน' : 'ส่งไม่สำเร็จ: ' + (err.message||err)); }
-}
-/* bell in the top bar: tasks from Planning waiting for Store (not shown to a Planning login) */
-function bellDraw(){
-  const host = document.getElementById('tuser'); if (!host) return;
-  let b = document.getElementById('srbell');
-  if (!canAns()) { if (b) b.remove(); return; }
-  if (!b) { b = document.createElement('button'); b.id = 'srbell'; b.type = 'button'; b.className = 'srbell'; b.setAttribute('aria-label', 'งานจาก Planning'); b.dataset.sr = 'bell'; host.parentNode.insertBefore(b, host); }
-  const n = tasks().length;
-  b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>${n?`<i>${n}</i>`:''}`;
-  b.title = n ? `งานจาก Planning ${n} เรื่อง รอ Store ตรวจ` : 'ไม่มีงานจาก Planning';
-  b.classList.toggle('on', !!n);
-}
 /* where the report goes, shown as soon as an item is picked */
 const routeBox = code => catOf(code)==='consum'
   ? '<div class="srroute st"><b>วัสดุสิ้นเปลือง</b><span>ส่งให้ Store (Planning เห็นด้วย)</span></div>'
@@ -251,11 +197,9 @@ function srAsk(on){
 function srPage(){
   const ok = SR.ok, n = SR.rows.filter(r=>mine().has(r.id) && isOpen(r)).length;
   const top = sTop('แจ้งปัญหาสต็อก', 'ของหมด ยอดไม่ตรง หาไม่เจอ ชำรุด', SR.from ? 'sr:back' : 'home');
-  const nt = canAns() ? tasks().length : 0;
-  const tb = `<div class="srtabs"><button class="${SR.tab==='new'||!SR.tab?'on':''}" data-sr="tab:new">แจ้งใหม่</button><button class="${SR.tab==='mine'?'on':''}" data-sr="tab:mine">ที่ฉันแจ้ง${n?` <i>${n}</i>`:''}</button>${canAns()?`<button class="${SR.tab==='task'?'on':''}" data-sr="tab:task">งานจาก Planning${nt?` <i>${nt}</i>`:''}</button>`:''}</div>`;
+  const tb = `<div class="srtabs"><button class="${SR.tab!=='mine'?'on':''}" data-sr="tab:new">แจ้งใหม่</button><button class="${SR.tab==='mine'?'on':''}" data-sr="tab:mine">ที่ฉันแจ้ง${n?` <i>${n}</i>`:''}</button></div>`;
   const warn = !SY.on ? '<div class="snote">ยังไม่ได้เชื่อม Google Sheet ใช้ "แจ้งปัญหาสต็อก" ไม่ได้</div>' : SR.err ? `<div class="snote">${esc(SR.err)}</div>` : '';
   if (SR.tab==='mine') return `<div class="swrap">${top}${tb}${warn}${srMine()}</div>`;
-  if (SR.tab==='task' && canAns()) return `<div class="swrap">${top}${tb}${warn}${srTasks()}</div>`;
   return `<div class="swrap">${top}${tb}${warn}
     ${ok?`<div class="srok"><b>ส่งให้ ${ok.side==='plan'?'Planning':'Store'} แล้ว</b><span>${esc(ok.item)} ${esc(ok.desc||'')} · ${esc(kindTh(ok.kind))} · ${esc(qtyLbl(ok.kind))} ${esc(ok.qty)} ${esc(ok.uom||'')}${ok.want?` · ขอให้สั่ง ${esc(ok.want)}`:''}${ok.urg?' · ด่วน':''}${ok.job?` · Job ${esc(ok.job)}`:''}${ok.pend?' · ยังไม่มีเน็ต ระบบจะส่งให้เองเมื่อเชื่อมต่อได้':''}</span></div>`:''}
     <fieldset class="srstep"><legend><i>1</i>รหัสสินค้า</legend>
@@ -316,21 +260,19 @@ function srAct(cmd){
     if (a==='out') { SR.qty = '0'; SR.urg = 'urgent'; }                 /* out of stock = urgent by default, can be set back to ปกติ */
     else { if (was==='out') SR.urg = ''; if (a==='lost' && SR.qty==='') SR.qty = '0'; else if (a!=='lost' && was==='out' && SR.qty==='0') SR.qty = ''; }
     partial(); if (a!=='out') { const f = document.getElementById('srqty'); if (f && !/Mobi|Android/i.test(navigator.userAgent)) f.focus(); } return; }
-  else if (c==='bell') { go('staff'); W.flow = 'sreq'; Object.assign(SR, {tab:'task', from:''}); render(); window.scrollTo(0,0); return; }
-  else if (c==='anssend') return ansSend(a);
-  else if (c==='ask') return adminAsk(a);
-  else if (c==='askx') { SR.askFor = ''; }
-  else if (c==='add') { SR.add = SR.add ? null : {rows:[{code:'',kind:'diff',msg:''}], msg:'ตรวจนับยอดจริงแล้วแจ้งกลับ', err:'', sending:false}; SR.rep = false;
-    if (SR.add) { loadMaster(); loadAll(); if (allP) allP.then(()=>{ if (SR.add) { addKeep(); render(); } }); } }
-  else if (c==='addrow') { addKeep(); SR.add.rows.push({code:'',kind:SR.add.rows.length ? SR.add.rows[SR.add.rows.length-1].kind : 'diff',msg:''}); }
-  else if (c==='addrm') { addKeep(); SR.add.rows.splice(+a, 1); if (!SR.add.rows.length) SR.add.rows.push({code:'',kind:'diff',msg:''}); }
-  else if (c==='addpaste') { addKeep(); addPaste(); }
-  else if (c==='addsend') return addSend();
-  else if (c==='rep') { SR.rep = !SR.rep; SR.add = null; }
-  else if (c==='rp') { SR.rp = a; }
-  else if (c==='rk') { SR.rk = a; }
-  else if (c==='repxl') return repExcel();
-  else if (c==='at2') { SR.at2 = a; SR.resFor = ''; SR.rep = false; SR.add = null; }
+  else if (c==='pa') { SR.pa = SR.pa ? null : {rows:[PAROW(), PAROW(), PAROW()], err:'', sending:false}; SR.px = false;
+    if (SR.pa) { loadMaster(); loadAll(); setTimeout(()=>{ const f = document.getElementById('pac-0'); if (f) f.focus(); }, 30); } }
+  else if (c==='parow') { paKeep(); const l = SR.pa.rows[SR.pa.rows.length-1] || PAROW(); SR.pa.rows.push(Object.assign(PAROW(), {kind:l.kind, src:l.src})); }
+  else if (c==='parm') { paKeep(); SR.pa.rows.splice(+a, 1); if (!SR.pa.rows.length) SR.pa.rows.push(PAROW()); }
+  else if (c==='pasend') return paSend();
+  else if (c==='pf2') { SR.pf2 = a; SR.po = ''; SR.pc = ''; }
+  else if (c==='pclose') { SR.po = a; SR.pc = SR.pc===a ? '' : a; SR.pcErr = ''; }
+  else if (c==='pcx') { SR.pc = ''; SR.pcErr = ''; }
+  else if (c==='pcok') return pClose(a);
+  else if (c==='px') { SR.px = !SR.px; SR.pa = null; if (SR.px && !SR.pxf && !(SR.pck && SR.pck.size)) { const d = new Date(); SR.pxf = dKey(new Date(d.getFullYear(), d.getMonth(), 1)); SR.pxt = dKey(d); } }
+  else if (c==='pxdl') return pxExcel();
+  else if (c==='pckclr') { SR.pck = new Set(); }
+  else if (c==='at2') { SR.at2 = a; SR.resFor = ''; SR.pa = null; SR.px = false; }
   else if (c==='pf') { SR.pf = a; }
   else if (c==='res') { SR.resFor = a; }
   else if (c==='resx') { SR.resFor = ''; }
@@ -413,7 +355,7 @@ function srTabRows(){
 }
 function srAdminRows(){
   const f = SR.af || 'open';
-  return srTabRows().filter(r=>f==='all' || (f==='open' ? isOpen(r) : f==='far' ? isOpen(r) && far(r) : f==='wait' || f==='ans' ? isOpen(r) && askSt(r)===f : !isOpen(r)))
+  return srTabRows().filter(r=>f==='all' || (f==='open' ? isOpen(r) : f==='far' ? isOpen(r) && far(r) : !isOpen(r)))
     .slice().sort((a,b)=>(isOpen(b)-isOpen(a)) || ((b.urg==='urgent')-(a.urg==='urgent')) || ((KRANK[b.kind]||0)-(KRANK[a.kind]||0)) || String(b.time).localeCompare(String(a.time)));
 }
 function srExcel(){
@@ -520,180 +462,213 @@ document.addEventListener('change', e=>{ if ((e.target.id==='srxl' || e.target.i
 const prBtn = () => `<label class="btn sm" style="cursor:pointer" title="ไฟล์ PurchaseOrderRequisitionLinesExport จาก SL8 วันละครั้ง">นำเข้าไฟล์ PR<input id="prxl" type="file" accept=".xlsx,.xls" hidden></label>`;
 const prSrc = () => SR.prAt ? `PR จากไฟล์ ${esc(SR.prFile||'')} (${fmtT(SR.prAt)})` : 'ยังไม่ได้นำเข้าไฟล์ PR';
 
-/* ---------- Planning: send a report to Store to check (one at a time) ---------- */
-async function adminAsk(id){
-  const r = SR.rows.find(x=>x.id===id); if (!r || !canAsk()) return;
-  if (SR.askFor !== id) { SR.askFor = id; return render(); }
-  const f = document.getElementById('srask'), task = f ? f.value.trim() : '';
-  if (!task) return toast('ใส่ข้อความถึง Store ก่อน เช่น นับใหม่ที่ตำแหน่ง ...');
-  const old = {ask:r.ask, askBy:r.askBy, askAt:r.askAt, ans:r.ans, ansQty:r.ansQty, ansLoc:r.ansLoc, ansBy:r.ansBy, ansAt:r.ansAt};
-  Object.assign(r, {ask:task, askBy:AUTH.user||'', askAt:new Date().toISOString(), ans:'', ansQty:'', ansLoc:'', ansBy:'', ansAt:''}); SR.askFor = ''; navBadge(); bellDraw(); render();
-  try { await sheetPost({action:'srAsk', id, ask:task}); toast(`ส่ง ${r.item} ให้ Store ตรวจแล้ว`); srLoad(); }
-  catch(e) { Object.assign(r, old); navBadge(); bellDraw(); render(); if (!(e instanceof AuthError)) toast(/unknown action/i.test(e.message||'') ? 'Apps Script ยังเป็นตัวเก่า ให้หัวหน้าอัปเดต Code.gs ก่อน' : 'ส่งไม่สำเร็จ: ' + (e.message||e)); }
+/* ---------- Planning page: Planning records stock problems itself (for the report), sets the cause, closes with what was done.
+   Nothing is sent to anybody. A staff report (from the staff form) shows here too, source "พนักงานแจ้ง". ---------- */
+const SRC = [['line','ไลน์ผลิตขาดของ'],['staff','พนักงานแจ้ง'],['sl8','เทียบรายงาน SL8']];
+const srcTh = r => (SRC.find(x=>x[0]===r.src)||[])[1] || 'พนักงานแจ้ง';
+const CAUSES = ['เบิกไม่บันทึก','วางผิดที่','รับเข้าไม่ครบ','นับผิด','ชำรุด','อื่นๆ'];
+const FIXES = ['ปรับยอด SL8','ย้ายของเข้าที่','เปิด PR สั่งเพิ่ม','อื่นๆ'];
+const PK = ['diff','lost','dmg','out','low','oth'];
+const canAsk = () => myRole()==='supervisor' || myRole()==='planning';          /* may add problems on the Planning page */
+const canClose = r => canAct(r) || (myRole()==='planning' && !!r.src);           /* Planning closes what it added itself too */
+const pSel = (id, list, v, ph) => `<select id="${id}" class="ccsel">${ph!=null?`<option value="">${esc(ph)}</option>`:''}${list.map(x=>{ const [k,l] = Array.isArray(x) ? x : [x,x]; return `<option value="${esc(k)}" ${v===k?'selected':''}>${esc(l)}</option>`; }).join('')}</select>`;
+const diffTxt = d => d==null ? '<span class="d">-</span>' : `<b class="${d<0?'srneg':d>0?'srpos':''}">${d>0?'+':''}${nf(d)}</b>`;
+const dmy = t => { const d = new Date(t); return isNaN(d) ? '' : `${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; };
+
+/* add form: one row per item; the code field suggests codes and names while typing (same list as the staff form) */
+const PAROW = () => ({code:'', kind:'diff', src:'line', qty:'', cause:'', note:''});
+function paKeep(){
+  const A = SR.pa; if (!A) return;
+  A.rows.forEach((x,i)=>{ const g = s => document.getElementById(s + '-' + i);
+    if (g('pac')) x.code = g('pac').value.trim(); if (g('pak')) x.kind = g('pak').value; if (g('pasrc')) x.src = g('pasrc').value;
+    if (g('paq')) x.qty = g('paq').value.trim(); if (g('pacs')) x.cause = g('pacs').value; if (g('pan')) x.note = g('pan').value.trim(); });
 }
-const askCell = r => {
-  if (!r.ask) return '';
-  return `<div class="srask"><b>ถึง Store:</b> ${esc(r.ask)}<small> · ${esc(r.askBy||'-')} ${fmtT(r.askAt)}</small>${r.ansAt
-    ? `<div class="srans"><b>Store ตอบ:</b> ${esc(r.ans)} · นับได้ <b class="mono">${esc(r.ansQty)}</b>${r.ansLoc?` ที่ <b class="mono">${esc(r.ansLoc)}</b>`:''}<small> · ${esc(r.ansBy||'-')} ${fmtT(r.ansAt)}</small></div>` : ''}</div>`;
-};
-/* ---------- Planning: add many items at once and send them all to Store to check ---------- */
-const ADD_KINDS = ['diff','lost','dmg','oth','low','out'];
-function addKeep(){
-  const A = SR.add; if (!A) return;
-  A.rows.forEach((x,i)=>{ const c = document.getElementById('sradc-'+i), k = document.getElementById('sradk-'+i), m = document.getElementById('sradm-'+i);
-    if (c) x.code = c.value.trim().toUpperCase(); if (k) x.kind = k.value; if (m) x.msg = m.value.trim(); });
-  const g = document.getElementById('sradmsg'); if (g) A.msg = g.value.trim();
+function paRow(x, i){
+  const it = x.code ? info(x.code) : null, s = it ? stockOf(it[0]) : null, q = num(x.qty), d = s && s.oh!=null && q!=null ? q - s.oh : null;
+  const det = !x.code ? '' : !it ? '<div class="srerr">ไม่พบรหัสนี้ เลือกจากรายการที่ขึ้นมา</div>'
+    : `<div class="padet"><b>${esc(it[1]||'-')}</b> <span class="d">${locAll(it[0])?esc(locAll(it[0]))+' · ':''}${esc(it[2]||'')}</span></div>`;
+  return `<tr>
+    <td class="pacode"><input id="pac-${i}" class="srin mono" value="${esc(x.code)}" placeholder="พิมพ์รหัสหรือชื่อ" autocomplete="off" spellcheck="false" data-pa="${i}"><div id="pas-${i}" class="srsug pasug" hidden></div><div id="padt-${i}">${det}</div></td>
+    <td>${pSel('pak-'+i, PK.map(k=>[k, KIND[k][0]]), x.kind)}</td>
+    <td>${pSel('pasrc-'+i, SRC, x.src)}</td>
+    <td class="n mono" id="pas8-${i}">${s && s.oh!=null ? nf(s.oh) : '<span class="d">-</span>'}</td>
+    <td>${pSel('pacs-'+i, CAUSES, x.cause, 'ยังไม่ทราบ')}</td>
+    <td><input id="pan-${i}" class="srin" value="${esc(x.note)}" placeholder="ไม่ใส่ก็ได้" autocomplete="off"></td>
+    <td><button class="btn sm" data-sr="parm:${i}" aria-label="ลบแถวนี้" title="ลบแถวนี้">✕</button></td></tr>`;
 }
-function addPaste(){
-  const p = document.getElementById('sradpaste'), A = SR.add; if (!p || !A) return;
-  const codes = String(p.value).split(/[\s,;]+/).map(s=>s.trim().toUpperCase()).filter(Boolean);
-  if (!codes.length) return toast('วางรหัสในช่องก่อน (หนึ่งรหัสต่อบรรทัด หรือคั่นด้วยเว้นวรรค)');
-  const kind = (A.rows[A.rows.length-1]||{}).kind || 'diff';
-  A.rows = A.rows.filter(x=>x.code);
-  codes.forEach(c=>{ if (!A.rows.some(x=>x.code===c)) A.rows.push({code:c, kind, msg:''}); });
-  if (!A.rows.length) A.rows.push({code:'', kind:'diff', msg:''});
+function paPanel(){
+  const A = SR.pa, n = A.rows.filter(x=>x.code).length;
+  return `<div class="pabox"><div class="pahead"><b>เพิ่มรายการปัญหา</b><span>บันทึกเพื่อทำรีพอร์ต ไม่ได้ส่งไปหาใคร · ไม่ต้องใส่จำนวน (Planning ไม่ได้นับ) · SL8 ระบบแสดงให้ดู</span></div>
+    <div class="pawrap"><table class="t patab"><thead><tr><th>รหัส / ชื่อ</th><th>ปัญหา</th><th>ที่มา</th><th class="n">SL8 ตอนนี้</th><th>สาเหตุ</th><th>หมายเหตุ</th><th></th></tr></thead>
+    <tbody>${A.rows.map(paRow).join('')}</tbody></table></div>
+    ${A.err?`<div class="srerr" style="margin-top:8px">${esc(A.err)}</div>`:''}
+    <div class="pabtn"><button class="btn" data-sr="parow">+ เพิ่มแถว</button><span style="flex:1"></span><button class="btn" data-sr="pa">ยกเลิก</button><button class="btn pri" data-sr="pasend" ${A.sending?'disabled':''}>${A.sending?'กำลังบันทึก...':`บันทึก${n?` ${n} รายการ`:''}`}</button></div></div>`;
 }
-function addPanel(){
-  const A = SR.add;
-  const rows = A.rows.map((x,i)=>{ const it = x.code ? info(x.code) : null, o = x.code ? openFor(x.code) : null, s = it ? stockOf(it[0]) : null;
-    const st = !x.code ? '' : !it ? '<span class="chip c-r">ไม่พบรหัสนี้</span>'
-      : `<b>${esc(it[1]||'-')}</b><div class="d">${locAll(it[0])?'ตำแหน่ง '+esc(locAll(it[0]))+' · ':''}On Hand ${s.oh==null?'-':nf(s.oh)} ${esc(it[2]||'')} · ${catOf(it[0])==='consum'?'สิ้นเปลือง':'พาร์ทผลิต'}${o?' · <span class="srwarn">มีเรื่องเปิดอยู่แล้ว จะรวมเข้าเรื่องเดิม</span>':''}</div>`;
-    return `<tr><td><input id="sradc-${i}" class="srin mono" value="${esc(x.code)}" placeholder="รหัส" autocomplete="off" autocapitalize="characters" data-srad="1"></td>
-      <td><select id="sradk-${i}" class="ccsel">${ADD_KINDS.map(k=>`<option value="${k}" ${x.kind===k?'selected':''}>${esc(KIND[k][0])}</option>`).join('')}</select></td>
-      <td class="sradinfo">${st}</td>
-      <td><input id="sradm-${i}" class="srin" value="${esc(x.msg)}" placeholder="ข้อความเฉพาะรายการนี้ (ไม่ใส่ก็ได้)" autocomplete="off"></td>
-      <td><button class="btn sm" data-sr="addrm:${i}" aria-label="เอาแถวนี้ออก">✕</button></td></tr>`; }).join('');
-  return `<div class="sradd"><div class="sraddh"><b>เพิ่มรายการให้ Store ตรวจ</b><span class="d">ใส่ได้หลายรายการ แล้วกดส่งทีเดียว · Store จะเห็นที่กระดิ่งมุมขวาบน</span></div>
-    <label class="srlbl">ข้อความถึง Store (ใช้กับทุกรายการ) <em class="srreq">ต้องใส่</em><input id="sradmsg" class="srin" value="${esc(A.msg)}" autocomplete="off"></label>
-    <div class="srtw"><table class="t srt sradt"><thead><tr><th style="width:150px">รหัส</th><th style="width:130px">ปัญหา</th><th>รายละเอียดไอเทม</th><th>ข้อความเพิ่ม</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
-    <div class="sraddb"><button class="btn sm" data-sr="addrow">+ เพิ่มแถว</button>
-      <details><summary class="srlink">วางรหัสหลายตัวทีเดียว</summary><textarea id="sradpaste" class="srin" rows="3" placeholder="FAC0004&#10;211-0145-T"></textarea><button class="btn sm" data-sr="addpaste">ใส่ในตาราง</button></details></div>
-    ${A.err?`<div class="srerr">${esc(A.err)}</div>`:''}
-    <div class="sraddb"><button class="btn pri" data-sr="addsend" ${A.sending?'disabled':''}>${A.sending?'กำลังส่ง...':`ส่งให้ Store ตรวจ (${A.rows.filter(x=>x.code).length} รายการ)`}</button><button class="btn" data-sr="add">ปิด</button></div></div>`;
+/* refresh the item details, SL8 and Diff of one row without redrawing the form (keeps the cursor where it is) */
+function paCell(i){
+  const x = SR.pa && SR.pa.rows[i]; if (!x) return;
+  const h = document.createElement('tbody'); h.innerHTML = paRow(x, i);
+  [['padt-'+i],['pas8-'+i],['pad-'+i]].forEach(([id])=>{ const a = document.getElementById(id), b = h.querySelector('#'+CSS.escape(id)); if (a && b) a.innerHTML = b.innerHTML; });
 }
-async function addSend(){
-  addKeep(); const A = SR.add; if (!A || A.sending) return;
-  const list = A.rows.filter(x=>x.code);
-  A.err = !A.msg ? 'ใส่ข้อความถึง Store ก่อน' : !list.length ? 'ใส่รหัสอย่างน้อย 1 รายการ' : '';
-  const bad = list.filter(x=>!info(x.code)).map(x=>x.code); if (!A.err && bad.length) A.err = 'ไม่พบรหัส: ' + bad.join(', ') + ' (แก้หรือเอาแถวออกก่อน)';
-  const dup = list.map(x=>x.code).filter((c,i,a)=>a.indexOf(c)!==i); if (!A.err && dup.length) A.err = 'รหัสซ้ำ: ' + [...new Set(dup)].join(', ');
+const PAS = { i:-1, list:[] };
+function paSug(i){
+  const inp = document.getElementById('pac-'+i), box = document.getElementById('pas-'+i); if (!inp || !box) return;
+  PAS.i = i; PAS.list = info(inp.value) && inp.value.trim().length > 3 ? [] : srSuggest(inp.value);
+  if (!PAS.list.length) { box.hidden = true; box.innerHTML = ''; return; }
+  box.innerHTML = PAS.list.map((x,k)=>`<button type="button" class="${k===0?'on':''}" data-papick="${k}"><b class="mono">${esc(x[0])}</b><span>${esc(x[1])}</span><small>${esc(x[2])}</small></button>`).join('');
+  box.hidden = false;
+}
+const paSugHide = () => { document.querySelectorAll('.pasug').forEach(b=>{ b.hidden = true; b.innerHTML = ''; }); PAS.list = []; };
+function paPick(k){
+  const x = PAS.list[k], i = PAS.i; if (!x || !SR.pa) return;
+  paKeep(); SR.pa.rows[i].code = x[0]; const inp = document.getElementById('pac-'+i); if (inp) inp.value = x[0]; paSugHide(); paCell(i);
+  const q = document.getElementById('paq-'+i); if (q) q.focus();
+}
+async function paSend(){
+  paKeep(); const A = SR.pa; if (!A || A.sending) return;
+  const list = A.rows.filter(x=>x.code), codes = list.map(x=>(info(x.code)||[x.code])[0].toUpperCase());
+  const bad = list.filter(x=>!info(x.code)).map(x=>x.code), dup = codes.filter((c,i)=>codes.indexOf(c)!==i), nq = [];
+  A.err = !list.length ? 'ใส่รหัสอย่างน้อย 1 รายการ' : bad.length ? 'ไม่พบรหัส: ' + bad.join(', ') : dup.length ? 'รหัสซ้ำ: ' + [...new Set(dup)].join(', ') : nq.length ? 'จำนวนนับได้ไม่ถูกต้อง: ' + nq.join(', ') : '';
   if (A.err) return render();
-  const rows = list.map(x=>{ const it = info(x.code); return {id:newId(), cat:catOf(it[0]), item:it[0], desc:it[1], uom:it[2], kind:x.kind, qty:'', note:x.msg, device:'pc', ask:A.msg + (x.msg ? ' · ' + x.msg : '')}; });
+  const rows = list.map(x=>{ const it = info(x.code); return {id:newId(), cat:catOf(it[0]), item:it[0], desc:it[1], uom:it[2], kind:x.kind, qty:'', note:x.note, src:x.src, cause:x.cause, device:'pc'}; });
   A.sending = true; render();
   try { const j = await sheetPost({action:'srAdd', rows});
-    if (j.bad && j.bad.length) { A.sending = false; A.err = 'ระบบไม่รับ: ' + j.bad.join(', ') + ' (Code.gs อาจยังเป็นตัวเก่า)'; return render(); }
-    toast(`ส่งให้ Store ตรวจแล้ว ${rows.length} รายการ${j.merged?` (รวมเข้าเรื่องเดิม ${j.merged})`:''}`); SR.add = null; SR.af = 'open'; srLoad(true); }
-  catch(e) { A.sending = false; A.err = e instanceof AuthError ? '' : /unknown action/i.test(e.message||'') ? 'Apps Script ยังเป็นตัวเก่า ให้หัวหน้าอัปเดต Code.gs ก่อน' : 'ส่งไม่สำเร็จ: ' + (e.message||e); render(); }
+    if (j.bad && j.bad.length) { A.sending = false; A.err = 'ระบบไม่รับ: ' + j.bad.join(', ') + ' (Apps Script อาจยังเป็นตัวเก่า)'; return render(); }
+    toast(`บันทึกแล้ว ${rows.length} รายการ${j.merged?` (รวมกับเรื่องที่ค้างอยู่ ${j.merged})`:''}`); SR.pa = null; SR.pf2 = 'open'; srLoad(true); }
+  catch(e) { A.sending = false; A.err = e instanceof AuthError ? '' : /unknown action/i.test(e.message||'') ? 'Apps Script ยังเป็นตัวเก่า ให้หัวหน้าอัปเดต Code.gs ก่อน' : 'บันทึกไม่สำเร็จ: ' + (e.message||e); render(); }
 }
-/* ---------- รายงานปัญหาสต็อก: choose a period and a problem, see the summary, download Excel (no prices or costs) ---------- */
-const REP_P = [['today','วันนี้'],['7','7 วัน'],['30','30 วัน'],['month','เดือนนี้'],['custom','กำหนดเอง']];
-function repRange(){
-  const p = SR.rp || '7', d0 = new Date(); d0.setHours(0,0,0,0);
-  if (p==='today') return [d0, null];
-  if (p==='month') return [new Date(d0.getFullYear(), d0.getMonth(), 1), null];
-  if (p==='custom') { const a = SR.rf ? new Date(SR.rf + 'T00:00:00') : new Date(0), b = SR.rt ? new Date(SR.rt + 'T23:59:59') : null; return [a, b]; }
-  const a = new Date(d0); a.setDate(a.getDate() - (+p - 1)); return [a, null];
+
+/* close a problem: cause + what was done (+ PR number) */
+async function pClose(id){
+  const r = SR.rows.find(x=>x.id===id); if (!r) return;
+  const g = s => document.getElementById(s), cause = g('pccause').value, fix = g('pcfix').value, pr = g('pcpr').value.trim(), note = g('pcnote').value.trim();
+  if (!cause || !fix) { SR.pcErr = !cause ? 'เลือกสาเหตุก่อน' : 'เลือกการแก้ไขก่อน'; return render(); }
+  const old = {status:r.status, cause:r.cause, fix:r.fix, res:r.res, pr:r.pr, updAt:r.updAt, updBy:r.updBy};
+  Object.assign(r, {status:'closed', cause, fix, res:fix, pr:pr||r.pr, updAt:new Date().toISOString(), updBy:AUTH.user||''}); SR.pc = ''; SR.pcErr = ''; navBadge(); render();
+  try { const j = await sheetPost({action:'srClose', id, cause, fix, pr, note}); if (j && j.ok===false) throw new Error(j.msg || j.error); toast(`ปิดเรื่อง ${r.item} แล้ว`); srLoad(); }
+  catch(e) { Object.assign(r, old); navBadge(); render(); if (!(e instanceof AuthError)) toast(/unknown action/i.test(e.message||'') ? 'Apps Script ยังเป็นตัวเก่า ให้หัวหน้าอัปเดต Code.gs ก่อน' : 'ปิดเรื่องไม่สำเร็จ: ' + (e.message||e)); }
 }
-function repRows(){
-  const [a, b] = repRange(), k = SR.rk || 'all';
-  return SR.rows.filter(r=>!r._pend && r.kind!=='move').filter(r=>{ const t = new Date(r.time); return !isNaN(t) && t >= a && (!b || t <= b); })
-    .filter(r=>k==='all' || (k==='prob' ? !['low','out'].includes(r.kind) : r.kind===k))
-    .filter(r=>{ const t = adminTab(), pf = SR.pf || 'all'; return t==='store' ? sideOf(r)==='store' : pf==='all' || (pf==='part' ? sideOf(r)==='plan' : sideOf(r)==='store'); })
-    .sort((x,y)=>String(y.time).localeCompare(String(x.time)));
+function pDetail(r){
+  const s = stockOf(r.item), loc = locAll(r.item), open = isOpen(r), line = (l, v) => v==null || v==='' ? '' : `<div><span>${l}</span><b>${v}</b></div>`;
+  const info1 = `<div class="pdgrid">${line('ที่มา', esc(srcTh(r)))}${line('คนแจ้ง', esc(r.user||'-'))}${line('แจ้งเมื่อ', esc(dmy(r.time)))}${line('ตำแหน่ง', esc(loc||'-'))}
+    ${line('SL8 ตอนแจ้ง', r.sl8===''?'-':esc(r.sl8) + ' ' + esc(r.uom||''))}${line('นับได้', r.qty===''||r.qty==null?'-':esc(r.qty) + ' ' + esc(r.uom||''))}
+    ${line('On Hand ตอนนี้', s.oh==null?'-':nf(s.oh))}${line('กำลังมา', s.oh==null?'':nf(s.ord||0))}${line('Job', esc(r.job||''))}${line('หมายเหตุ', esc(r.note||''))}
+    ${open?'':line('การแก้ไข', esc(r.fix||r.res||'-') + (r.pr?' · PR '+esc(r.pr):''))}${open?'':line('ปิดโดย', esc(r.updBy||'-') + ' ' + esc(dmy(r.updAt)))}</div>`;
+  const form = open && canClose(r) && SR.pc===r.id ? `<div class="pcform"><b>ปิดเรื่อง</b>
+    <label>สาเหตุ ${pSel('pccause', CAUSES, r.cause||'', 'เลือกสาเหตุ')}</label>
+    <label>การแก้ไข ${pSel('pcfix', FIXES, '', 'เลือกการแก้ไข')}</label>
+    <label>เลข PR (ถ้ามี) <input id="pcpr" class="srin mono" value="${esc(r.pr||'')}" autocomplete="off"></label>
+    <label>หมายเหตุ <input id="pcnote" class="srin" placeholder="ไม่ใส่ก็ได้" autocomplete="off"></label>
+    ${SR.pcErr?`<div class="srerr">${esc(SR.pcErr)}</div>`:''}
+    <div class="pabtn"><button class="btn" data-sr="pcx">ยกเลิก</button><button class="btn pri" data-sr="pcok:${esc(r.id)}">บันทึก ปิดเรื่อง</button></div></div>` : '';
+  return `<tr class="pdrow"><td></td><td colspan="6">${info1}${form}</td></tr>`;
 }
-const daysOf = r => { if (isOpen(r)) return ''; const a = new Date(r.time), b = new Date(r.updAt); return isNaN(a)||isNaN(b) ? '' : Math.max(0, Math.round((b - a) / 864e5 * 10) / 10); };
-const vendorOf = code => { const x = SR.items.find(i=>String(i[0]).toUpperCase()===String(code).toUpperCase()); return x ? x[4] || '' : ''; };
-function repSum(rows){
-  const g = {}; rows.forEach(r=>{ const k = r.kind; g[k] = g[k] || {n:0, open:0, done:0, diff:0, wait:0}; const x = g[k]; x.n++; isOpen(r) ? x.open++ : x.done++; x.diff += num(r.diff) || 0; if (askSt(r)==='wait' && isOpen(r)) x.wait++; });
-  return Object.keys(g).sort((a,b)=>g[b].n-g[a].n).map(k=>[k, g[k]]);
+const pRows = () => { const q = (SR.pq||'').trim().toLowerCase(), f = SR.pf2 || 'open';
+  return SR.rows.filter(r=>!r._pend && r.kind!=='move').filter(r=>f==='open' ? isOpen(r) : !isOpen(r))
+    .filter(r=>!q || String(r.item).toLowerCase().includes(q) || descOf(r).toLowerCase().includes(q))
+    .sort((a,b)=>String(b.time).localeCompare(String(a.time))); };
+function pTable(){
+  const rows = pRows(), ck = SR.pck || (SR.pck = new Set()), f = SR.pf2 || 'open';
+  if (!rows.length) return `<p class="pempty">${SR.pq ? 'ไม่พบรายการที่ค้นหา' : f==='open' ? 'ไม่มีเรื่องค้าง' : 'ยังไม่มีเรื่องที่ปิด'}</p>`;
+  const all = rows.every(r=>ck.has(r.id));
+  return `<div class="srtw"><table class="t ptab"><thead><tr><th class="pck"><input type="checkbox" data-pckall="1" ${all?'checked':''} aria-label="เลือกทั้งหมด"></th><th>วันที่</th><th>ไอเทม</th><th>ปัญหา</th><th class="n">Diff</th><th>สาเหตุ</th><th></th></tr></thead><tbody>${rows.map(r=>{
+    const open = isOpen(r), on = SR.po===r.id, loc = locAll(r.item);
+    const act = !open ? `<span class="pdone">ปิดแล้ว</span><div class="d">${esc(r.fix||r.res||'')}</div>`
+      : canClose(r) ? `<button class="btn sm ${on&&SR.pc===r.id?'':'pri'}" data-sr="pclose:${esc(r.id)}">ปิดเรื่อง</button>` : `<span class="d">${sideOf(r)==='plan'?'Planning':'Store'} ดูแล</span>`;
+    return `<tr class="prow ${on?'on':''}" data-prid="${esc(r.id)}"><td class="pck"><input type="checkbox" data-pck="${esc(r.id)}" ${ck.has(r.id)?'checked':''} aria-label="เลือก ${esc(r.item)}"></td>
+      <td>${esc(dmy(r.time).split(' ')[0])}<div class="d">${esc(dmy(r.time).split(' ')[1]||'')}</div></td>
+      <td><b class="mono pcode">${esc(r.item)}</b><div class="pdesc">${esc(descOf(r)||'-')}${loc?` · ${esc(loc)}`:''}</div></td>
+      <td>${esc(kindTh(r.kind))}</td><td class="n mono">${diffTxt(num(r.diff))}</td>
+      <td>${r.cause?esc(r.cause):'<span class="pnone">ยังไม่ระบุ</span>'}</td><td class="pact">${act}</td></tr>${on?pDetail(r):''}`; }).join('')}</tbody></table></div>`;
 }
-function repTop(rows){
-  const m = new Map(); rows.forEach(r=>{ const K = String(r.item).toUpperCase(), x = m.get(K) || {r, n:0, kinds:new Set(), diff:0}; x.n++; x.kinds.add(kindTh(r.kind)); x.diff += num(r.diff) || 0; m.set(K, x); });
-  return [...m.values()].sort((a,b)=>b.n-a.n || a.diff-b.diff);
+/* Excel report: the ticked problems, or every problem reported in the chosen dates. One sheet, 13 columns, no prices or costs. */
+function pxRows(){
+  const ck = SR.pck || new Set();
+  if (ck.size) return SR.rows.filter(r=>ck.has(r.id));
+  const a = SR.pxf ? new Date(SR.pxf + 'T00:00:00') : new Date(0), b = SR.pxt ? new Date(SR.pxt + 'T23:59:59') : new Date(8.64e15);
+  return SR.rows.filter(r=>!r._pend && r.kind!=='move').filter(r=>{ const t = new Date(r.time); return t >= a && t <= b; });
 }
-function repPanel(){
-  const rows = repRows(), sum = repSum(rows), top = repTop(rows).filter(x=>x.n>1).slice(0,10), k = SR.rk || 'all', p = SR.rp || '7';
-  const pick = `<div class="srrep1"><div class="srtabs sm">${REP_P.map(([v,l])=>`<button class="${p===v?'on':''}" data-sr="rp:${v}">${l}</button>`).join('')}</div>
-    ${p==='custom'?`<span class="srrepd">จาก <input type="date" id="srrf" class="srin" value="${esc(SR.rf||'')}"> ถึง <input type="date" id="srrt" class="srin" value="${esc(SR.rt||'')}"></span>`:''}
-    <select class="ccsel" id="srrk"><option value="all" ${k==='all'?'selected':''}>ทุกปัญหา</option><option value="prob" ${k==='prob'?'selected':''}>ยอดไม่ตรง / หาไม่เจอ / ชำรุด / อื่นๆ</option>${STAFF_KINDS.map(x=>`<option value="${x}" ${k===x?'selected':''}>${esc(KIND[x][0])}</option>`).join('')}</select>
-    <button class="btn sm pri" data-sr="repxl">ดาวน์โหลด Excel รายงาน</button><button class="btn sm" data-sr="rep">ปิด</button></div>`;
-  const st = sum.length ? `<table class="t srt srrept"><thead><tr><th>ปัญหา</th><th class="n">จำนวนเรื่อง</th><th class="n">ปิดแล้ว</th><th class="n">ค้าง</th><th class="n">รอ Store ตรวจ</th><th class="n">ส่วนต่างรวม</th></tr></thead><tbody>${sum.map(([kk,x])=>`<tr><td>${kindChip(kk)}</td><td class="n mono"><b>${x.n}</b></td><td class="n mono">${x.done}</td><td class="n mono">${x.open}</td><td class="n mono">${x.wait||''}</td><td class="n mono">${x.diff?(x.diff>0?'+':'')+nf(x.diff):'-'}</td></tr>`).join('')}
-    <tr class="srrepsum"><td>รวม</td><td class="n mono"><b>${rows.length}</b></td><td class="n mono">${rows.filter(r=>!isOpen(r)).length}</td><td class="n mono">${rows.filter(isOpen).length}</td><td class="n mono">${rows.filter(r=>isOpen(r)&&askSt(r)==='wait').length||''}</td><td></td></tr></tbody></table>` : '<p class="d">ไม่มีเรื่องในช่วงนี้</p>';
-  const tp = top.length ? `<div class="srreph">รายการที่ถูกแจ้งซ้ำ</div><table class="t srt srrept"><thead><tr><th>รหัส</th><th>ชื่อ</th><th class="n">ครั้ง</th><th>ปัญหา</th><th class="n">ส่วนต่างรวม</th></tr></thead><tbody>${top.map(x=>`<tr><td class="mono">${esc(x.r.item)}</td><td>${esc(descOf(x.r)||'-')}</td><td class="n mono"><b>${x.n}</b></td><td>${esc([...x.kinds].join(', '))}</td><td class="n mono">${x.diff?(x.diff>0?'+':'')+nf(x.diff):'-'}</td></tr>`).join('')}</tbody></table>` : '';
-  const [a, b] = repRange();
-  return `<div class="srrep"><div class="sraddh"><b>รายงานปัญหาสต็อก</b><span class="d">${dKey(a)==='1970-01-01'?'ทั้งหมด':`${a.getDate()}/${a.getMonth()+1}/${a.getFullYear()}`} ถึง ${b?`${b.getDate()}/${b.getMonth()+1}/${b.getFullYear()}`:'วันนี้'} · ${adminTab()==='store'?'Store':'Planning'} · Excel มีรายละเอียดไอเทมทุกเรื่อง ไม่มีราคา</span></div>${pick}${st}${tp}</div>`;
+function pxPanel(){
+  const n = (SR.pck||new Set()).size, rows = pxRows();
+  const pick = n ? `<span>เลือกไว้ <b>${n}</b> เรื่อง (ติ๊กในตาราง) · <button class="srlink" data-sr="pckclr">ล้างที่เลือก</button></span>`
+    : `<span>ช่วงวันที่แจ้ง <input type="date" id="pxf" class="srin" value="${esc(SR.pxf||'')}"> ถึง <input type="date" id="pxt" class="srin" value="${esc(SR.pxt||'')}"> · <b>${rows.length}</b> เรื่อง</span>`;
+  return `<div class="pabox pxbox"><div class="pahead"><b>Excel รีพอร์ต</b><span>ติ๊กเลือกเรื่องในตาราง หรือเลือกช่วงวันที่</span></div><div class="pxline">${pick}<span style="flex:1"></span><button class="btn" data-sr="px">ปิด</button><button class="btn pri" data-sr="pxdl">ดาวน์โหลด Excel</button></div></div>`;
 }
-function repExcel(){
-  const rows = repRows(); if (!rows.length) return toast('ไม่มีเรื่องในช่วงนี้');
-  const [a, b] = repRange(), per = `${dKey(a)==='1970-01-01'?'ทั้งหมด':dKey(a)}_ถึง_${b?dKey(b):dKey(new Date())}`;
-  const s1 = [['รายงานปัญหาสต็อก', per.replace(/_/g,' '), 'ออกเมื่อ ' + fmtT(new Date().toISOString()), 'โดย ' + (AUTH.user||'-')], [],
-    ['ปัญหา','จำนวนเรื่อง','ปิดแล้ว','ค้าง','รอ Store ตรวจ','ส่วนต่างรวม (นับได้ − SL8)']]
-    .concat(repSum(rows).map(([k,x])=>[kindTh(k), x.n, x.done, x.open, x.wait, x.diff]))
-    .concat([['รวม', rows.length, rows.filter(r=>!isOpen(r)).length, rows.filter(isOpen).length, rows.filter(r=>isOpen(r)&&askSt(r)==='wait').length, '']]);
-  const s2 = [['แจ้งเมื่อ','รหัส','ชื่อไอเทม','หน่วย','หมวด','ผู้จัดการ','ตำแหน่ง','Vendor','On Hand ตอนนี้','กำลังมา ตอนนี้','PR ค้าง','ปัญหา','ด่วน','นับได้ตอนแจ้ง','SL8 ตอนแจ้ง','ส่วนต่าง','ต่าง ≥10%','คนแจ้ง','Job','หมายเหตุ','ขอให้สั่ง','เหตุผลที่แจ้งซ้ำ','Planning สั่ง Store','สั่งโดย','สั่งเมื่อ','Store ตอบ','Store นับได้','เจอที่ตำแหน่ง','ตอบโดย','ตอบเมื่อ','สถานะ','ผลการจัดการ','PR','อัปเดตล่าสุด','อัปเดตโดย','ใช้เวลา (วัน)','ประวัติ']]
-    .concat(rows.map(r=>{ const s = stockOf(r.item), pr = prOf(r.item);
-      return [fmtT(r.time), r.item, descOf(r), r.uom, catInfo(r.cat==='part'?'part':'consum').n, sideOf(r)==='plan'?'Planning':'Store', locAll(r.item), vendorOf(r.item), s.oh, s.oh==null?'':s.ord||0, pr ? (pr.po ? 'PO ' + pr.po : 'PR ' + pr.pr) : '',
-        kindTh(r.kind), r.urg==='urgent'?'ด่วน':'', num(r.qty), num(r.sl8), num(r.diff), far(r)?'ไม่ตรง':'', r.user, r.job||'', r.note||'', num(r.want), r.why||'',
-        r.ask||'', r.askBy||'', r.askAt?fmtT(r.askAt):'', r.ans||'', num(r.ansQty), r.ansLoc||'', r.ansBy||'', r.ansAt?fmtT(r.ansAt):'',
-        (SR_ST[r.status]||[r.status])[0], r.res||'', r.pr||'', fmtT(r.updAt), r.updBy||'', daysOf(r), r.log||'']; }));
-  const s3 = [['รหัส','ชื่อไอเทม','หน่วย','ตำแหน่ง','On Hand ตอนนี้','จำนวนครั้งที่ถูกแจ้ง','ปัญหาที่พบ','ส่วนต่างรวม','ยังค้าง']]
-    .concat(repTop(rows).map(x=>{ const s = stockOf(x.r.item); return [x.r.item, descOf(x.r), x.r.uom, locAll(x.r.item), s.oh, x.n, [...x.kinds].join(', '), x.diff, rows.filter(r=>r.item===x.r.item && isOpen(r)).length]; }));
-  loadXLSX().then(()=>{ const wb = XLSX.utils.book_new();
-    const w1 = XLSX.utils.aoa_to_sheet(s1); w1['!cols'] = [{wch:22},{wch:14},{wch:10},{wch:8},{wch:14},{wch:24}];
-    const w2 = XLSX.utils.aoa_to_sheet(s2); w2['!cols'] = s2[0].map((h,i)=>({wch: i===2 ? 36 : i===36 ? 60 : [19,22,25].includes(i) ? 30 : 12})); w2['!autofilter'] = {ref: XLSX.utils.encode_range({s:{r:0,c:0}, e:{r:s2.length-1, c:s2[0].length-1}})};
-    const w3 = XLSX.utils.aoa_to_sheet(s3); w3['!cols'] = [{wch:14},{wch:36},{wch:6},{wch:14},{wch:12},{wch:12},{wch:30},{wch:12},{wch:8}];
-    XLSX.utils.book_append_sheet(wb, w1, 'สรุป'); XLSX.utils.book_append_sheet(wb, w2, 'รายการทั้งหมด'); XLSX.utils.book_append_sheet(wb, w3, 'แจ้งบ่อย');
-    XLSX.writeFile(wb, `รายงานปัญหาสต็อก-${adminTab()==='store'?'Store':'Planning'}-${per}.xlsx`); }).catch(e=>toast(e.message||String(e)));
+function pxExcel(){
+  const rows = pxRows().slice().sort((a,b)=>String(a.time).localeCompare(String(b.time))); if (!rows.length) return toast('ไม่มีเรื่องที่จะออกรีพอร์ต');
+  const aoa = [['วันเวลา','รหัส','ชื่อไอเทม','หน่วย','ตำแหน่ง','ปัญหา','ที่มา','SL8','นับได้','Diff','สาเหตุ','การแก้ไข','สถานะ']]
+    .concat(rows.map(r=>[dmy(r.time), r.item, descOf(r), r.uom||'', locAll(r.item), kindTh(r.kind), srcTh(r), num(r.sl8), num(r.qty), num(r.diff),
+      r.cause||'ยังไม่ระบุ', isOpen(r) ? '' : (r.fix||r.res||'') + (r.pr ? ' (PR ' + r.pr + ')' : ''), isOpen(r) ? 'ค้าง' : 'ปิดแล้ว']));
+  loadXLSX().then(()=>{ const ws = XLSX.utils.aoa_to_sheet(aoa), wb = XLSX.utils.book_new();
+    ws['!cols'] = [{wch:16},{wch:14},{wch:36},{wch:6},{wch:14},{wch:14},{wch:16},{wch:8},{wch:8},{wch:8},{wch:16},{wch:28},{wch:9}];
+    ws['!autofilter'] = {ref: XLSX.utils.encode_range({s:{r:0,c:0}, e:{r:aoa.length-1, c:12}})};
+    XLSX.utils.book_append_sheet(wb, ws, 'ปัญหาสต็อก'); XLSX.writeFile(wb, `รีพอร์ตปัญหาสต็อก-${dKey(new Date())}.xlsx`); }).catch(e=>toast(e.message||String(e)));
 }
-document.addEventListener('change', e=>{ const id = e.target.id;
-  if (id==='srrk') { SR.rk = e.target.value; render(); }
-  else if (id==='srrf' || id==='srrt') { SR[id==='srrf'?'rf':'rt'] = e.target.value; render(); }
-  else if (/^sradc-/.test(id) && SR.add) { addKeep(); render(); const f = document.getElementById(id); if (f) { const nx = document.getElementById('sradm-' + id.split('-')[1]); if (nx) nx.focus(); } } });
+function planView(head0, tabs){
+  const base = SR.rows.filter(r=>!r._pend && r.kind!=='move'), op = base.filter(isOpen), m0 = new Date(); m0.setDate(1); m0.setHours(0,0,0,0);
+  const nShort = op.filter(r=>num(r.diff)!=null && num(r.diff)<0).length, nDone = base.filter(r=>!isOpen(r) && new Date(r.updAt) >= m0).length, f = SR.pf2 || 'open';
+  const kpi = `<div class="pkpi"><div><span>เรื่องค้าง</span><b>${op.length}</b></div><div><span>ของขาด (Diff ติดลบ)</span><b class="srneg">${nShort}</b></div><div><span>ปิดแล้วเดือนนี้</span><b>${nDone}</b></div></div>`;
+  const bar = `<div class="pbar">${canAsk()?`<button class="btn ${SR.pa?'':'pri'}" data-sr="pa">+ เพิ่มรายการ</button>`:''}<button class="btn" data-sr="px">Excel รีพอร์ต</button><button class="btn" data-sr="reload">รีเฟรช</button>
+    <span style="flex:1"></span><div class="srtabs sm pfl"><button class="${f==='open'?'on':''}" data-sr="pf2:open">ค้าง${op.length?` <i>${op.length}</i>`:''}</button><button class="${f==='done'?'on':''}" data-sr="pf2:done">ปิดแล้ว</button></div>
+    <input id="pq" class="srin" placeholder="ค้นหารหัส / ชื่อ" value="${esc(SR.pq||'')}" autocomplete="off"></div>`;
+  return head0 + tabs + kpi + bar + (SR.pa && canAsk() ? paPanel() : '') + (SR.px ? pxPanel() : '') + `<div class="pwrap">${pTable()}</div>`
+    + '<p class="pfoot">Diff = นับได้ − SL8 ตอนแจ้ง · กดที่แถวเพื่อดูรายละเอียด</p>';
+}
+document.addEventListener('input', e=>{ const t = e.target;
+  if (t.dataset && t.dataset.pa!=null) paSug(+t.dataset.pa);
+  else if (t.dataset && t.dataset.paq!=null && SR.pa) { const i = +t.dataset.paq, x = SR.pa.rows[i], it = x && info(document.getElementById('pac-'+i).value), s = it ? stockOf(it[0]) : null, q = num(t.value), c = document.getElementById('pad-'+i);
+    if (c) c.innerHTML = diffTxt(s && s.oh!=null && q!=null ? q - s.oh : null); }
+  else if (t.id==='pq') { SR.pq = t.value; const p = t.selectionStart; render(); const n = document.getElementById('pq'); if (n) { n.focus(); n.setSelectionRange(p, p); } } });
+document.addEventListener('keydown', e=>{ const t = e.target; if (!t.dataset || t.dataset.pa==null) return;
+  if (e.key==='Enter') { e.preventDefault(); if (PAS.list.length) paPick(0); else { paKeep(); paCell(+t.dataset.pa); } }
+  else if (e.key==='Escape') paSugHide(); });
+document.addEventListener('focusout', e=>{ const t = e.target; if (t.dataset && t.dataset.pa!=null) setTimeout(()=>{ if (!document.activeElement || document.activeElement.dataset.pa==null) { paSugHide(); if (SR.pa) { const i = +t.dataset.pa, v = t.value.trim(); if (SR.pa.rows[i] && SR.pa.rows[i].code !== v) { paKeep(); paCell(i); } } } }, 180); });
+document.addEventListener('mousedown', e=>{ const b = e.target.closest('[data-papick]'); if (!b) return; e.preventDefault(); paPick(+b.dataset.papick); });
+document.addEventListener('change', e=>{ const t = e.target;
+  if (t.dataset && t.dataset.pck) { const s = SR.pck || (SR.pck = new Set()); t.checked ? s.add(t.dataset.pck) : s.delete(t.dataset.pck); if (SR.px) render(); }
+  else if (t.dataset && t.dataset.pckall) { const s = SR.pck || (SR.pck = new Set()); pRows().forEach(r=>t.checked ? s.add(r.id) : s.delete(r.id)); render(); }
+  else if (t.id==='pxf' || t.id==='pxt') { SR[t.id] = t.value; render(); } });
+document.addEventListener('click', e=>{ const tr = e.target.closest('tr.prow'); if (!tr || e.target.closest('button,input,select,a,label')) return; SR.po = SR.po===tr.dataset.prid ? '' : tr.dataset.prid; if (SR.po!==SR.pc) SR.pc = ''; render(); });
 /* button text for the next status (the chip shows the state, the button the action) */
 const ACT = { ack:'รับเรื่อง', pr:'เปิด PR แล้ว', ordered:'สั่งแล้ว', recv:'ของมาแล้ว', done:'จัดการแล้ว...', closed:'ปิดเรื่อง' };
 function srActCell(r){
   const mv = r.kind==='move', op = isOpen(r);
   if (!op) return '';
-  const k = esc(r.id);
-  const ask = mv || !canAsk() ? '' : SR.askFor===r.id
-    ? `<div class="srresf"><input id="srask" class="srin" placeholder="ข้อความถึง Store เช่น นับใหม่ที่ G01-1-3" value="${esc(r.ask && askSt(r)==='ans' ? '' : r.ask||'')}" autocomplete="off"><div><button class="btn sm pri" data-sr="ask:${k}">ส่งให้ Store ตรวจ</button><button class="btn sm" data-sr="askx">ยกเลิก</button></div></div>`
-    : `<div class="srside"><button class="srlink" data-sr="ask:${k}">${askSt(r)==='wait'?'แก้ข้อความถึง Store ›':askSt(r)==='ans'?'ส่งให้ Store ตรวจอีกครั้ง ›':'ส่งให้ Store ตรวจ ›'}</button></div>`;
-  if (!canAct(r)) return `<span class="d">${sideOf(r)==='plan'?'Planning':'Store'} จัดการ (ดูอย่างเดียว)</span>` + ask;
-  if (SR.askFor===r.id) return ask;
+  if (!canAct(r)) return `<span class="d">${sideOf(r)==='plan'?'Planning':'Store'} จัดการ (ดูอย่างเดียว)</span>`;
   if (SR.resFor===r.id) return `<div class="srresf"><select id="srres" class="ccsel"><option value="">เลือกผลการจัดการ</option>${RES.map(x=>`<option>${esc(x)}</option>`).join('')}</select><input id="srcmt" class="srin" placeholder="หมายเหตุ (ไม่ใส่ก็ได้)" autocomplete="off"><div><button class="btn sm pri" data-sr="resok:${esc(r.id)}">บันทึก</button><button class="btn sm" data-sr="resx">ยกเลิก</button></div></div>`;
   const nx = mv ? 'moved' : nextOf(r);
   return (nx ? `<button class="btn sm pri" data-sr="${mv?'set':'next'}:${esc(r.id)}${mv?':moved':''}">${mv?'อนุมัติย้าย':esc(ACT[nx]||SR_ST[nx][0])}</button>` : '')
     + `<button class="btn sm" data-sr="set:${esc(r.id)}:cancel" title="${mv?'ไม่อนุมัติ':'ยกเลิก'}">${mv?'ไม่อนุมัติ':'ยกเลิก'}</button>`
-    + (mv ? '' : `<div class="srside"><button class="srlink" data-sr="side:${esc(r.id)}">ส่งให้ ${sideOf(r)==='plan'?'Store':'Planning'} ›</button></div>`) + ask;
+    + (mv ? '' : `<div class="srside"><button class="srlink" data-sr="side:${esc(r.id)}">ส่งให้ ${sideOf(r)==='plan'?'Store':'Planning'} ›</button></div>`);
 }
 P.sreq = () => {
   navBadge();                                                  /* the badge counts only what this login can act on */
   const m = myRole(), t = adminTab(), pf = SR.pf || 'all', sup = m==='supervisor';
   const all = srTabRows(), f = SR.af || 'open', op = all.filter(isOpen), nOut = op.filter(r=>r.kind==='out').length, nMv = op.filter(r=>r.kind==='move').length, nLow = op.filter(r=>r.kind==='low').length;
   const nOth = op.length - nOut - nMv - nLow, nFar = op.filter(far).length, nNew = op.filter(r=>r.status==='new' && canAct(r)).length;
-  const acts = `<button class="btn sm" data-sr="reload">รีเฟรช</button>${canAsk()&&t==='plan'?`<button class="btn sm ${SR.add?'pri':''}" data-sr="add">+ เพิ่มรายการให้ Store ตรวจ</button>`:''}<button class="btn sm ${SR.rep?'pri':''}" data-sr="rep">รายงานปัญหาสต็อก</button><button class="btn sm" data-sr="xl">ดาวน์โหลด Excel</button>${sup?`<label class="btn sm" style="cursor:pointer">นำเข้ารายการ Consumable<input id="srxl" type="file" accept=".xlsx,.xls,.csv" hidden></label>${prBtn()}`:''}`;
-  const h = head('แจ้งปัญหาสต็อก', 'พนักงานแจ้งของหมด ยอดไม่ตรง หาไม่เจอ ชำรุด พร้อมจำนวนที่นับจริง · สิ้นเปลืองไปที่ Store · พาร์ทผลิตไปที่ Planning', acts);
+  const acts = t==='plan' ? (sup ? `<label class="btn sm" style="cursor:pointer">นำเข้ารายการ Consumable<input id="srxl" type="file" accept=".xlsx,.xls,.csv" hidden></label>${prBtn()}` : '') : `<button class="btn sm" data-sr="reload">รีเฟรช</button><button class="btn sm" data-sr="xl">ดาวน์โหลด Excel</button>${sup?`<label class="btn sm" style="cursor:pointer">นำเข้ารายการ Consumable<input id="srxl" type="file" accept=".xlsx,.xls,.csv" hidden></label>${prBtn()}`:''}`;
+  const h = t==='plan' ? head('ปัญหาสต็อก', 'บันทึกปัญหา ใส่สาเหตุ ปิดเรื่อง และออกรีพอร์ต Excel', acts)
+    : head('แจ้งปัญหาสต็อก', 'พนักงานแจ้งของหมด ยอดไม่ตรง หาไม่เจอ ชำรุด พร้อมจำนวนที่นับจริง · สิ้นเปลืองไปที่ Store · พาร์ทผลิตไปที่ Planning', acts);
   const warn = !SY.on ? '<div class="srbar bad">ยังไม่ได้เชื่อม Google Sheet</div>' : SR.err ? `<div class="srbar bad">${esc(SR.err)}</div>` : SR.srv===null ? '<div class="srbar">กำลังโหลด...</div>' : '';
   /* Store / Planning tabs: a store login has only the Store tab */
   const cnt = s => SR.rows.filter(r=>!r._pend && r.status==='new' && sideOf(r)===s).length;   /* new reports waiting for that side */
-  const tabs = m==='store' ? '' : `<div class="srtabs srat">${[['store','Store','วัสดุสิ้นเปลือง'],['plan','Planning','พาร์ทผลิต + สิ้นเปลือง']].map(([k,l,s])=>{ const n = cnt(k); return `<button class="${t===k?'on':''}" data-sr="at2:${k}"><b>${l}</b> <small>${s}</small>${n?` <i>${n}</i>`:''}</button>`; }).join('')}</div>`;
+  const tabs = m==='store' ? '' : `<div class="srtabs srat">${[['store','Store','วัสดุสิ้นเปลือง'],['plan','Planning','ปัญหาสต็อก + รีพอร์ต']].map(([k,l,s])=>{ const n = k==='plan' ? 0 : cnt(k); return `<button class="${t===k?'on':''}" data-sr="at2:${k}"><b>${l}</b> <small>${s}</small>${n?` <i>${n}</i>`:''}</button>`; }).join('')}</div>`;
+  if (t==='plan') return planView(h + warn, tabs);
   const sub = t==='plan' ? `<div class="srtabs sm">${[['all','ทั้งหมด'],['part','พาร์ทผลิต'],['consum','สิ้นเปลือง']].map(([k,l])=>`<button class="${pf===k?'on':''}" data-sr="pf:${k}">${l}</button>`).join('')}</div>` : '';
   const ro = m==='planning' && t==='store' ? '<div class="srbar">แท็บ Store: Planning ดูได้อย่างเดียว การเปลี่ยนสถานะเป็นหน้าที่ของ Store</div>' : '';
   const kpi = `<div class="srkpi k5"><div class="r"><b>${nOut}</b><span>หมดแล้ว</span></div><div class="a"><b>${nLow}</b><span>ใกล้หมด</span></div><div class="x"><b>${nOth}</b><span>ยอดไม่ตรง / หาไม่เจอ / ชำรุด</span></div><div class="n"><b>${nNew}</b><span>ยังไม่รับเรื่อง</span></div><div class="b"><b>${nFar}</b><span>ต่างจาก SL8 ≥10%${nMv?` · ย้ายตำแหน่ง ${nMv}`:''}</span></div></div>`;
-  const nWait = op.filter(r=>askSt(r)==='wait').length, nAns = op.filter(r=>askSt(r)==='ans').length;
-  const fl = `<div class="srtabs sm">${[['open','เปิดอยู่',op.length],['far','ยอดไม่ตรง SL8',nFar],['wait','รอ Store ตรวจ',nWait],['ans','Store ตอบแล้ว',nAns],['done','ปิดแล้ว',0],['all','ทั้งหมด',0]].map(([k,l,n])=>`<button class="${f===k?'on':''}" data-sr="af:${k}">${l}${n?` <i>${n}</i>`:''}</button>`).join('')}</div>`;
+  const fl = `<div class="srtabs sm">${[['open','เปิดอยู่',op.length],['far','ยอดไม่ตรง SL8',nFar],['done','ปิดแล้ว',0],['all','ทั้งหมด',0]].map(([k,l,n])=>`<button class="${f===k?'on':''}" data-sr="af:${k}">${l}${n?` <i>${n}</i>`:''}</button>`).join('')}</div>`;
   const rows = srAdminRows();
   const tb = rows.length ? `<div class="srtw"><table class="t srt"><thead><tr><th>แจ้งเมื่อ</th><th>รายการ</th><th>ปัญหา</th><th class="n">นับได้</th><th class="n">SL8</th><th class="n">ส่วนต่าง</th><th class="n">สั่งอยู่</th><th>คนแจ้ง</th><th>สถานะ</th><th></th></tr></thead><tbody>${rows.map(r=>{
       const d = num(r.diff), mv = r.kind==='move';
-      return `<tr class="${isOpen(r)?'':'closed'}"><td class="mono">${fmtT(r.time)}</td><td><div class="mono srtcode">${esc(r.item)}</div>${t==='plan'?sideChip(r)+' ':''}${isOpen(r)?prChip(prOf(r.item)):''}<b>${esc(descOf(r)||'-')}</b><div class="d">${r.uom?'หน่วย '+esc(r.uom):''}</div>${r.job?`<div class="srwant">Job <b class="mono">${esc(r.job)}</b></div>`:''}${r.note?`<div class="d">หมายเหตุ: ${esc(r.note)}</div>`:''}${num(r.want)?`<div class="srwant">ขอให้สั่ง <b class="mono">${nf(num(r.want))}</b> ${esc(r.uom||'')}</div>`:''}${r.why?`<div class="d">เหตุผลที่แจ้งซ้ำ: ${esc(r.why)}</div>`:''}${mv?`<div class="srmvto">ย้ายจาก <b class="mono">${esc(r.oldLoc||'-')}</b> ไป <b class="mono">${esc(r.newLoc||'-')}</b></div>`:''}${askCell(r)}</td><td>${r.urg==='urgent'&&!mv?'<span class="chip c-r">ด่วน</span> ':''}${kindChip(r.kind)}</td>
+      return `<tr class="${isOpen(r)?'':'closed'}"><td class="mono">${fmtT(r.time)}</td><td><div class="mono srtcode">${esc(r.item)}</div>${t==='plan'?sideChip(r)+' ':''}${isOpen(r)?prChip(prOf(r.item)):''}<b>${esc(descOf(r)||'-')}</b><div class="d">${r.uom?'หน่วย '+esc(r.uom):''}</div>${r.job?`<div class="srwant">Job <b class="mono">${esc(r.job)}</b></div>`:''}${r.note?`<div class="d">หมายเหตุ: ${esc(r.note)}</div>`:''}${num(r.want)?`<div class="srwant">ขอให้สั่ง <b class="mono">${nf(num(r.want))}</b> ${esc(r.uom||'')}</div>`:''}${r.why?`<div class="d">เหตุผลที่แจ้งซ้ำ: ${esc(r.why)}</div>`:''}${mv?`<div class="srmvto">ย้ายจาก <b class="mono">${esc(r.oldLoc||'-')}</b> ไป <b class="mono">${esc(r.newLoc||'-')}</b></div>`:''}</td><td>${r.urg==='urgent'&&!mv?'<span class="chip c-r">ด่วน</span> ':''}${kindChip(r.kind)}</td>
         <td class="n mono">${r.qty===''||r.qty==null?'<span class="d">รอนับ</span>':`<b>${esc(r.qty)}</b>`}</td><td class="n mono">${r.sl8===''?'<span class="d">-</span>':esc(r.sl8)}</td>
         <td class="n mono ${far(r)?'srfar':''}">${d==null?'<span class="d">-</span>':(d>0?'+':'')+nf(d)}${far(r)?'<div><span class="chip c-r">ไม่ตรง</span></div>':''}</td><td class="n mono">${r.ordered===''||+r.ordered===0?'<span class="d">0</span>':esc(r.ordered)}</td>
-        <td>${esc(r.user||'-')}</td><td>${stChip(r.status)}${isOpen(r)&&askChip(r)?'<div>'+askChip(r)+'</div>':''}${r.pr?`<div class="mono d">PR ${esc(r.pr)}</div>`:''}${r.res?`<div class="d">ผล: ${esc(r.res)}</div>`:''}${r.updBy&&r.status!=='new'?`<div class="d">โดย ${esc(r.updBy)} ${fmtT(r.updAt)}</div>`:''}</td>
+        <td>${esc(r.user||'-')}</td><td>${stChip(r.status)}${r.pr?`<div class="mono d">PR ${esc(r.pr)}</div>`:''}${r.res?`<div class="d">ผล: ${esc(r.res)}</div>`:''}${r.updBy&&r.status!=='new'?`<div class="d">โดย ${esc(r.updBy)} ${fmtT(r.updAt)}</div>`:''}</td>
         <td class="sract">${srActCell(r)}</td></tr>`; }).join('')}</tbody></table></div>`
     : `<p class="d" style="padding:18px">${f==='open'?'ไม่มีรายการค้าง':'ไม่มีรายการ'}</p>`;
   const foot = `<p class="d" style="font-size:12px;margin-top:8px">ส่วนต่าง = นับได้ − SL8 On Hand ณ ตอนแจ้ง (ยอด SL8 จากไฟล์ที่นำเข้าล่าสุด) · "ไม่ตรง" = ต่างกันตั้งแต่ 10% ควรตรวจนับและปรับยอดใน SL8 · สิ้นเปลือง = รายการ Consumable ในระบบ ${nf(SR.items.length)} รายการ นอกนั้นนับเป็นพาร์ทผลิต · ${prSrc()}</p>`;
-  const tools = (SR.add && canAsk() && t==='plan' ? addPanel() : '') + (SR.rep ? repPanel() : '');
-  return h + warn + tabs + ro + kpi + tools + panel(t==='store' ? 'Store · วัสดุสิ้นเปลือง' : 'Planning · ทุกรายการ', sub + fl + tb + foot, {flush:false});
+  return h + warn + tabs + ro + kpi + panel(t==='store' ? 'Store · วัสดุสิ้นเปลือง' : 'Planning · ทุกรายการ', sub + fl + tb + foot, {flush:false});
 };
 
 /* ---------- admin: ควบคุมวัสดุสิ้นเปลือง ----------
@@ -1102,23 +1077,32 @@ st.textContent = `
 .srtabs.srat{display:inline-flex;margin-bottom:12px;max-width:100%;flex-wrap:wrap}.srtabs.srat button{flex:none;padding:8px 18px;font-size:15px}.srtabs.srat small{font-weight:500;font-size:12px;color:var(--mut)}
 .srresf{display:flex;flex-direction:column;gap:6px;min-width:220px;white-space:normal}.srresf .srin{height:36px;font-size:14px;font-weight:500}.srresf .btn{margin:0 6px 0 0}
 .srside{margin-top:6px}.srside .srlink{font-size:12.5px}
-.srbell{position:relative;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:#fff;display:grid;place-items:center;cursor:pointer;padding:0;margin-right:2px}
-.srbell svg{width:20px;height:20px;fill:none;stroke:var(--navy);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.srbell i{position:absolute;top:-5px;right:-6px;min-width:19px;height:19px;border-radius:10px;background:var(--r);color:#fff;font:700 11.5px/19px system-ui,sans-serif;font-style:normal;padding:0 5px}
-.srbell.on{border-color:var(--r);animation:srring 1.2s ease 2}@keyframes srring{0%,100%{transform:rotate(0)}25%{transform:rotate(-14deg)}75%{transform:rotate(14deg)}}
-.srask{margin-top:6px;padding:6px 8px;background:#eaf2fd;border-left:3px solid var(--navy);font-size:13.5px;white-space:normal}.srask small{color:var(--mut)}
-.srans{margin-top:4px;padding-top:4px;border-top:1px dashed #b9cbe6;color:#1f5d2e}
-.srtask{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px;display:flex;flex-direction:column;gap:4px}
-.srtaskh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.srtask .srcode{font-size:20px}.srtask .d{font-size:14px}
-.sransf{display:grid;gap:8px;margin-top:8px}.sransf .srlbl{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600}.sransf .srin{height:44px;font-size:16px}
-.srerr{color:var(--r);font-weight:600;font-size:14px}
-.sradd,.srrep{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:0 0 14px}
-.sraddh{display:flex;flex-direction:column;gap:2px;margin-bottom:10px}.sraddh b{font-size:16px}
-.sradd .srlbl{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;margin-bottom:10px;max-width:520px}
-.sradt td{vertical-align:top}.sradt .srin{height:34px;font-size:14px;width:100%}.sradinfo{min-width:220px;white-space:normal}.srwarn{color:#a05f00;font-weight:600}
-.sraddb{display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap;margin-top:10px}.sraddb details{display:flex;flex-direction:column;gap:6px}.sraddb textarea{width:260px;height:auto;padding:6px}
-.srrep1{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}.srrep1 .srtabs{margin:0}.srrepd{display:inline-flex;gap:6px;align-items:center;font-size:13px}.srrepd .srin{height:32px;width:150px}
-.srrept{margin-bottom:12px}.srrepsum td{font-weight:700;border-top:2px solid var(--line)}.srreph{font-weight:700;margin:6px 0}
+.srneg{color:var(--r)}.srpos{color:#1f6f3a}
+.pkpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 14px}.pkpi div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.pkpi span{display:block;font-size:15px;color:var(--mut)}.pkpi b{display:block;font-size:30px;line-height:1.2;color:var(--ink)}.pkpi b.srneg{color:var(--r)}
+.pbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 14px}.pbar .btn{font-size:15px}.pbar .pfl{margin:0}.pbar .pfl button{font-size:15px;padding:8px 18px}
+.pbar #pq{height:42px;width:220px;font-size:15px;font-weight:500}
+.pwrap{background:#fff;border:1px solid var(--line);border-radius:12px;padding:4px 16px}
+.ptab{width:100%;min-width:760px;font-size:15px}.ptab th{font-size:14px;color:var(--mut);font-weight:600}.ptab td{vertical-align:middle;padding-top:12px;padding-bottom:12px}
+.ptab .pcode{font-size:16px;color:var(--navy)}.ptab .pdesc{font-size:14px;color:var(--mut);margin-top:2px}.ptab .d{font-size:13px}
+.ptab .pck{width:34px}.ptab .pck input{width:18px;height:18px;cursor:pointer}
+.prow{cursor:pointer}.prow:hover td{background:#f6f9fd}.prow.on td{background:#eaf2fd}
+.pnone{color:#a05f00;font-weight:600}.pdone{color:#1f6f3a;font-weight:700}.pact{white-space:nowrap}
+.pdrow td{background:#f6f9fd;padding:4px 12px 16px}
+.pdgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px 18px;font-size:14.5px}.pdgrid span{display:block;color:var(--mut);font-size:13px}.pdgrid b{font-weight:600}
+.pcform{margin-top:14px;padding:14px;background:#fff;border:1.5px solid var(--navy);border-radius:12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px 16px;align-items:end}
+.pcform>b{grid-column:1/-1;font-size:16px}.pcform label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600}.pcform .ccsel,.pcform .srin{height:42px;font-size:15px;max-width:none;width:100%}
+.pcform .srerr,.pcform .pabtn{grid-column:1/-1}
+.pempty{padding:26px 6px;font-size:16px;color:var(--mut)}.pfoot{font-size:13.5px;color:var(--mut);margin-top:8px}
+.pabox{background:#fff;border:1.5px solid var(--navy);border-radius:12px;padding:14px 16px;margin:0 0 14px}
+.pahead{display:flex;flex-direction:column;gap:2px;margin-bottom:10px}.pahead b{font-size:17px}.pahead span{font-size:14px;color:var(--mut)}
+.pawrap{overflow:visible}.patab{width:100%;font-size:15px}.patab th{font-size:14px;color:var(--mut);font-weight:600}.patab td{vertical-align:top}
+.patab .srin{height:42px;font-size:15px;font-weight:500;padding:0 10px;border-radius:8px}.patab .ccsel{height:42px;max-width:none;width:100%}
+.patab .pacode{position:relative;min-width:230px}.patab .paq{width:90px}.patab td.n{padding-top:20px}
+.pasug{top:46px;min-width:460px}.pasug button{padding:9px 12px;font-size:14px}.pasug b{font-size:15px}
+.padet{font-size:13.5px;margin-top:4px;line-height:1.35}.patab .srerr{font-size:13.5px;margin-top:4px}
+.pabtn{display:flex;gap:10px;align-items:center;margin-top:12px}.pabtn .btn{font-size:15px}
+.pxline{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:15px}.pxline .srin{height:40px;width:160px;font-size:15px;font-weight:500;display:inline-block}
 @media(max-width:700px){.srkpi,.srkpi.k5{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .srbar{background:var(--blb);color:var(--bl);border-radius:10px;padding:10px 12px;margin-bottom:10px}.srbar.bad{background:var(--rb);color:var(--r)}
 .srt td{vertical-align:top}
@@ -1170,7 +1154,6 @@ details summary{cursor:pointer;color:var(--bl);font-weight:600;font-size:13px;ma
 `;
 document.head.appendChild(st);
 /* refresh: every 30 s while a "แจ้งปัญหาสต็อก" screen is open, otherwise every 2 min (for the menu badge) */
-setInterval(bellDraw, 2000); setTimeout(bellDraw, 300);      /* the bell follows login / logout without a reload */
 if (SY.on) { setTimeout(()=>srLoad(), 1500); setInterval(()=>{ if (document.hidden) return; const on = (S.mode==='staff' && (W.flow==='sreq' || W.flow==='item')) || (S.mode!=='staff' && (S.page==='sreq' || S.page==='overview')); if (on || Date.now()-SR.at > 12e4) srLoad(); }, 3e4); }
 if (location.hash==='#sreq') go('sreq', false);
 else if (S.mode==='staff' && W.flow==='item') render();                /* #item=CODE was opened before this file loaded */
