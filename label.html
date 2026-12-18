@@ -158,11 +158,15 @@ async function load() {
 
 /* locations: master col 5 (STOCK = no location) + loc-extra.json */
 const LOC = new Map();      // LOCATION -> Set of codes
-function addLoc(loc, code) {
-  loc = String(loc || '').trim().toUpperCase();
-  if (!loc || loc === 'STOCK' || !code) return;
-  if (!LOC.has(loc)) LOC.set(loc, new Set());
-  LOC.get(loc).add(code);
+function addLoc(cell, code) {
+  if (!code) return;
+  /* one cell can hold several places: "PSC.Sriracha / J01-3-3" (a slash with spaces; W/H 5 has none) */
+  for (let loc of String(cell || '').split(/\s+\/\s+/)) {
+    loc = loc.replace(/\s+/g, ' ').trim().toUpperCase();
+    if (!loc || loc === 'STOCK') continue;
+    if (!LOC.has(loc)) LOC.set(loc, new Set());
+    LOC.get(loc).add(code);
+  }
 }
 async function loadExtra() {
   for (const u of SRC.map(s => s.replace('master-all.json', 'loc-extra.json'))) {
