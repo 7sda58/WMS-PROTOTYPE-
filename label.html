@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ทำป้ายไอเทม · Digital Stock</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Sans+Thai:wght@400;600&family=IBM+Plex+Mono:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#14284b;--mut:#5b6474;--line:#d5dae3;--bg:#f3f5f8;--c:#000000}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#1b2333;font:400 15px/1.5 "IBM Plex Sans","IBM Plex Sans Thai","Leelawadee UI",Tahoma,sans-serif}
+header{background:var(--navy);color:#fff;padding:12px 16px}
+header h1{margin:0;font-size:19px;font-weight:600}
+header p{margin:2px 0 0;font-size:13px;opacity:.85}
+main{max-width:920px;margin:0 auto;padding:14px 14px 60px;display:flex;flex-direction:column;gap:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px}
+.card h2{margin:0 0 10px;font-size:15px;font-weight:600;color:var(--navy)}
+input[type=text],input[type=number],textarea{font:inherit;font-size:16px;border:1px solid #b9c1ce;border-radius:8px;padding:8px 10px;width:100%;background:#fff}
+textarea{min-height:88px;resize:vertical;font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:14px}
+button{font:inherit;font-size:15px;border:1px solid #b9c1ce;background:#fff;border-radius:8px;padding:8px 14px;cursor:pointer;min-height:40px}
+button:hover{background:#eef1f6}
+button.pri{background:var(--navy);border-color:var(--navy);color:#fff;font-weight:600}
+button.pri:hover{background:#1f3a69}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.d{color:var(--mut);font-size:13px}
+.err{color:#b42318;font-size:13px}
+#res{margin-top:8px;display:flex;flex-direction:column;border-top:1px solid var(--line)}
+#res button{border:0;border-bottom:1px solid var(--line);border-radius:0;text-align:left;display:flex;gap:10px;align-items:baseline;padding:8px 6px;min-height:44px}
+#res .rc{font-family:"IBM Plex Mono",ui-monospace,monospace;font-weight:600;white-space:nowrap}
+#res .rd{color:var(--mut);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sw{width:34px;height:34px;min-height:0;border-radius:50%;padding:0;border:2px solid #fff;box-shadow:0 0 0 1px #b9c1ce}
+.sw.on{box-shadow:0 0 0 3px var(--navy)}
+#cc{width:44px;height:36px;padding:0;border:1px solid #b9c1ce;border-radius:8px;background:#fff}
+table{width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed}
+th,td{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left;vertical-align:middle;overflow-wrap:anywhere}
+th{color:var(--mut);font-weight:600;font-size:13px}
+th:nth-child(1){width:34%}th:nth-child(3){width:64px}th:nth-child(4){width:52px}
+td.c{font-family:"IBM Plex Mono",ui-monospace,monospace;font-weight:600;word-break:break-all}
+td.n input{width:56px;padding:4px 4px;text-align:center}
+td.x button{min-height:32px;padding:2px 8px;color:#b42318}
+.miss{color:#b42318}
+#sum{font-weight:600}
+#wrap{overflow:hidden}
+.pg{margin:0 auto 18px;width:max-content}
+.pgh{font-size:12px;color:var(--mut);margin-bottom:4px}
+.pgb{display:grid;grid-template-columns:140mm;gap:3mm}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#1b2333;color:#fff;padding:8px 16px;border-radius:20px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+#toast.on{opacity:1}
+
+/* the label: 3.5 x 14 cm, same frame as the FST label, without QR */
+.lab{width:140mm;height:35mm;border:.35mm solid #000;border-left:4mm solid var(--c);border-radius:2mm;background:#fff;color:#000;padding:2.6mm 5mm;display:flex;flex-direction:column;justify-content:center;gap:2.4mm;overflow:hidden;break-inside:avoid;page-break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.ltop{display:flex;align-items:baseline;gap:4mm;border-bottom:.6mm solid var(--c);padding-bottom:1.4mm}
+.lc{flex:1;min-width:0;font:700 30pt/1 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:-.4pt;white-space:nowrap;overflow:hidden}
+.lu{flex:none;font:600 9pt/1 "IBM Plex Sans","IBM Plex Sans Thai",Tahoma,sans-serif;white-space:nowrap}
+.ld{font:600 13pt/1.22 "IBM Plex Sans","IBM Plex Sans Thai",Tahoma,sans-serif;max-height:2.44em;overflow:hidden;word-break:break-word}
+
+@media print{
+  @page{size:A4 portrait;margin:10mm}
+  body{background:#fff}
+  header,main>.card,#toast,.pgh{display:none!important}
+  main{padding:0;max-width:none}
+  #wrap{overflow:visible}
+  #sheet{zoom:1!important}
+  .pg{margin:0 auto;break-after:page;page-break-after:always}
+  .pg:last-child{break-after:auto;page-break-after:auto}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>ทำป้ายไอเทม ติดแร็ค</h1>
+  <p id="info">กำลังโหลดข้อมูลมาสเตอร์…</p>
+</header>
+<main>
+  <section class="card">
+    <h2>1) ค้นหาไอเทม</h2>
+    <input type="text" id="q" placeholder="พิมพ์รหัสหรือชื่อ เช่น 067-0124 หรือ BOLT" autocomplete="off" autocapitalize="characters" spellcheck="false" disabled>
+    <div id="res"></div>
+    <div style="margin-top:12px">
+      <p class="d" style="margin:0 0 6px">หรือเลือกทั้งโลเคชั่น (เพิ่มทุกไอเทมในโลเคชั่นนั้น)</p>
+      <input type="text" id="lq" placeholder="พิมพ์โลเคชั่น เช่น PAINT ROOM หรือ G01" autocomplete="off" autocapitalize="characters" spellcheck="false" disabled>
+      <div id="lres" class="row" style="margin-top:8px"></div>
+    </div>
+    <details style="margin-top:10px">
+      <summary class="d" style="cursor:pointer">วางรหัสหลายตัวทีเดียว (copy จาก Excel)</summary>
+      <p class="d" style="margin:6px 0">1 บรรทัด 1 รหัส ถ้ามีคอลัมน์ที่ 2 เป็นตัวเลข จะใช้เป็นจำนวนป้าย</p>
+      <textarea id="paste" placeholder="067-0124-T&#10;001-0102-T	2"></textarea>
+      <div class="row" style="margin-top:8px"><button id="addAll">เพิ่มทั้งหมด</button><span id="pasteMsg" class="d"></span></div>
+    </details>
+  </section>
+
+  <section class="card">
+    <h2>2) เลือกสีป้าย</h2>
+    <div class="row" id="sws"></div>
+    <p class="d" style="margin:8px 0 0">สีจะอยู่ที่แถบซ้ายและเส้นใต้รหัส ตัวหนังสือเป็นสีดำเสมอ (เครื่องพิมพ์ขาวดำจะออกเป็นสีเทา)</p>
+  </section>
+
+  <section class="card">
+    <h2>3) รายการป้าย</h2>
+    <div id="list"></div>
+    <div class="row" style="margin-top:10px">
+      <span id="sum" class="d"></span><span style="flex:1"></span>
+      <button id="clr">ล้างรายการ</button>
+      <button id="prn" class="pri">พิมพ์ป้าย</button>
+    </div>
+    <p class="d" style="margin:8px 0 0">ตั้งค่าตอนพิมพ์: กระดาษ A4 · Scale 100% (ห้ามเลือก Fit to page) · แผ่นละ 7 ป้าย</p>
+  </section>
+
+  <div id="wrap"><div id="sheet"></div></div>
+</main>
+<div id="toast"></div>
+
+<script>
+(() => {
+const SRC = ['master-all.json', 'https://7sda58.github.io/WMS-PROTOTYPE-/master-all.json'];
+const COLORS = [['#000000','ดำ'],['#C62828','แดง'],['#1565C0','น้ำเงิน'],['#2E7D32','เขียว'],['#F9A825','เหลือง'],['#EF6C00','ส้ม'],['#6A1B9A','ม่วง']];
+const PER_PAGE = 7;
+const $ = id => document.getElementById(id);
+const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('lbl.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('lbl.' + k, JSON.stringify(v)); } catch (e) {} }
+};
+
+let M = [];                 // [{c,d,u,k}]
+const byCode = new Map();
+let list = store.get('list', []);   // [{c,n}]
+let color = store.get('color', '#000000');
+
+let tt;
+function toast(t) { const b = $('toast'); b.textContent = t; b.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => b.classList.remove('on'), 1800); }
+
+async function load() {
+  for (const u of SRC) {
+    try {
+      const r = await fetch(u);
+      if (!r.ok) continue;
+      const j = await r.json();
+      for (const row of j.rows || []) {
+        const c = String(row[0] || '').trim();
+        if (!c || byCode.has(c.toUpperCase())) continue;
+        const it = { c, d: String(row[1] || '').trim(), u: String(row[2] || '').trim() };
+        it.k = (c + ' ' + it.d).toUpperCase();
+        byCode.set(c.toUpperCase(), it); M.push(it);
+      }
+      for (const row of j.rows || []) addLoc(row[4], String(row[0] || '').trim());
+      await loadExtra();
+      $('info').textContent = 'ข้อมูลมาสเตอร์ ' + M.length.toLocaleString() + ' รายการ · ' + LOC.size.toLocaleString() + ' โลเคชั่น' + (j.at ? ' · อัปเดต ' + j.at : '');
+      $('q').disabled = false; $('lq').disabled = false; $('q').focus();
+      render();
+      return;
+    } catch (e) {}
+  }
+  $('info').textContent = 'โหลดข้อมูลมาสเตอร์ไม่ได้ ตรวจอินเทอร์เน็ต แล้วกดรีเฟรช';
+}
+
+/* locations: master col 5 (STOCK = no location) + loc-extra.json */
+const LOC = new Map();      // LOCATION -> Set of codes
+function addLoc(loc, code) {
+  loc = String(loc || '').trim().toUpperCase();
+  if (!loc || loc === 'STOCK' || !code) return;
+  if (!LOC.has(loc)) LOC.set(loc, new Set());
+  LOC.get(loc).add(code);
+}
+async function loadExtra() {
+  for (const u of SRC.map(s => s.replace('master-all.json', 'loc-extra.json'))) {
+    try {
+      const r = await fetch(u); if (!r.ok) continue;
+      const j = await r.json();
+      for (const row of j.rows || []) {
+        const c = String(row[0] || '').trim(); if (!c) continue;
+        if (!byCode.has(c.toUpperCase())) {
+          const it = { c, d: String(row[1] || '').trim(), u: String(row[2] || '').trim() };
+          it.k = (c + ' ' + it.d).toUpperCase(); byCode.set(c.toUpperCase(), it); M.push(it);
+        }
+        addLoc(row[3], byCode.get(c.toUpperCase()).c);
+      }
+      return;
+    } catch (e) {}
+  }
+}
+let lt;
+$('lq').addEventListener('input', () => { clearTimeout(lt); lt = setTimeout(locSearch, 150); });
+function locSearch() {
+  const q = $('lq').value.trim().toUpperCase();
+  const box = $('lres'); box.textContent = '';
+  if (q.length < 2) return;
+  const hits = [...LOC.keys()].filter(k => k.includes(q)).sort((a, b) => (b.startsWith(q) - a.startsWith(q)) || a.localeCompare(b));
+  if (!hits.length) { box.appendChild(el('span', 'd', 'ไม่พบโลเคชั่นนี้')); return; }
+  for (const k of hits.slice(0, 24)) {
+    const b = el('button', null, k + ' (' + LOC.get(k).size + ')');
+    b.addEventListener('click', () => addLocs([k]));
+    box.appendChild(b);
+  }
+  if (hits.length > 24) box.appendChild(el('span', 'd', 'และอีก ' + (hits.length - 24) + ' โลเคชั่น พิมพ์ให้ละเอียดขึ้น'));
+  if (hits.length > 1) {
+    const n = new Set(hits.flatMap(k => [...LOC.get(k)])).size;
+    const all = el('button', 'pri', 'เพิ่มทั้ง ' + hits.length + ' โลเคชั่น (' + n + ' รายการ)');
+    all.addEventListener('click', () => addLocs(hits));
+    box.appendChild(all);
+  }
+}
+function addLocs(keys) {
+  const codes = [...new Set(keys.flatMap(k => [...LOC.get(k)]))].sort();
+  let added = 0;
+  for (const c of codes) if (!list.some(x => x.c.toUpperCase() === c.toUpperCase())) { list.push({ c, n: 1 }); added++; }
+  save(); render();
+  toast('เพิ่ม ' + added + ' รายการ' + (codes.length > added ? ' (มีในรายการแล้ว ' + (codes.length - added) + ')' : ''));
+}
+
+/* search */
+let st;
+$('q').addEventListener('input', () => { clearTimeout(st); st = setTimeout(search, 150); });
+$('q').addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  const first = $('res').querySelector('button');
+  if (first) first.click();
+});
+function search() {
+  const q = $('q').value.trim().toUpperCase();
+  const box = $('res'); box.textContent = '';
+  if (q.length < 2) return;
+  const a = [], b = [], c = [], d = [];
+  for (const it of M) {
+    const cu = it.c.toUpperCase();
+    if (cu === q) a.push(it);
+    else if (cu.startsWith(q)) b.push(it);
+    else if (cu.includes(q)) c.push(it);
+    else if (it.k.includes(q)) d.push(it);
+    if (a.length + b.length + c.length >= 30) break;
+  }
+  const hits = a.concat(b, c, d).slice(0, 30);
+  if (!hits.length) { box.appendChild(el('p', 'd', 'ไม่พบไอเทมนี้ในมาสเตอร์')); return; }
+  for (const it of hits) {
+    const btn = el('button');
+    btn.appendChild(el('span', 'rc', it.c));
+    btn.appendChild(el('span', 'rd', it.d));
+    btn.addEventListener('click', () => { add(it.c, 1); toast('เพิ่ม ' + it.c + ' แล้ว'); });
+    box.appendChild(btn);
+  }
+}
+
+function add(code, n) {
+  const ex = list.find(x => x.c.toUpperCase() === code.toUpperCase());
+  if (ex) ex.n = Math.min(99, ex.n + n); else list.push({ c: code, n });
+  save(); render();
+}
+function save() { store.set('list', list); }
+
+/* paste */
+$('addAll').addEventListener('click', () => {
+  const miss = []; let ok = 0;
+  for (const line of $('paste').value.split(/\r?\n/)) {
+    const cells = line.split('\t').map(s => s.trim());
+    let code = (cells[0] || '').toUpperCase();
+    if (!code) continue;
+    let it = byCode.get(code) || byCode.get(code.replace(/\s+/g, ''));
+    if (!it) { miss.push(cells[0]); continue; }
+    let n = parseInt(cells[1], 10); if (!(n > 0)) n = 1;
+    const ex = list.find(x => x.c === it.c);
+    if (ex) ex.n = Math.min(99, ex.n + n); else list.push({ c: it.c, n: Math.min(99, n) });
+    ok++;
+  }
+  save(); render();
+  const m = $('pasteMsg');
+  m.className = miss.length ? 'err' : 'd';
+  m.textContent = 'เพิ่ม ' + ok + ' รหัส' + (miss.length ? ' · ไม่พบ ' + miss.length + ' รหัส: ' + miss.slice(0, 8).join(', ') + (miss.length > 8 ? ' …' : '') : '');
+  if (!miss.length) $('paste').value = '';
+});
+
+/* colors */
+function drawSwatches() {
+  const box = $('sws'); box.textContent = '';
+  for (const [hex, name] of COLORS) {
+    const b = el('button', 'sw' + (hex.toLowerCase() === color.toLowerCase() ? ' on' : ''));
+    b.style.background = hex; b.title = name; b.setAttribute('aria-label', 'สี' + name);
+    b.addEventListener('click', () => setColor(hex));
+    box.appendChild(b);
+  }
+  const cc = el('input'); cc.type = 'color'; cc.id = 'cc'; cc.value = color; cc.title = 'เลือกสีเอง';
+  cc.setAttribute('aria-label', 'เลือกสีเอง');
+  cc.addEventListener('input', () => setColor(cc.value, true));
+  box.appendChild(cc);
+  box.appendChild(el('span', 'd', 'เลือกสีเอง'));
+}
+function setColor(hex, fromPicker) {
+  color = hex; store.set('color', hex);
+  document.documentElement.style.setProperty('--c', hex);
+  if (!fromPicker) drawSwatches();
+  else document.querySelectorAll('.sw').forEach(s => s.classList.remove('on'));
+}
+
+/* list + labels */
+function render() {
+  const box = $('list'); box.textContent = '';
+  if (!list.length) {
+    box.appendChild(el('p', 'd', 'ยังไม่มีป้าย ค้นหาหรือวางรหัสด้านบน'));
+  } else {
+    const t = el('table'), h = el('tr');
+    ['รหัส', 'ชื่อ', 'จำนวน', ''].forEach(x => h.appendChild(el('th', null, x)));
+    t.appendChild(h);
+    list.forEach((x, i) => {
+      const it = byCode.get(x.c.toUpperCase());
+      const tr = el('tr');
+      tr.appendChild(el('td', 'c', x.c));
+      tr.appendChild(el('td', it ? '' : 'miss', it ? it.d : 'ไม่พบในมาสเตอร์'));
+      const tn = el('td', 'n'), inp = el('input'); inp.type = 'number'; inp.min = 1; inp.max = 99; inp.value = x.n;
+      inp.setAttribute('aria-label', 'จำนวนป้าย ' + x.c);
+      inp.addEventListener('change', () => { let n = parseInt(inp.value, 10); if (!(n > 0)) n = 1; x.n = Math.min(99, n); inp.value = x.n; save(); render(); });
+      tn.appendChild(inp); tr.appendChild(tn);
+      const tx = el('td', 'x'), del = el('button', null, 'ลบ');
+      del.addEventListener('click', () => { list.splice(i, 1); save(); render(); });
+      tx.appendChild(del); tr.appendChild(tx);
+      t.appendChild(tr);
+    });
+    box.appendChild(t);
+  }
+  const labels = [];
+  for (const x of list) { const it = byCode.get(x.c.toUpperCase()); if (it) for (let k = 0; k < x.n; k++) labels.push(it); }
+  const pages = Math.ceil(labels.length / PER_PAGE);
+  $('sum').textContent = labels.length ? 'ทั้งหมด ' + labels.length + ' ป้าย = A4 ' + pages + ' แผ่น' : '';
+  const sh = $('sheet'); sh.textContent = '';
+  for (let p = 0; p < pages; p++) {
+    const pg = el('div', 'pg');
+    pg.appendChild(el('div', 'pgh', 'แผ่นที่ ' + (p + 1) + ' / ' + pages));
+    const body = el('div', 'pgb');
+    for (const it of labels.slice(p * PER_PAGE, p * PER_PAGE + PER_PAGE)) body.appendChild(label(it));
+    pg.appendChild(body); sh.appendChild(pg);
+  }
+  fitAll(); scale();
+  if (document.fonts) document.fonts.ready.then(fitAll);
+}
+function label(it) {
+  const l = el('div', 'lab'), top = el('div', 'ltop');
+  top.appendChild(el('span', 'lc', it.c));
+  if (it.u) top.appendChild(el('span', 'lu', 'หน่วย ' + it.u));
+  l.appendChild(top);
+  l.appendChild(el('div', 'ld', it.d));
+  return l;
+}
+/* shrink long codes / names so nothing is cut off */
+function fitAll() {
+  const sh = $('sheet'), z = sh.style.zoom; sh.style.zoom = 1;
+  sh.querySelectorAll('.lc').forEach(e => { let s = 30; e.style.fontSize = s + 'pt'; while (e.scrollWidth > e.clientWidth + 1 && s > 12) { s -= 1; e.style.fontSize = s + 'pt'; } });
+  sh.querySelectorAll('.ld').forEach(e => { let s = 13; e.style.fontSize = s + 'pt'; while (e.scrollHeight > e.clientHeight + 1 && s > 8) { s -= .5; e.style.fontSize = s + 'pt'; } });
+  sh.style.zoom = z;
+}
+function scale() {
+  const sh = $('sheet'), w = $('wrap').clientWidth;
+  const full = 140 / 25.4 * 96 + 2;
+  sh.style.zoom = Math.min(1, w / full);
+}
+window.addEventListener('resize', scale);
+window.addEventListener('beforeprint', fitAll);
+if (document.fonts) document.fonts.addEventListener('loadingdone', fitAll);
+
+$('clr').addEventListener('click', () => { if (list.length && confirm('ล้างรายการป้ายทั้งหมด?')) { list = []; save(); render(); } });
+$('prn').addEventListener('click', () => {
+  if (!$('sheet').querySelector('.lab')) return toast('ยังไม่มีป้ายให้พิมพ์');
+  window.print();
+});
+
+document.documentElement.style.setProperty('--c', color);
+drawSwatches();
+render();
+(document.fonts ? document.fonts.ready : Promise.resolve()).then(() => fitAll());
+load();
+})();
+</script>
+</body>
+</html>
