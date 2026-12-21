@@ -1152,7 +1152,17 @@ const swFind = rows => { const w = SW.q.trim().toLowerCase().split(/\s+/).filter
   return rows.filter(r=>{ const s = [r.item, r.desc, r.type, r.loc, r.zl, r.uom].join(' ').toLowerCase(); return w.every(x=>s.includes(x)); }); };
 const qrSvg = t => { const q = window.qrcode(0, 'M'); q.addData(t); q.make(); return q.createSvgTag({cellSize:3, margin:0, scalable:true}); };
 /* label 3.5 x 14 cm: code (largest) > name; QR right. No location on the label (the QR page shows it) */
-const swLabel = r => `<div class="swlab"><div class="swtx"><div class="swtop"><b class="swc">${esc(r.item)}</b>${r.uom?`<span class="swu">หน่วย ${esc(r.uom)}</span>`:''}</div><span class="swd">${esc(r.desc)}</span></div><div class="swqr">${typeof window.qrcode==='function' ? qrSvg(r.url) : ''}</div></div>`;
+/* colour of the text side of the label (the QR side stays white for scanning); white text on dark colours, black on light ones; remembered on this device */
+const swTc = c => { const n = parseInt(String(c).slice(1), 16), L = (0.299*(n>>16&255) + 0.587*(n>>8&255) + 0.114*(n&255)) / 255; return L > 0.6 ? '#000000' : '#FFFFFF'; };
+const SW_COLORS = [['#000000','ดำ'],['#C62828','แดง'],['#1565C0','น้ำเงิน'],['#2E7D32','เขียว'],['#F9A825','เหลือง'],['#EF6C00','ส้ม'],['#6A1B9A','ม่วง']];
+SW.color = (()=>{ try { const c = localStorage.getItem('dss-swcolor'); return /^#[0-9a-f]{6}$/i.test(c||'') ? c.toUpperCase() : '#000000'; } catch(e) { return '#000000'; } })();
+const swSetColor = c => { if (!/^#[0-9a-f]{6}$/i.test(c||'')) return; SW.color = c.toUpperCase(); try { localStorage.setItem('dss-swcolor', SW.color); } catch(e) {}
+  document.querySelectorAll('.swlab').forEach(l=>{ l.style.setProperty('--sc', SW.color); l.style.setProperty('--tc', swTc(SW.color)); });
+  document.querySelectorAll('[data-sw^="col:"]').forEach(b=>b.classList.toggle('on', b.dataset.sw.slice(4).toUpperCase()===SW.color));
+  const cu = document.getElementById('swcol'); if (cu) { cu.value = SW.color.toLowerCase(); cu.parentNode.classList.toggle('on', !SW_COLORS.some(x=>x[0]===SW.color)); } };
+/* the name is the biggest text after the code: smaller only when it is long, at most 2 lines */
+const swDescCls = d => { const n = String(d||'').length; return n <= 24 ? '' : n <= 34 ? ' m' : n <= 50 ? ' s' : ' xs'; };
+const swLabel = r => `<div class="swlab" style="--sc:${SW.color};--tc:${swTc(SW.color)}"><div class="swtx"><div class="swtop"><b class="swc${String(r.item).length > 13 ? ' long' : ''}">${esc(r.item)}</b>${r.uom?`<span class="swu">${esc(r.uom)}</span>`:''}</div><span class="swd${swDescCls(r.desc)}">${esc(r.desc)}</span></div><div class="swqr">${typeof window.qrcode==='function' ? qrSvg(r.url) : ''}</div></div>`;
 window.swPage = () => {
   loadMaster(); loadAll();
   const title = 'ป้าย QR สินค้า (นำร่อง: รหัส FST- ที่ Nut Bolt No.8 / No.9, S01 / S02 / S03 และวัสดุสิ้นเปลือง)';
@@ -1162,7 +1172,9 @@ window.swPage = () => {
   const seg = `<div class="seg swseg">${ZONES.map(([k,l])=>{ const n = k==='all' ? all.length : all.filter(r=>r.zone.split(', ').includes(k)).length; return `<button class="${SW.zone===k?'on':''}" data-sw="zone:${k}" ${k==='CON'&&!n?'title="ยังไม่ได้โหลดรายการวัสดุสิ้นเปลืองจาก Google Sheet"':''}>${l} <i>${n}</i></button>`; }).join('')}</div>`;
   const acts = `<button class="btn sm pri" data-sw="xl">ดาวน์โหลด Excel ทำป้าย</button><button class="btn sm" data-sw="a4">พิมพ์ทดสอบบน A4</button>`;
   const srch = `<div class="swsrch"><input id="swq" class="srin" type="search" value="${esc(SW.q)}" placeholder="ค้นหา รหัส / ชื่อ / ตำแหน่ง เช่น 0147 หรือ NYLOCK" autocomplete="off" enterkeyhint="search">${SW.q?'<button type="button" class="btn sm" data-sw="clr" aria-label="ล้างคำค้น">✕</button>':''}</div>`;
-  return panel(title, `<div class="swbar">${seg}<span style="flex:1"></span>${acts}</div>` + srch + `<div id="swres">${swRes(z)}</div>`, {flush:false});
+  const custom = !SW_COLORS.some(x=>x[0]===SW.color);
+  const cols = `<div class="swcols"><span class="d">สีป้าย</span>${SW_COLORS.map(([c,n])=>`<button type="button" class="swsw ${SW.color===c?'on':''}" data-sw="col:${c}" title="${n}" aria-label="สี${n}" style="--c:${c}"></button>`).join('')}<label class="swsw swcu ${custom?'on':''}" title="เลือกสีเอง"><input type="color" id="swcol" value="${SW.color.toLowerCase()}" aria-label="เลือกสีเอง"></label><span class="d swcoln">สีเข้มใช้ตัวขาว สีอ่อนใช้ตัวดำ · QR อยู่บนพื้นขาวเสมอ · เครื่องพิมพ์ความร้อน (ขาวดำ) จะออกเป็นพื้นดำตัวขาว</span></div>`;
+  return panel(title, `<div class="swbar">${seg}<span style="flex:1"></span>${acts}</div>` + srch + cols + `<div id="swres">${swRes(z)}</div>`, {flush:false});
 };
 /* preview + table + foot for the zone tab and the search words (redrawn alone while typing, so the box keeps focus) */
 function swRes(z){
@@ -1175,9 +1187,9 @@ function swRes(z){
 }
 function swExcel(){
   const z = swRows(), rows = z ? swFind(z) : null; if (!rows || !rows.length) return toast('ไม่มีรายการ');
-  const aoa = [['Zone','Item','Description','Type','U/M','Location','Min (ระบบ)','Max (ระบบ)','QR Link']]
-    .concat(rows.map(r=>[r.zl, r.item, r.desc, r.type, r.uom, r.loc, r.c && r.c.avg ? Math.round(r.c.min*10)/10 : '', r.c && r.c.avg ? Math.round(r.c.max*10)/10 : '', r.url]));
-  loadXLSX().then(()=>{ const ws = XLSX.utils.aoa_to_sheet(aoa); ws['!cols'] = [{wch:12},{wch:12},{wch:40},{wch:14},{wch:6},{wch:28},{wch:10},{wch:10},{wch:60}];
+  const aoa = [['Zone','Item','Description','Type','U/M','Location','Min (ระบบ)','Max (ระบบ)','QR Link','สี']]
+    .concat(rows.map(r=>[r.zl, r.item, r.desc, r.type, r.uom, r.loc, r.c && r.c.avg ? Math.round(r.c.min*10)/10 : '', r.c && r.c.avg ? Math.round(r.c.max*10)/10 : '', r.url, SW.color]));
+  loadXLSX().then(()=>{ const ws = XLSX.utils.aoa_to_sheet(aoa); ws['!cols'] = [{wch:12},{wch:12},{wch:40},{wch:14},{wch:6},{wch:28},{wch:10},{wch:10},{wch:60},{wch:9}];
     const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Labels'); XLSX.writeFile(wb, `ป้าย-QR-${SW.zone==='all'?'ทั้งหมด':SW.zone==='CON'?'สิ้นเปลือง':SW.zone}${SW.q.trim()?'-ค้นหา':''}-${dKey(new Date())}.xlsx`); }).catch(e=>toast(e.message||String(e)));
 }
 function swA4(){
@@ -1192,8 +1204,8 @@ function swA4(){
 }
 document.addEventListener('click', e=>{ const b = e.target.closest('[data-sw]'); if (!b || b.disabled) return; e.preventDefault();
   const c = b.dataset.sw.split(':')[0], a = b.dataset.sw.slice(c.length + 1);
-  if (c==='zone') { SW.zone = a; render(); } else if (c==='clr') { SW.q = ''; render(); setTimeout(()=>{ const i = document.getElementById('swq'); if (i) i.focus(); }, 0); } else if (c==='xl') swExcel(); else if (c==='a4') swA4(); else if (c==='3d' && window.sw3dShow) sw3dShow(a); });
-document.addEventListener('input', e=>{ if (e.target.id!=='swq') return; SW.q = e.target.value;
+  if (c==='col') swSetColor(a); else if (c==='zone') { SW.zone = a; render(); } else if (c==='clr') { SW.q = ''; render(); setTimeout(()=>{ const i = document.getElementById('swq'); if (i) i.focus(); }, 0); } else if (c==='xl') swExcel(); else if (c==='a4') swA4(); else if (c==='3d' && window.sw3dShow) sw3dShow(a); });
+document.addEventListener('input', e=>{ if (e.target.id==='swcol') return swSetColor(e.target.value); if (e.target.id!=='swq') return; SW.q = e.target.value;
   const box = document.getElementById('swres'), z = swRows(); if (box && z) box.innerHTML = swRes(z);
   const bar = e.target.parentNode, x = bar.querySelector('[data-sw="clr"]');      /* the ✕ shows only with words */
   if (SW.q && !x) bar.insertAdjacentHTML('beforeend', '<button type="button" class="btn sm" data-sw="clr" aria-label="ล้างคำค้น">✕</button>'); else if (!SW.q && x) x.remove(); });
@@ -1327,16 +1339,17 @@ details summary{cursor:pointer;color:var(--bl);font-weight:600;font-size:13px;ma
 .iqgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0 8px}.iqv{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}.iqv span{font-size:12px;color:var(--mut)}.iqv b{font-size:22px}.iqv.bad{border-color:#e7a29b;background:#fdf1f0}.iqv.bad b{color:var(--r)}
 .iqst{font-size:14px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}.iq .sbtn.pri{margin-top:12px}
 @media(max-width:520px){.iqgrid{grid-template-columns:1fr 1fr}}
+.swcols{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px}.swcols>.d{font-size:13px}.swcoln{font-size:12px!important}.swsw{width:28px;height:28px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #c9d1dc;background:var(--c,#fff);cursor:pointer;padding:0;position:relative;overflow:hidden;flex:none}.swsw.on{box-shadow:0 0 0 2.5px var(--ink,#0f1b2d)}.swcu{background:conic-gradient(#e53935,#fdd835,#43a047,#1e88e5,#8e24aa,#e53935)}.swcu input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0}
 .swsrch{display:flex;gap:8px;align-items:center;margin:0 0 10px}.swsrch .srin{flex:1;max-width:480px;margin:0}.swfound{font-size:13px;margin:0 0 8px;color:var(--mut)}.swfound b{color:var(--ink)}
 .swbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}.swt{min-width:760px}.swt th.n,.swt td.n{text-align:right}
 .seg.swseg{flex-wrap:wrap;height:auto}.swseg button{white-space:nowrap}.swseg button i{font-style:normal;color:var(--mut);font-size:11px}.swseg button.on i{color:inherit;opacity:.8}.swprev{display:flex;flex-direction:column;gap:6px;margin:4px 0 12px}
 .swprev .swscroll{overflow-x:auto;max-width:100%;padding-bottom:2px}
 /* item label 140 x 35 mm (3.5 x 14 cm): black bar left, code on top with a rule under it, then the name; QR on the right behind a thin line */
-.swlab{width:140mm;height:35mm;box-sizing:border-box;border:.35mm solid #000;border-left:3mm solid #000;border-radius:2mm;display:flex;align-items:stretch;background:#fff;color:#000;overflow:hidden;break-inside:avoid;page-break-inside:avoid}
-.swtx{flex:1;min-width:0;padding:2.8mm 4mm;display:flex;flex-direction:column;justify-content:center;gap:2.6mm}.swtop{display:flex;align-items:baseline;gap:3mm;border-bottom:.35mm solid #000;padding-bottom:1.3mm}
-.swc{font:800 27pt/1 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:-.4pt;white-space:nowrap}.swu{margin-left:auto;font:600 8.5pt/1 "IBM Plex Sans","IBM Plex Sans Thai","Noto Sans Thai",Tahoma,sans-serif;white-space:nowrap}
-.swd{font:600 12pt/1.22 "IBM Plex Sans","IBM Plex Sans Thai","Noto Sans Thai",Tahoma,sans-serif;max-height:2.44em;overflow:hidden}.swlc{font:500 8pt/1.1 "IBM Plex Sans","IBM Plex Sans Thai","Noto Sans Thai",Tahoma,sans-serif;color:#333;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.swlc b{font-weight:700;color:#000}
-.swqr{width:35mm;flex:none;border-left:.35mm solid #000;display:flex;align-items:center;justify-content:center}.swqr svg{width:29mm;height:29mm;display:block}
+.swlab{--sc:#000;--tc:#fff;width:140mm;height:35mm;box-sizing:border-box;border:.35mm solid #000;border-left:2mm solid var(--sc);-webkit-print-color-adjust:exact;print-color-adjust:exact;border-radius:2mm;display:flex;align-items:stretch;background:#fff;color:#000;overflow:hidden;break-inside:avoid;page-break-inside:avoid}
+.swtx{flex:1;min-width:0;background:var(--sc);color:var(--tc);padding:2.4mm 4mm 2.6mm;display:flex;flex-direction:column;justify-content:center;gap:2mm}.swtop{display:flex;align-items:center;gap:3mm;border-bottom:.6mm solid var(--tc);padding-bottom:1.4mm}
+.swc{font:800 24pt/1 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:-.4pt;white-space:nowrap}.swc.long{font-size:19pt}.swu{margin-left:auto;border:.35mm solid var(--tc);border-radius:1mm;padding:.6mm 1.6mm;font:700 9pt/1 "IBM Plex Sans","IBM Plex Sans Thai","Noto Sans Thai",Tahoma,sans-serif;white-space:nowrap}
+.swd{font:700 16pt/1.15 "IBM Plex Sans","IBM Plex Sans Thai","Noto Sans Thai",Tahoma,sans-serif;max-height:2.3em;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}.swd.m{font-size:14pt}.swd.s{font-size:12pt}.swd.xs{font-size:10.5pt}.swlc{font:500 8pt/1.1 "IBM Plex Sans","IBM Plex Sans Thai","Noto Sans Thai",Tahoma,sans-serif;color:#333;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.swlc b{font-weight:700;color:#000}
+.swqr{width:35mm;flex:none;background:#fff;border-left:.35mm solid #000;display:flex;align-items:center;justify-content:center}.swqr svg{width:29mm;height:29mm;display:block}
 #rqPrint .swa4{display:grid;grid-template-columns:140mm;gap:2.5mm;padding:4mm 0;justify-content:center}
 `;
 document.head.appendChild(st);
