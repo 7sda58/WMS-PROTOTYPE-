@@ -1122,7 +1122,7 @@ P.overview = () => {
   <div class="ovgrid">
     ${card(rqNew.length + rqKey.length, 'ใบเบิกค้าง', '', rqNew.length || rqKey.length ? `รอพิมพ์ ${rqNew.length} · รอคีย์ SL8 ${rqKey.length}${rqOld?` (เกิน 3 วัน ${rqOld})`:''}` : 'ไม่มีใบเบิกค้าง', (rqOld?'red ':rqNew.length||rqKey.length?'amber ':'zero ')+(sel==='rq'?'on':''), 'rq')}
     ${card(SRO ? SRO.nNew : '-', 'แจ้งปัญหาใหม่', '', !SRO ? 'ยังไม่ได้โหลด' : SRO.nOpen ? `เปิดอยู่ ${SRO.nOpen} รายการ${SRO.nOut?` · หมดแล้ว ${SRO.nOut}`:''}` : 'ไม่มีรายการแจ้งปัญหาค้าง', (!SRO||!SRO.nNew ? 'zero ' : SRO.nOut ? 'red ' : 'amber ')+(sel==='sreq'?'on':''), 'sreq')}
-    ${card(SRO ? SRO.need : '-', 'ต้องเปิด PR', '', !SRO || !SRO.items ? 'ยังไม่ได้นำเข้าไฟล์ Consumable' : SRO.need ? `จะขาดก่อนของมา ${SRO.risk}${SRO.nPr?` · เปิด PR แล้ว ${SRO.nPr}`:''}` : `ครบตาม Min${SRO.nPr?` · เปิด PR แล้ว ${SRO.nPr}`:''}`, (!SRO||!SRO.need ? 'zero ' : SRO.risk ? 'red ' : 'amber ')+(sel==='cc'?'on':''), 'cc')}
+    ${card(SRO ? SRO.need : '-', 'ต้องเปิด PR', '', !SRO || !SRO.items ? 'ยังไม่ได้นำเข้าไฟล์ Consumable' : SRO.need ? `จะขาดก่อนของมา ${SRO.risk}${SRO.nPr?` · เปิด PR แล้ว ${SRO.nPr}`:''}${SRO.nLate?` · PR เลยกำหนด ${SRO.nLate}`:''}` : `ครบตาม Min${SRO.nPr?` · เปิด PR แล้ว ${SRO.nPr}`:''}${SRO.nLate?` · PR เลยกำหนด ${SRO.nLate}`:''}`, (!SRO||!SRO.need ? 'zero ' : SRO.risk ? 'red ' : 'amber ')+(sel==='cc'?'on':''), 'cc')}
   </div>
   ${panel(`สิ่งที่ต้องทำต่อ${TD_.length?` (${TD_.length})`:''}`, todo, {flush:true, style:'margin-bottom:14px'})}
   <div id="ovdet" style="scroll-margin-top:70px">${panel(detail[0], detail[2], {sub: detail[1], flush:true})}</div>
@@ -4117,4 +4117,4 @@ try { const ad = SY.on ? [] : JSON.parse(localStorage.getItem('dss-addedplan')||
 window.DSS = { S, W, P, NAV, GROUP, TITLE, IC, SY, AUTH, esc, sTop, nf, master, newId, head, panel, dKey, AuthError, sheetGet, sheetPost, IM, MA, loadMA };   /* for add-on files such as sreq.js */
 }
 </script>
-<script src="sreq.js?v=20261221a"></script>
+<script src="sreq.js?v=20261221b"></script>

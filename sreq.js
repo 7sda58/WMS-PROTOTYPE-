@@ -8,7 +8,7 @@
 (function(){
 if (!window.DSS) return;
 const { S, W, P, NAV, GROUP, TITLE, IC, SY, AUTH, esc, sTop, nf, master, newId, head, panel, dKey, AuthError, sheetGet, sheetPost } = window.DSS;
-const SR = { rows:[], items:[], ih:'', prs:[], prAt:'', prFile:'', at:0, busy:false, err:'', srv:null, cat:'', q:'', pick:'', kind:'', qty:'', note:'', want:'', urg:'', why:'', job:'', msg:'', tab:'new', ok:null, sending:false, at2:'', pf:'all', resFor:'' };
+const SR = { rows:[], items:[], ih:'', prs:[], pts:[], prAt:'', prFile:'', at:0, busy:false, err:'', srv:null, cat:'', q:'', pick:'', kind:'', qty:'', note:'', want:'', urg:'', why:'', job:'', msg:'', tab:'new', ok:null, sending:false, at2:'', pf:'all', resFor:'' };
 const FRESH = {q:'', pick:'', kind:'', qty:'', note:'', want:'', urg:'', why:'', job:'', msg:'', photo:'', phBusy:false};   /* an empty form */
 const SR_CAT = { consum:{n:'วัสดุสิ้นเปลือง', en:'Consumables', c:'#b4530a', sub:'ถุงมือ เทป กระดาษทราย น็อต แหวน ฯลฯ'}, part:{n:'พาร์ทผลิต', en:'Production parts', c:'#1f56b8', sub:''} };
 const catInfo = c => SR_CAT[c] || {n:c, en:'', c:'#5a6577', sub:''};
@@ -40,8 +40,8 @@ const openFor = code => SR.rows.find(r=>isOpen(r) && r.kind!=='move' && String(r
 const openMove = code => SR.rows.find(r=>isOpen(r) && r.kind==='move' && String(r.item).toUpperCase()===String(code).toUpperCase());
 const mine = () => { let ids = []; try { ids = JSON.parse(localStorage.getItem('dss-srmine')||'[]'); } catch(e) {} return new Set(ids); };
 const addMine = id => { const s = [...mine(), id].slice(-200); try { localStorage.setItem('dss-srmine', JSON.stringify(s)); } catch(e) {} };
-try { const c = JSON.parse(localStorage.getItem('dss-sr')||'null'); if (c && Array.isArray(c.items)) Object.assign(SR, {items:c.items, ih:c.ih||'', rows:c.rows||[], prs:c.prs||[], prAt:c.prAt||'', prFile:c.prFile||''}); } catch(e) {}
-const cacheSave = () => { try { localStorage.setItem('dss-sr', JSON.stringify({items:SR.items, ih:SR.ih, rows:SR.rows, prs:SR.prs, prAt:SR.prAt, prFile:SR.prFile})); } catch(e) {} };
+try { const c = JSON.parse(localStorage.getItem('dss-sr')||'null'); if (c && Array.isArray(c.items)) Object.assign(SR, {items:c.items, ih:c.ih||'', rows:c.rows||[], prs:c.prs||[], pts:c.pts||[], prAt:c.prAt||'', prFile:c.prFile||''}); } catch(e) {}
+const cacheSave = () => { try { localStorage.setItem('dss-sr', JSON.stringify({items:SR.items, ih:SR.ih, rows:SR.rows, prs:SR.prs, pts:SR.pts, prAt:SR.prAt, prFile:SR.prFile})); } catch(e) {} };
 
 /* ---------- PR lines (SL8 Purchase Order Requisition Lines export, imported once a day) ----------
    An item shows a green "PR M69... · เปิด d/m" while the PR waits, then "PO ..." once SL8 converted it.
@@ -58,6 +58,22 @@ const prChip = p => !p ? '' : p.po
   ? `<span class="chip c-b prchip" title="PR ${esc(p.pr)} แปลงเป็น PO แล้ว รอ Ordered ขึ้นใน SL8${p.due?' · กำหนดส่ง '+dm(p.due):''}">PO ${esc(p.po)} · PR ${dm(p.date)}</span>`
   : `<span class="chip c-g prchip" title="${esc(p.status)} · ${esc(p.qty)} ${esc(p.uom||'')}">PR ${esc(p.pr)} · เปิด ${dm(p.date)}</span>`;
 
+/* ---------- PR tracks: ปุ่ม "เปิด PR แล้ว" on the Consumables page (Code.gs srPT), followed until the goods arrive ----------
+   open (รอของ) -> ordered (SL8 Ordered > 0) -> recv (ของมาแล้ว: button, or SL8 Ordered back to 0 with more On Hand), or cancel.
+   Past the due date and not arrived = เลยกำหนด (red). Dates are yyyy-mm-dd. */
+const ptOpen = t => !!t && (t.status==='open' || t.status==='ordered');
+const ptOf = code => { const K = String(code||'').toUpperCase(); return K ? SR.pts.find(t=>ptOpen(t) && String(t.item).toUpperCase()===K) || null : null; };
+const ptToday = () => dKey(new Date());
+const ptLate = t => ptOpen(t) && t.due && t.due < ptToday() ? Math.round((Date.parse(ptToday()) - Date.parse(t.due))/864e5) : 0;
+const ptCan = () => myRole() !== 'planning';
+const ptChip = t => { if (!t) return ''; const l = ptLate(t);
+  return l ? `<span class="chip c-r prchip" title="PR ${esc(t.pr)} เลย Due ${dm(t.due)} มา ${l} วัน ยังไม่ได้ของ">เลยกำหนด ${l} วัน · PR ${esc(t.pr)}</span>`
+    : `<span class="chip c-b prchip" title="PR ${esc(t.pr)}${t.status==='ordered'?' · SL8 มี Ordered แล้ว':''}">${t.status==='ordered'?'สั่งแล้ว':'เปิด PR แล้ว'} · Due ${dm(t.due)}</span>`; };
+const prTag = code => { const t = ptOf(code); return t ? ptChip(t) : prChip(prOf(code)); };
+/* for staff: when the goods should come */
+const ptEta = code => { const t = ptOf(code); if (!t) return ''; const l = ptLate(t);
+  return l ? ` · <span class="chip c-r">ของยังไม่มา (เลย ${dm(t.due)})</span>` : ` · <span class="chip c-b">ของจะมาประมาณ ${dm(t.due)}</span>`; };
+
 /* ---------- data ---------- */
 async function srLoad(manual){
   if (!SY.on || SR.busy || document.body.classList.contains('locked')) return; SR.busy = true;
@@ -65,12 +81,15 @@ async function srLoad(manual){
     const j = await sheetGet('sreq=1' + (SR.ih ? '&ih=' + encodeURIComponent(SR.ih) : ''));
     if (!j.sreq) { SR.srv = false; SR.err = 'Apps Script ยังไม่มีส่วน "แจ้งปัญหาสต็อก" ให้หัวหน้าวาง Code.gs ตัวใหม่ แล้ว Deploy เป็น New version'; return; }
     SR.srv = true; SR.err = '';
-    const before = JSON.stringify([SR.rows, SR.ih, SR.prs]);
+    const before = JSON.stringify([SR.rows, SR.ih, SR.prs, SR.pts]);
     if (Array.isArray(j.items)) { SR.items = j.items; SR.ih = j.ih || ''; }
     if (Array.isArray(j.prs)) { SR.prs = j.prs; SR.prAt = j.prAt || ''; SR.prFile = j.prFile || ''; }
+    if (Array.isArray(j.pts)) SR.pts = j.pts;          /* an older Code.gs sends no pts: keep what we have */
     const pend = SR.rows.filter(r=>r._pend && !(j.reqs||[]).some(x=>x.id===r.id));
-    SR.rows = (j.reqs||[]).concat(pend); SR.at = Date.now(); cacheSave(); navBadge();
-    if (before !== JSON.stringify([SR.rows, SR.ih, SR.prs]) || manual) redraw();
+    SR.rows = (j.reqs||[]).concat(pend); SR.at = Date.now(); cacheSave();
+    if (before !== JSON.stringify([SR.rows, SR.ih, SR.prs, SR.pts])) CC.key = '';
+    navBadge();
+    if (before !== JSON.stringify([SR.rows, SR.ih, SR.prs, SR.pts]) || manual) redraw();
     if (manual) toast('อัปเดตรายการแจ้งปัญหาแล้ว');
   } catch(e) { SR.err = e instanceof AuthError ? '' : 'โหลดรายการแจ้งปัญหาไม่ได้: ' + (e.message||e); if (manual && SR.err) toast(SR.err); }
   finally { SR.busy = false; }
@@ -82,7 +101,7 @@ function redraw(){
 }
 function navBadge(){
   const it = NAV[0].items.find(x=>x[0]==='sreq'); if (it) { const n = SR.rows.filter(r=>r.status==='new' && canAct(r)).length; it[2] = n || ''; it[3] = n ? 'warn' : ''; }
-  const ct = NAV[0].items.find(x=>x[0]==='cctl'); if (ct && typeof ccRows==='function') { const n = ccRows().filter(r=>r.st==='urgent' && !r.pr).length; ct[2] = n || ''; ct[3] = n ? 'warn' : ''; }
+  const ct = NAV[0].items.find(x=>x[0]==='cctl'); if (ct && typeof ccRows==='function') { const n = ccRows().filter(r=>(r.st==='urgent' && !r.pr && !r.pt) || ptLate(r.pt)).length; ct[2] = n || ''; ct[3] = n ? 'warn' : ''; }   /* to open a PR, or a PR past its due date */
 }
 
 /* ---------- staff: one page, top to bottom: 1 item (suggestions while typing) > 2 low / out > 3 real count > send ---------- */
@@ -154,7 +173,7 @@ function srStaff(){ loadAll(); loadMaster(); return srPage(); }   /* one form fo
 function srMine(){
   const m = mine(), list = SR.rows.filter(r=>m.has(r.id) || (AUTH.user && r.user===AUTH.user)).slice().reverse();
   if (!list.length) return '<p class="sfoot">ยังไม่มีรายการที่แจ้ง</p>';
-  return `<div class="slist">${list.slice(0,40).map(r=>`<div class="srow ${isOpen(r)?'':'ok'}"><div><strong class="srcode mono" style="font-size:19px">${esc(r.item)}</strong><b>${esc(descOf(r)||'-')}</b><span>นับได้ ${esc(r.qty)} ${esc(r.uom||'')} · ${fmtT(r.time)} · ส่งให้ ${sideOf(r)==='plan'?'Planning':'Store'}</span><span>${kindChip(r.kind)} ${r.urg==='urgent'&&r.kind!=='move'?'<span class="chip c-r">ด่วน</span> ':''}${r._pend?'<span class="chip c-n">รอส่ง</span>':''}</span>${r.res?`<span>ผล: ${esc(r.res)}</span>`:''}</div><div class="sr">${stChip(r.status)}${r.pr?`<span class="mono">PR ${esc(r.pr)}</span>`:''}</div></div>`).join('')}</div>`;
+  return `<div class="slist">${list.slice(0,40).map(r=>`<div class="srow ${isOpen(r)?'':'ok'}"><div><strong class="srcode mono" style="font-size:19px">${esc(r.item)}</strong><b>${esc(descOf(r)||'-')}</b><span>นับได้ ${esc(r.qty)} ${esc(r.uom||'')} · ${fmtT(r.time)} · ส่งให้ ${sideOf(r)==='plan'?'Planning':'Store'}</span><span>${kindChip(r.kind)} ${r.urg==='urgent'&&r.kind!=='move'?'<span class="chip c-r">ด่วน</span> ':''}${r._pend?'<span class="chip c-n">รอส่ง</span>':''}</span>${r.res?`<span>ผล: ${esc(r.res)}</span>`:''}</div><div class="sr">${stChip(r.status)}${r.pr?`<span class="mono">PR ${esc(r.pr)}</span>`:''}${isOpen(r)?ptEta(r.item):''}</div></div>`).join('')}</div>`;
 }
 /* where the report goes, shown as soon as an item is picked */
 const routeBox = code => catOf(code)==='consum'
@@ -169,7 +188,7 @@ function srItemBox(){
     : `<span class="sroh">On Hand <b class="mono">${nf(s.oh)}</b> ${esc(i[2]||'')} · กำลังมา <b class="mono">${nf(s.ord||0)}</b>${at?` · <small class="${today?'':'iqold'}">ยอด ณ ${fmtT(at)}${today?'':' (ยังไม่ใช่ของวันนี้)'}</small>`:''}</span>`;
   return `<div class="sritem ${catOf(i[0])==='part'?'part':''}"><div><strong class="srcode mono">${esc(i[0])}</strong><b>${esc(i[1]||'-')}</b><span>${i[2]?'หน่วย '+esc(i[2]):''}${i[2]&&loc?' · ':''}${loc?'ตำแหน่ง <span style="white-space:nowrap">'+esc(loc)+'</span>':''}</span>${oh}</div><button type="button" class="btn sm" data-sr="clear">เปลี่ยนรายการ</button></div>
     ${routeBox(i[0])}
-    ${o?`<div class="srnote">รายการนี้แจ้งไว้แล้วโดย <b>${esc(o.user||'-')}</b> เมื่อ ${fmtT(o.time)} · ${kindChip(o.kind)} · สถานะ ${stChip(o.status)}${o.pr?` · PR ${esc(o.pr)}`:''}<br>ส่งอีกครั้งได้ ระบบจะอัปเดตจำนวนในรายการเดิม ไม่เปิดรายการซ้ำ</div>`:''}`;
+    ${o?`<div class="srnote">รายการนี้แจ้งไว้แล้วโดย <b>${esc(o.user||'-')}</b> เมื่อ ${fmtT(o.time)} · ${kindChip(o.kind)} · สถานะ ${stChip(o.status)}${o.pr?` · PR ${esc(o.pr)}`:''}${ptEta(o.item)}<br>ส่งอีกครั้งได้ ระบบจะอัปเดตจำนวนในรายการเดิม ไม่เปิดรายการซ้ำ</div>`:''}`;
 }
 /* the count label and a hint per kind; SL8 On Hand is shown so a "ยอดไม่ตรง" report says how far off it is */
 const qtyLbl = k => k==='lost' ? 'จำนวนที่หาเจอ' : k==='dmg' ? 'จำนวนที่ยังใช้ได้' : 'จำนวนที่เหลือจริง';
@@ -714,7 +733,7 @@ P.sreq = () => {
   const rows = srAdminRows();
   const tb = rows.length ? `<div class="srtw"><table class="t srt"><thead><tr><th>แจ้งเมื่อ</th><th>รายการ</th><th>ปัญหา</th><th class="n">นับได้</th><th class="n">SL8</th><th class="n">ส่วนต่าง</th><th class="n">สั่งอยู่</th><th>คนแจ้ง</th><th>สถานะ</th><th></th></tr></thead><tbody>${rows.map(r=>{
       const d = num(r.diff), mv = r.kind==='move';
-      return `<tr class="${isOpen(r)?'':'closed'}"><td class="mono">${fmtT(r.time)}</td><td><div class="mono srtcode">${esc(r.item)}</div>${t==='plan'?sideChip(r)+' ':''}${isOpen(r)?prChip(prOf(r.item)):''}<b>${esc(descOf(r)||'-')}</b><div class="d">${r.uom?'หน่วย '+esc(r.uom):''}</div>${r.job?`<div class="srwant">Job <b class="mono">${esc(r.job)}</b></div>`:''}${r.note?`<div class="d">หมายเหตุ: ${esc(r.note)}</div>`:''}${num(r.want)?`<div class="srwant">ขอให้สั่ง <b class="mono">${nf(num(r.want))}</b> ${esc(r.uom||'')}</div>`:''}${r.why?`<div class="d">เหตุผลที่แจ้งซ้ำ: ${esc(r.why)}</div>`:''}${mv?`<div class="srmvto">ย้ายจาก <b class="mono">${esc(r.oldLoc||'-')}</b> ไป <b class="mono">${esc(r.newLoc||'-')}</b></div>`:''}</td><td>${r.urg==='urgent'&&!mv?'<span class="chip c-r">ด่วน</span> ':''}${kindChip(r.kind)}</td>
+      return `<tr class="${isOpen(r)?'':'closed'}"><td class="mono">${fmtT(r.time)}</td><td><div class="mono srtcode">${esc(r.item)}</div>${t==='plan'?sideChip(r)+' ':''}${isOpen(r)?prTag(r.item):''}<b>${esc(descOf(r)||'-')}</b><div class="d">${r.uom?'หน่วย '+esc(r.uom):''}</div>${r.job?`<div class="srwant">Job <b class="mono">${esc(r.job)}</b></div>`:''}${r.note?`<div class="d">หมายเหตุ: ${esc(r.note)}</div>`:''}${num(r.want)?`<div class="srwant">ขอให้สั่ง <b class="mono">${nf(num(r.want))}</b> ${esc(r.uom||'')}</div>`:''}${r.why?`<div class="d">เหตุผลที่แจ้งซ้ำ: ${esc(r.why)}</div>`:''}${mv?`<div class="srmvto">ย้ายจาก <b class="mono">${esc(r.oldLoc||'-')}</b> ไป <b class="mono">${esc(r.newLoc||'-')}</b></div>`:''}</td><td>${r.urg==='urgent'&&!mv?'<span class="chip c-r">ด่วน</span> ':''}${kindChip(r.kind)}</td>
         <td class="n mono">${r.qty===''||r.qty==null?'<span class="d">รอนับ</span>':`<b>${esc(r.qty)}</b>`}</td><td class="n mono">${r.sl8===''?'<span class="d">-</span>':esc(r.sl8)}</td>
         <td class="n mono ${far(r)?'srfar':''}">${d==null?'<span class="d">-</span>':(d>0?'+':'')+nf(d)}${far(r)?'<div><span class="chip c-r">ไม่ตรง</span></div>':''}</td><td class="n mono">${r.ordered===''||+r.ordered===0?'<span class="d">0</span>':esc(r.ordered)}</td>
         <td>${esc(r.user||'-')}</td><td>${stChip(r.status)}${r.pr?`<div class="mono d">PR ${esc(r.pr)}</div>`:''}${r.res?`<div class="d">ผล: ${esc(r.res)}</div>`:''}${r.updBy&&r.status!=='new'?`<div class="d">โดย ${esc(r.updBy)} ${fmtT(r.updAt)}</div>`:''}</td>
@@ -738,7 +757,7 @@ P.sreq = () => {
    The file's own formulas (no spike cap, Max = Min + use/day x LT) are kept as old values for comparison. */
 const CYCLE = 30;
 const ZS = {AX:2.33, AY:2.05, AZ:1.88, BX:1.88, BY:1.65, BZ:1.55, CX:1.28, CY:1.17, CZ:1.04};
-const CC = { q:'', sort:'st', dir:1, f:{st:new Set(['Urgent'])}, open:'', dd:null, key:'', rows:[], full:false, how:false };
+const CC = { q:'', sort:'st', dir:1, f:{st:new Set(['Urgent'])}, open:'', dd:null, key:'', rows:[], full:false, how:false, late:false, ptf:null };   /* ptf = the open PR form {item, mode: open|due|recv|cancel} */
 const stdev = (a, pop) => { const n = a.length; if (n < (pop?1:2)) return 0; const m = a.reduce((x,y)=>x+y,0)/n; return Math.sqrt(a.reduce((x,y)=>x+(y-m)*(y-m),0)/(pop?n:n-1)); };
 const f1 = v => v==null || isNaN(v) ? '-' : (Math.abs(v) >= 100 ? Math.round(v) : Math.round(v*10)/10).toLocaleString();
 const fi = v => v==null || isNaN(v) ? '-' : Math.round(v).toLocaleString();
@@ -749,7 +768,7 @@ function stockOf(code){
   return {oh:null, ord:null, src:'none'};
 }
 function ccRows(){
-  const IM = window.DSS.IM, key = SR.ih + '|' + SR.prAt + '|' + SR.prs.length + '|' + (IM && IM.meta ? IM.meta.at : '') + '|' + (IM && IM.rows ? IM.rows.length : 0);
+  const IM = window.DSS.IM, key = SR.ih + '|' + SR.prAt + '|' + SR.prs.length + '|' + (IM && IM.meta ? IM.meta.at : '') + '|' + (IM && IM.rows ? IM.rows.length : 0) + '|' + ptToday() + '|' + SR.pts.map(t=>t.id+t.status+t.due).join();
   if (key === CC.key) return CC.rows;
   const list = SR.items.filter(x=>(x[3]||'consum')==='consum').map(x=>{
     let use = []; try { use = JSON.parse(x[8]||'[]') || []; } catch(e) {}
@@ -785,7 +804,9 @@ function ccRows(){
     r.days = r.oh==null || !r.day ? null : r.oh / r.day;
     r.risk = r.days!=null && r.days < L;
     r.req = openFor(r.item) || null;
-    r.pr = prOf(r.item);
+    r.pt = ptOf(r.item);                     /* marked with "เปิด PR แล้ว": wins over the imported PR line */
+    r.pr = r.pt ? null : prOf(r.item);
+    r.late = ptLate(r.pt);
   });
   CC.key = key; CC.rows = list; return list;
 }
@@ -803,8 +824,10 @@ const ST_ORDER = {urgent:0, normal:1, nouse:2, nodata:3};
 function ccView(){
   const q = CC.q.trim().toLowerCase();
   let r = ccRows().filter(x=>(!q || x.item.toLowerCase().includes(q) || x.desc.toLowerCase().includes(q) || x.vendor.toLowerCase().includes(q))
-    && (!CC.risk || x.risk) && (!CC.prf || x.pr) && Object.entries(CC.f).every(([k,set])=>!set || set.has(String(colOf(k)[2](x)))));
+    && (!CC.risk || x.risk) && (!CC.prf || x.pr || x.pt) && (!CC.late || x.late) && Object.entries(CC.f).every(([k,set])=>!set || set.has(String(colOf(k)[2](x)))));
   const c = colOf(CC.sort), d = CC.dir;
+  /* ติดตาม PR / เลยกำหนด: the latest past due first, then the nearest due date */
+  if ((CC.prf || CC.late) && CC.sort==='st') return r.sort((a,b)=>(b.late-a.late) || String((a.pt||{}).due||(a.pr||{}).due||'9').localeCompare(String((b.pt||{}).due||(b.pr||{}).due||'9')) || a.item.localeCompare(b.item));
   return r.sort((a,b)=>{ if (CC.sort==='st') return d*(ST_ORDER[a.st]-ST_ORDER[b.st]) || (b.risk-a.risk) || ((a.days??1e9)-(b.days??1e9)) || a.item.localeCompare(b.item);
     const x = c[2](a), y = c[2](b); if (typeof x==='number' || typeof y==='number') { if (x==null) return y==null ? 0 : 1; if (y==null) return -1; return d*(x-y) || a.item.localeCompare(b.item); } return d*String(x).localeCompare(String(y)); });
 }
@@ -815,10 +838,10 @@ function ccFull(){
   const th = CCOL.map(([k,l,,flt])=>{ const on = CC.f[k], num = !['item','desc','uom','vendor','grp','st','spk'].includes(k);
     return `<th class="${num?'n':''}"><span class="ccth"><button type="button" class="ccsort" data-cc="sort:${k}">${l}${CC.sort===k?(CC.dir>0?' ▲':' ▼'):''}</button>${flt?`<button type="button" class="ccdd ${on?'on':''}" data-cc="dd:${k}" aria-label="กรอง ${l}"><svg viewBox="0 0 12 12"><path d="${on?'M1 2h10L7 6.5V11L5 10V6.5z':'M2 4l4 4 4-4'}"/></svg></button>`:''}</span></th>`; }).join('');
   const body = rows.map(r=>{ const op = CC.open===r.item;
-    return `<tr class="cc-${r.st} ${op?'on':''}" data-cc="row:${esc(r.item)}"><td class="mono srtcode">${esc(r.item)}${r.pr?`<div>${prChip(r.pr)}</div>`:''}${r.req?`<div><span class="chip c-${r.req.kind==='out'?'r':'a'}">แจ้งปัญหา: ${kindTh(r.req.kind)}</span></div>`:''}</td><td class="ccdesc">${esc(r.desc)}</td><td>${esc(r.uom)}</td><td class="ccven">${esc(r.vendor)}</td><td class="mono">${r.grp||'<span class="d">-</span>'}</td>
+    return `<tr class="cc-${r.st} ${op?'on':''}" data-cc="row:${esc(r.item)}"><td class="mono srtcode">${esc(r.item)}${r.pt?`<div>${ptChip(r.pt)}</div>`:r.pr?`<div>${prChip(r.pr)}</div>`:''}${r.req?`<div><span class="chip c-${r.req.kind==='out'?'r':'a'}">แจ้งปัญหา: ${kindTh(r.req.kind)}</span></div>`:''}</td><td class="ccdesc">${esc(r.desc)}</td><td>${esc(r.uom)}</td><td class="ccven">${esc(r.vendor)}</td><td class="mono">${r.grp||'<span class="d">-</span>'}</td>
       <td class="n mono">${r.has?f1(r.avg):'<span class="d">-</span>'}</td><td>${r.spikes.length?`<span class="chip c-a">${r.spikes.length} เดือน</span>`:'<span class="d">-</span>'}</td><td class="n mono">${r.lt==null?'<span class="d">-</span>':r.lt}</td><td class="n mono">${fi(r.ss)}</td><td class="n mono">${fi(r.min)}</td><td class="n mono">${fi(r.max)}</td>
       <td class="n mono"><b>${r.oh==null?'-':nf(r.oh)}</b></td><td class="n mono ${r.risk?'ccneg':''}">${daysTxt(r)}</td><td class="n mono">${r.ord==null?'-':r.ord?nf(r.ord):'<span class="d">0</span>'}</td><td class="n mono ${r.toOrder<0?'ccneg':''}">${fi(r.toOrder)}</td><td>${ccSt(r.st)}</td>
-      <td class="n mono">${r.moq==null?'<span class="d">-</span>':nf(r.moq)}</td><td class="n mono">${r.sug?(r.pr?`<span class="d">${nf(r.sug)}</span><div class="ccprd">เปิด PR แล้ว</div>`:`<b class="ccsug">${nf(r.sug)}</b>`):'<span class="d">-</span>'}</td></tr>${op?`<tr class="ccx"><td colspan="${CCOL.length}">${ccDetail(r)}</td></tr>`:''}`; }).join('');
+      <td class="n mono">${r.moq==null?'<span class="d">-</span>':nf(r.moq)}</td><td class="n mono">${r.sug?(r.pr||r.pt?`<span class="d">${nf(r.sug)}</span><div class="ccprd">เปิด PR แล้ว</div>`:`<b class="ccsug">${nf(r.sug)}</b>`):'<span class="d">-</span>'}${ptQuick(r)}</td></tr>${op?`<tr class="ccx"><td colspan="${CCOL.length}">${ccDetail(r)}</td></tr>`:''}`; }).join('');
   return `<div class="srtw"><table class="t srt cct"><thead><tr>${th}</tr></thead><tbody>${body || `<tr><td colspan="${CCOL.length}" class="d" style="padding:16px">ไม่พบรายการตามที่กรอง</td></tr>`}</tbody></table></div>
     <p class="d" style="font-size:12px;margin-top:8px">แสดง ${rows.length} จาก ${all.length} รายการ · กดที่แถวเพื่อดูยอดใช้รายเดือนและวิธีคิด</p>`;
 }
@@ -834,13 +857,13 @@ function ccSimple(){
   const sh = (k, l, cls='') => `<th class="${cls}"><button type="button" class="ccsort" data-cc="sort:${k}">${l}${CC.sort===k?(CC.dir>0?' ▲':' ▼'):''}</button></th>`;
   const body = rows.map(r=>{ const op = CC.open===r.item;
     return `<tr class="cc-${r.st} ${op?'on':''}" data-cc="row:${esc(r.item)}">
-      <td><div class="mono srtcode">${esc(r.item)}</div>${r.pr?`<div>${prChip(r.pr)}</div>`:''}${r.req?`<span class="chip c-${r.req.kind==='out'?'r':'a'}">แจ้งปัญหา: ${kindTh(r.req.kind)}</span>`:''}</td>
+      <td><div class="mono srtcode">${esc(r.item)}</div>${r.pt?`<div>${ptChip(r.pt)}</div>`:r.pr?`<div>${prChip(r.pr)}</div>`:''}${r.req?`<span class="chip c-${r.req.kind==='out'?'r':'a'}">แจ้งปัญหา: ${kindTh(r.req.kind)}</span>`:''}</td>
       <td class="ccdesc"><b>${esc(r.desc)}</b><div class="d">${esc(r.vendor||'')}</div>${r.spikes.length?`<span class="chip c-a" title="บางเดือนใช้เกิน 3 เท่าของปกติ นับแค่ 3 เท่า">มีเดือนผิดปกติ</span>`:''}</td>
       <td class="n"><div class="ccnum"><b class="mono">${r.oh==null?'-':nf(r.oh)}</b> <small>${esc(r.uom||'')}</small></div>${stockBar(r)}${r.days!=null?`<div class="ccdays ${r.risk?'bad':''}">${r.risk?'จะขาดก่อนของมา · ':''}พอใช้ ${daysTxt(r)}</div>`:''}</td>
       <td class="n mono">${r.ord==null?'-':r.ord?nf(r.ord):'<span class="d">0</span>'}</td>
       <td class="n mono">${r.avg?`${fi(r.min)} <span class="d">/ ${fi(r.max)}</span>`:'<span class="d">-</span>'}</td>
       <td>${ccSt(r.st)}</td>
-      <td class="n">${r.sug?(r.pr?`<span class="mono d">${nf(r.sug)}</span><div class="ccprd">เปิด PR แล้ว</div>`:`<b class="ccsug mono">${nf(r.sug)}</b>${r.moq?`<div class="d">MOQ ${nf(r.moq)}</div>`:''}`):'<span class="d">-</span>'}</td></tr>${op?`<tr class="ccx"><td colspan="7">${ccDetail(r)}</td></tr>`:''}`; }).join('');
+      <td class="n">${r.sug?(r.pr||r.pt?`<span class="mono d">${nf(r.sug)}</span><div class="ccprd">เปิด PR แล้ว</div>`:`<b class="ccsug mono">${nf(r.sug)}</b>${r.moq?`<div class="d">MOQ ${nf(r.moq)}</div>`:''}`):'<span class="d">-</span>'}${ptQuick(r)}</td></tr>${op?`<tr class="ccx"><td colspan="7">${ccDetail(r)}</td></tr>`:''}`; }).join('');
   return `<div class="srtw"><table class="t srt ccs"><thead><tr>${sh('item','ITEM')}${sh('desc','Description')}${sh('oh','On Hand','n')}${sh('ord','Ordered','n')}${sh('min','Min / Max','n')}${sh('st','Status')}${sh('sug','Order Qty','n')}</tr></thead>
     <tbody>${body || '<tr><td colspan="7" class="d" style="padding:16px">ไม่พบรายการ</td></tr>'}</tbody></table></div>
     <p class="d" style="font-size:12px;margin-top:8px">แสดง ${rows.length} จาก ${all.length} รายการ · กดที่แถวเพื่อดูรายละเอียด · แถบสี: <span class="cckey oh"></span> On Hand <span class="cckey od"></span> Ordered <span class="cckey mn"></span> Min <span class="cckey mx"></span> Max</p>`;
@@ -866,7 +889,63 @@ function ccDetail(r){
     : `ใช้เฉลี่ยเดือนละ <b>${f1(r.avg)}</b> ${esc(r.uom||'')} · On Hand ${nf(r.oh)} + Ordered ${nf(r.ord)} = <b>${nf(have)}</b> ` +
       (r.st==='urgent' ? `<span class="ccbad">ต่ำกว่า Min ${fi(r.min)}</span> → ควรสั่ง <b class="ccsug">${nf(r.sug)}</b> ${esc(r.uom||'')} ให้พอใช้ช่วงรอของ ${L} วัน + อีก ${CYCLE} วัน${r.moq?` (MOQ ${nf(r.moq)})`:''}` : `<span class="ccok">สูงกว่า Min ${fi(r.min)} ยังไม่ต้องสั่ง</span>`) +
       (r.days!=null ? `<br>On Hand พอใช้อีกประมาณ <b>${daysTxt(r)}</b>${r.risk?` <span class="ccbad">น้อยกว่า LT ${L} วัน: จะขาดก่อนของใหม่มาถึง${r.ord?' (ถ้า Ordered ยังไม่เข้า)':''}</span>`:''}` : '');
-  return `<div class="ccdet1"><p class="ccsay">${say}</p>${pp}${rq}<div class="ccdet"><div><h4>ยอดใช้รายเดือน</h4>${bars}</div><div>${r.avg?`<details${CC.how?' open':''}><summary data-cc="how">ดูวิธีคิด Safety / Min / Max</summary>${calc}</details>`:''}</div></div></div>`;
+  return `<div class="ccdet1"><p class="ccsay">${say}</p>${ptBox(r)}${r.pt?'':pp}${rq}<div class="ccdet"><div><h4>ยอดใช้รายเดือน</h4>${bars}</div><div>${r.avg?`<details${CC.how?' open':''}><summary data-cc="how">ดูวิธีคิด Safety / Min / Max</summary>${calc}</details>`:''}</div></div></div>`;
+}
+/* ---------- ปุ่ม "เปิด PR แล้ว" / เลื่อน Due / ของมาแล้ว / ยกเลิก (Code.gs srPT) ---------- */
+const ptAddDays = n => { const d = new Date(); d.setDate(d.getDate() + (+n || 0)); return dKey(d); };
+/* the small button under Order Qty on an urgent row that has no PR yet */
+const ptQuick = r => !ptCan() || r.pt || r.pr || r.st!=='urgent' ? '' : `<button type="button" class="btn sm ptbtn" data-cc="pt:open:${esc(r.item)}">เปิด PR แล้ว</button>`;
+function ptBox(r){
+  const f = CC.ptf && CC.ptf.item===r.item ? CC.ptf : null, t = r.pt, u = esc(r.uom||'');
+  const last = SR.pts.filter(x=>String(x.item).toUpperCase()===r.item.toUpperCase() && x.status==='recv').sort((a,b)=>String(b.arrAt).localeCompare(String(a.arrAt)))[0];
+  const lastTxt = !t && last ? `<p class="d" style="font-size:12px;margin:0 0 8px">PR ล่าสุด ${esc(last.pr)} ของมาแล้ว ${dm(last.arrAt)}${last.arrQty!==''?` จำนวน ${esc(last.arrQty)} ${u}`:''} · Due ${dm(last.due0||last.due)}${last.arrAt>(last.due0||last.due)?` <b style="color:var(--r)">ช้า ${Math.round((Date.parse(last.arrAt)-Date.parse(last.due0||last.due))/864e5)} วัน</b>`:' ตรงเวลา'}</p>` : '';
+  if (f) {
+    const busy = CC.ptBusy ? 'disabled' : '';
+    const fld = (l, h) => `<label class="ptf"><span>${l}</span>${h}</label>`;
+    const body = f.mode==='open' ? fld('เลข PR *', `<input id="ptpr" class="srin mono" value="${esc(r.pr?r.pr.pr:'')}" placeholder="M69..." autocomplete="off">`)
+        + fld(`จำนวน (${u||'หน่วย'})`, `<input id="ptqty" class="srin mono" type="number" min="0" inputmode="decimal" value="${r.sug||''}">`)
+        + fld(`Due Date * <small>(LT ${r.L} วัน)</small>`, `<input id="ptdue" class="srin" type="date" value="${ptAddDays(r.L)}" min="${ptToday()}">`)
+        + fld('หมายเหตุ', `<input id="ptnote" class="srin" autocomplete="off">`)
+      : f.mode==='due' ? fld('Due Date ใหม่ *', `<input id="ptdue" class="srin" type="date" value="${esc(t.due)}">`) + fld('เหตุผลที่เลื่อน *', `<input id="ptnote" class="srin" placeholder="เช่น ผู้ขายแจ้งของล่าช้า" autocomplete="off">`)
+      : f.mode==='recv' ? fld('วันที่ของมา', `<input id="ptdate" class="srin" type="date" value="${ptToday()}" max="${ptToday()}">`) + fld(`จำนวนที่มา (${u||'หน่วย'})`, `<input id="ptqty" class="srin mono" type="number" min="0" inputmode="decimal" value="${esc(t.qty)}">`) + fld('หมายเหตุ', `<input id="ptnote" class="srin" autocomplete="off">`)
+      : fld('เหตุผลที่ยกเลิก', `<input id="ptnote" class="srin" autocomplete="off">`);
+    const ttl = {open:'บันทึกว่าเปิด PR แล้ว', due:'เลื่อน Due Date', recv:'ของมาแล้ว', cancel:'ยกเลิก PR นี้'}[f.mode];
+    return `<div class="ptform"><h4>${ttl}${t?` <span class="mono d">PR ${esc(t.pr)}</span>`:''}</h4><div class="ptfg">${body}</div>
+      <div class="ptfb"><button type="button" class="btn sm" data-cc="pt:close" ${busy}>ยกเลิก</button><button type="button" class="btn sm ${f.mode==='cancel'?'':'pri'}" data-cc="pt:save" ${busy}>${CC.ptBusy?'กำลังบันทึก...':'บันทึก'}</button></div></div>`;
+  }
+  if (t) {
+    const l = ptLate(t), moved = t.due0 && t.due0!==t.due;
+    const st = l ? `<b style="color:var(--r)">เลยกำหนด ${l} วัน ยังไม่ได้ของ</b>` : t.status==='ordered' ? 'สั่งแล้ว (SL8 มี Ordered) รอของ' : 'เปิด PR แล้ว รอเป็น PO / Ordered ใน SL8';
+    const log = t.log ? `<details class="ptlog"><summary>ประวัติ</summary><pre>${esc(t.log)}</pre></details>` : '';
+    return `<div class="srnote ccprn ${l?'ptlate':''}" style="margin:0 0 10px">PR <b class="mono">${esc(t.pr)}</b>${t.qty!==''?` จำนวน ${esc(t.qty)} ${u}`:''} · Due <b>${dm(t.due)}</b>${moved?` <span class="d">(เดิม ${dm(t.due0)})</span>`:''} · ${st}
+      <div class="d" style="font-size:12px">บันทึกโดย ${esc(t.openBy||'-')} เมื่อ ${fmtT(t.openAt)}${t.note?` · ${esc(t.note)}`:''}</div>
+      ${ptCan()?`<div class="ptacts"><button type="button" class="btn sm pri" data-cc="pt:recv:${esc(r.item)}">ของมาแล้ว</button><button type="button" class="btn sm" data-cc="pt:due:${esc(r.item)}">เลื่อน Due</button><button type="button" class="btn sm" data-cc="pt:cancel:${esc(r.item)}">ยกเลิก PR</button></div>`:''}${log}</div>`;
+  }
+  return lastTxt + (ptCan() ? `<div class="ptacts" style="margin:0 0 10px"><button type="button" class="btn sm ${r.st==='urgent'&&!r.pr?'pri':''}" data-cc="pt:open:${esc(r.item)}">เปิด PR แล้ว (กรอก Due Date)</button>${r.pr?' <span class="d" style="font-size:12px">ใส่ Due เพื่อให้ระบบเตือนเมื่อของมาช้า</span>':''}</div>` : '');
+}
+async function ptSave(){
+  const f = CC.ptf; if (!f || CC.ptBusy) return;
+  const v = id => { const e = document.getElementById(id); return e ? e.value.trim() : ''; }, t = ptOf(f.item);
+  const b = { action:'srPT', op:f.mode, note:v('ptnote') };
+  if (f.mode==='open') Object.assign(b, { item:f.item, pr:v('ptpr').toUpperCase(), qty:v('ptqty'), due:v('ptdue') });
+  else { if (!t) { CC.ptf = null; return ccRedraw(); } b.id = t.id; }
+  if (f.mode==='due') b.due = v('ptdue');
+  if (f.mode==='recv') Object.assign(b, { date:v('ptdate'), qty:v('ptqty') });
+  if (f.mode==='open' && !b.pr) return toast('ใส่เลข PR ก่อน');
+  if ((f.mode==='open' || f.mode==='due') && !/^\d{4}-\d\d-\d\d$/.test(b.due)) return toast('ใส่ Due Date ก่อน');
+  if (f.mode==='due' && !b.note) return toast('ใส่เหตุผลที่เลื่อนก่อน');
+  if (f.mode==='cancel' && !confirm('ยกเลิก PR ' + t.pr + ' ของ ' + f.item + ' ?')) return;
+  if (!SY.on) return toast('ยังไม่ได้เชื่อม Google Sheet');
+  CC.ptBusy = true; ccRedraw();
+  try {
+    const j = await sheetPost(b), now = new Date().toISOString(), me = AUTH.user || '';
+    /* show it at once; the next load brings the row as the Sheet has it */
+    if (f.mode==='open') SR.pts.push({ id:j.id||('tmp'+Date.now()), item:f.item, pr:b.pr, qty:b.qty, due:b.due, due0:b.due, note:b.note, status:'open', openAt:now, openBy:me, updAt:now, log:'' });
+    else Object.assign(t, f.mode==='due' ? { due:b.due } : f.mode==='recv' ? { status:'recv', arrAt:b.date||ptToday(), arrQty:b.qty } : { status:'cancel' }, { updAt:now });
+    CC.ptf = null; CC.key = ''; toast({open:'บันทึกเปิด PR แล้ว', due:'เลื่อน Due แล้ว', recv:'บันทึกของมาแล้ว', cancel:'ยกเลิก PR แล้ว'}[f.mode]);
+    srLoad();
+  } catch(e) { toast(/unknown action/i.test(e.message||'') ? 'Code.gs ยังเป็นตัวเก่า ให้อัป Code.gs ตัวใหม่ก่อน (New version)' : 'บันทึกไม่ได้: ' + (e.message||e)); }
+  finally { CC.ptBusy = false; navBadge(); render(); }
 }
 function ccDropdown(){
   if (!CC.dd) return ''; const k = CC.dd, c = colOf(k), sel = CC.f[k];
@@ -880,23 +959,23 @@ function ccDropdown(){
 }
 function ccExcel(){
   const rows = ccView(); if (!rows.length) return toast('ไม่มีรายการ');
-  const aoa = [['ITEM','Item Description','U/M','Vendor','กลุ่ม','ใช้/เดือน','ใช้/วัน','เดือนผิดปกติ','LT','Safety','Min','Max','On Hand','พอใช้ (วัน)','Ordered','To Order','Status','MOQ','Order Qty','Min (สูตรเดิม)','Max (สูตรเดิม)','แจ้งปัญหาสต็อก','PR','วันที่เปิด PR','PO']]
-    .concat(rows.map(r=>[r.item, r.desc, r.uom, r.vendor, r.grp, +r.avg.toFixed(2), +r.day.toFixed(2), r.spikes.map(i=>r.months[i]).join(' '), r.lt, Math.round(r.ss), Math.round(r.min), Math.round(r.max), r.oh, r.days==null?null:Math.floor(r.days), r.ord, r.toOrder==null?null:Math.round(r.toOrder), CST[r.st][0]+(r.risk?' (จะขาดก่อนของมา)':''), r.moq, r.sug||null, Math.round(r.min0), Math.round(r.max0), r.req?(r.req.kind==='out'?'หมดแล้ว':'ใกล้หมด')+' '+r.req.qty:'', r.pr?r.pr.pr:'', r.pr?r.pr.date:'', r.pr?r.pr.po:'']));
+  const aoa = [['ITEM','Item Description','U/M','Vendor','กลุ่ม','ใช้/เดือน','ใช้/วัน','เดือนผิดปกติ','LT','Safety','Min','Max','On Hand','พอใช้ (วัน)','Ordered','To Order','Status','MOQ','Order Qty','Min (สูตรเดิม)','Max (สูตรเดิม)','แจ้งปัญหาสต็อก','PR','วันที่เปิด PR','PO','Due Date','สถานะ PR']]
+    .concat(rows.map(r=>[r.item, r.desc, r.uom, r.vendor, r.grp, +r.avg.toFixed(2), +r.day.toFixed(2), r.spikes.map(i=>r.months[i]).join(' '), r.lt, Math.round(r.ss), Math.round(r.min), Math.round(r.max), r.oh, r.days==null?null:Math.floor(r.days), r.ord, r.toOrder==null?null:Math.round(r.toOrder), CST[r.st][0]+(r.risk?' (จะขาดก่อนของมา)':''), r.moq, r.sug||null, Math.round(r.min0), Math.round(r.max0), r.req?(r.req.kind==='out'?'หมดแล้ว':'ใกล้หมด')+' '+r.req.qty:'', r.pt?r.pt.pr:r.pr?r.pr.pr:'', r.pt?String(r.pt.openAt).slice(0,10):r.pr?r.pr.date:'', r.pr?r.pr.po:'', r.pt?r.pt.due:r.pr?r.pr.due||'':'', r.pt?(r.late?'เลยกำหนด '+r.late+' วัน':r.pt.status==='ordered'?'สั่งแล้ว':'เปิด PR แล้ว'):'']));
   loadXLSX().then(()=>{ const ws = XLSX.utils.aoa_to_sheet(aoa), wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Consumable'); XLSX.writeFile(wb, `ควบคุมวัสดุสิ้นเปลือง-${dKey(new Date())}.xlsx`); }).catch(e=>toast(e.message||String(e)));
 }
 const ccRedraw = () => { const t = document.getElementById('cctb'); if (t) { t.innerHTML = ccTable(); const sel = document.querySelector('[data-ccsort]'); if (sel) { const v = CC.sort+':'+CC.dir; sel.value = [...sel.options].some(o=>o.value===v) ? v : sel.options[0].value; } } else render(); };
 /* for the overview page (index.html): staff requests and consumables that need action, with ready-made tables */
 window.srOverview = () => {
   const op = SR.rows.filter(r=>isOpen(r) && !r._pend), nw = op.filter(r=>r.status==='new'), cc = ccRows();
-  const need = cc.filter(r=>r.st==='urgent' && !r.pr).sort((a,b)=>(b.risk-a.risk) || ((a.days??1e9)-(b.days??1e9)) || a.item.localeCompare(b.item));
-  const risk = cc.filter(r=>r.risk && !r.pr);
+  const need = cc.filter(r=>r.st==='urgent' && !r.pr && !r.pt).sort((a,b)=>(b.risk-a.risk) || ((a.days??1e9)-(b.days??1e9)) || a.item.localeCompare(b.item));
+  const risk = cc.filter(r=>r.risk && !r.pr && !r.pt);
   const reqT = op.length ? `<table class="t"><thead><tr><th>แจ้งเมื่อ</th><th>รายการ</th><th>แจ้ง</th><th class="num">นับได้</th><th class="num">SL8</th><th>คนแจ้ง</th><th>สถานะ</th></tr></thead><tbody>${op.slice().sort((a,b)=>((a.status==='new')?0:1)-((b.status==='new')?0:1) || ((b.kind==='out')-(a.kind==='out')) || String(b.time).localeCompare(String(a.time))).slice(0,30).map(r=>
-      `<tr><td class="nw">${fmtT(r.time)}</td><td><span class="mono"><b>${esc(r.item)}</b></span><br><span class="d">${esc(descOf(r)||'')}</span>${prChip(prOf(r.item))}</td><td>${kindChip(r.kind)}</td><td class="num mono">${esc(r.qty)} ${esc(r.uom||'')}</td><td class="num mono">${r.sl8===''?'-':esc(r.sl8)}</td><td>${esc(r.user||'-')}</td><td>${stChip(r.status)}</td></tr>`).join('')}</tbody></table>`
+      `<tr><td class="nw">${fmtT(r.time)}</td><td><span class="mono"><b>${esc(r.item)}</b></span><br><span class="d">${esc(descOf(r)||'')}</span>${prTag(r.item)}</td><td>${kindChip(r.kind)}</td><td class="num mono">${esc(r.qty)} ${esc(r.uom||'')}</td><td class="num mono">${r.sl8===''?'-':esc(r.sl8)}</td><td>${esc(r.user||'-')}</td><td>${stChip(r.status)}</td></tr>`).join('')}</tbody></table>`
     : '<p class="ovempty">ไม่มีรายการแจ้งปัญหาค้าง</p>';
   const ccT = need.length ? `<table class="t"><thead><tr><th>ITEM</th><th>รายละเอียด</th><th class="num">On Hand</th><th class="num">Ordered</th><th class="num">Min</th><th>พอใช้</th><th class="num">ควรสั่ง</th></tr></thead><tbody>${need.slice(0,30).map(r=>
       `<tr><td class="mono"><b>${esc(r.item)}</b></td><td>${esc(r.desc)}<br><span class="d">${esc(r.vendor||'')}</span></td><td class="num mono">${r.oh==null?'-':nf(r.oh)} ${esc(r.uom||'')}</td><td class="num mono">${r.ord?nf(r.ord):'0'}</td><td class="num mono">${fi(r.min)}</td><td class="nw">${r.days==null?'-':`<span style="${r.risk?'color:var(--r);font-weight:700':''}">${daysTxt(r)}</span>`}</td><td class="num mono"><b>${r.sug?nf(r.sug):'-'}</b>${r.moq?`<br><span class="d">MOQ ${nf(r.moq)}</span>`:''}</td></tr>`).join('')}</tbody></table>${need.length>30?`<div class="foot">แสดง 30 จาก ${need.length} รายการ</div>`:''}`
     : '<p class="ovempty">ไม่มีรายการที่ต้องเปิด PR</p>';
-  return { srv: SR.srv, nNew: nw.length, nOpen: op.length, nOut: op.filter(r=>r.kind==='out').length, need: need.length, risk: risk.length, nPr: cc.filter(r=>r.pr).length, items: cc.length, reqT, ccT };
+  return { srv: SR.srv, nNew: nw.length, nOpen: op.length, nOut: op.filter(r=>r.kind==='out').length, need: need.length, risk: risk.length, nPr: cc.filter(r=>r.pr||r.pt).length, nLate: cc.filter(r=>r.late).length, items: cc.length, reqT, ccT };
 };
 P.cctl = () => {
   const all = ccRows(), n = s => all.filter(r=>r.st===s).length, nReq = all.filter(r=>r.req).length, IM = window.DSS.IM;
@@ -904,8 +983,8 @@ P.cctl = () => {
   const h = head('ควบคุมวัสดุสิ้นเปลือง', 'Min / Max คำนวณจากยอดใช้รายเดือน (ตัดเดือนผิดปกติ) · สั่งให้พอใช้ช่วงรอของ + อีก 30 วัน · On Hand / Ordered จาก SL8', acts);
   const warn = !SY.on ? '<div class="srbar bad">ยังไม่ได้เชื่อม Google Sheet</div>' : SR.err ? `<div class="srbar bad">${esc(SR.err)}</div>` : all.length && !all.some(r=>r.has) ? '<div class="srbar">ยังไม่มียอดใช้รายเดือน ให้นำเข้าไฟล์ Consumable อีกครั้ง (ไฟล์ต้องมีแท็บ Data)</div>' : '';
   const fset = (k, v) => CC.f[k] && CC.f[k].size===1 && CC.f[k].has(v), stv = CC.f.st && CC.f.st.size===1 ? [...CC.f.st][0] : '';
-  const nRisk = all.filter(r=>r.risk).length, nPr = all.filter(r=>r.pr).length; if (!nPr) CC.prf = false;
-  const tabs = `<div class="cctabs">${nRisk?`<button class="${CC.risk?'on':''} r" data-cc="risk"><b>${nRisk}</b><span>จะขาดก่อนของมา</span></button>`:''}${nPr?`<button class="${CC.prf?'on':''} p" data-cc="prf"><b>${nPr}</b><span>เปิด PR แล้ว</span></button>`:''}${[['Urgent','Urgent','r',n('urgent')],['Normal','Normal','g',n('normal')],['No usage','No usage','n',n('nouse')],['','ทั้งหมด','',all.length]].map(([v,l,c,k])=>`<button class="${!CC.risk&&!CC.prf&&stv===v?'on':''} ${c}" data-cc="tab:${v}"><b>${k}</b><span>${l}</span></button>`).join('')}${nReq?`<button data-sr="go:sreq" class="x"><b>${nReq}</b><span>มีพนักงานแจ้งปัญหา</span></button>`:''}</div>`;
+  const nRisk = all.filter(r=>r.risk).length, nPr = all.filter(r=>r.pr||r.pt).length, nLate = all.filter(r=>r.late).length; if (!nPr) CC.prf = false; if (!nLate) CC.late = false;
+  const tabs = `<div class="cctabs">${nLate?`<button class="${CC.late?'on':''} r" data-cc="late" title="เปิด PR แล้ว แต่เลย Due Date ยังไม่ได้ของ"><b>${nLate}</b><span>PR เลยกำหนด</span></button>`:''}${nRisk?`<button class="${CC.risk?'on':''} r" data-cc="risk"><b>${nRisk}</b><span>จะขาดก่อนของมา</span></button>`:''}${nPr?`<button class="${CC.prf?'on':''} p" data-cc="prf" title="เรียงตาม Due Date ที่เลยกำหนดขึ้นก่อน"><b>${nPr}</b><span>ติดตาม PR</span></button>`:''}${[['Urgent','Urgent','r',n('urgent')],['Normal','Normal','g',n('normal')],['No usage','No usage','n',n('nouse')],['','ทั้งหมด','',all.length]].map(([v,l,c,k])=>`<button class="${!CC.risk&&!CC.prf&&!CC.late&&stv===v?'on':''} ${c}" data-cc="tab:${v}"><b>${k}</b><span>${l}</span></button>`).join('')}${nReq?`<button data-sr="go:sreq" class="x"><b>${nReq}</b><span>มีพนักงานแจ้งปัญหา</span></button>`:''}</div>`;
   const opts = (k) => { const c = colOf(k), v = [...new Set(all.map(r=>String(c[2](r))))].sort((a,b)=>a.localeCompare(b)), cur = CC.f[k] && CC.f[k].size===1 ? [...CC.f[k]][0] : '';
     return `<select class="ccsel" data-ccsel="${k}"><option value="">${k==='vendor'?'Vendor: ทั้งหมด':'U/M: ทั้งหมด'}</option>${v.map(x=>`<option ${x===cur?'selected':''}>${esc(x)}</option>`).join('')}</select>`; };
   const SORTS = [['st:1','สถานะ (ต้องสั่งก่อน)'],['oh:-1','On Hand มาก → น้อย'],['oh:1','On Hand น้อย → มาก'],['sug:-1','Order Qty มาก → น้อย'],['days:1','พอใช้ น้อยที่สุดก่อน'],['avg:-1','ใช้/เดือน มาก → น้อย'],['item:1','ITEM A → Z']];
@@ -926,13 +1005,21 @@ function ccAct(cmd, el){
   if (c==='ddclear') { CC.f[CC.dd] = null; CC.dd = null; return render(); }
   if (c==='ddok') { const box = [...document.querySelectorAll('#ccpop .cclist input')], on = box.filter(x=>x.checked).map(x=>x.value);
     CC.f[CC.dd] = on.length===box.length ? null : new Set(on); CC.dd = null; return render(); }
-  if (c==='tab') { CC.f.st = a ? new Set([a]) : null; CC.risk = false; CC.prf = false; CC.open = ''; return render(); }
-  if (c==='risk') { CC.risk = !CC.risk; if (CC.risk) { CC.f.st = null; CC.prf = false; } CC.open = ''; return render(); }
-  if (c==='prf') { CC.prf = !CC.prf; if (CC.prf) { CC.f.st = null; CC.risk = false; } CC.open = ''; return render(); }
+  if (c==='tab') { CC.f.st = a ? new Set([a]) : null; CC.risk = false; CC.prf = false; CC.late = false; CC.open = ''; return render(); }
+  if (c==='risk') { CC.risk = !CC.risk; if (CC.risk) { CC.f.st = null; CC.prf = false; CC.late = false; } CC.open = ''; return render(); }
+  if (c==='prf') { CC.prf = !CC.prf; if (CC.prf) { CC.f.st = null; CC.risk = false; CC.late = false; } CC.open = ''; return render(); }
+  if (c==='late') { CC.late = !CC.late; if (CC.late) { CC.f.st = null; CC.risk = false; CC.prf = false; } CC.open = ''; return render(); }
+  if (c==='pt') { const [m, ...rest] = a.split(':'), item = rest.join(':');
+    if (m==='close') { CC.ptf = null; return ccRedraw(); }
+    if (m==='save') return ptSave();
+    if (!ptCan()) return toast('เฉพาะบัญชี Admin / Store');
+    CC.ptf = { item, mode:m }; CC.open = item; ccRedraw();
+    setTimeout(()=>{ const e = document.getElementById(m==='open'?'ptpr':m==='recv'?'ptdate':m==='due'?'ptdue':'ptnote'); if (e) { e.focus(); e.scrollIntoView({block:'center', behavior:'smooth'}); } }, 30);
+    return; }
   if (c==='full') { CC.full = !CC.full; CC.dd = null; return render(); }
   if (c==='how') { CC.how = !CC.how; return; }
   if (c==='kst') { CC.f.st = CC.f.st && CC.f.st.size===1 && CC.f.st.has(a) ? null : new Set([a]); return render(); }
-  if (c==='reset') { CC.f = {}; CC.q = ''; CC.risk = false; CC.prf = false; return render(); }
+  if (c==='reset') { CC.f = {}; CC.q = ''; CC.risk = false; CC.prf = false; CC.late = false; return render(); }
   if (c==='xl') return ccExcel();
 }
 document.addEventListener('click', e=>{
@@ -981,7 +1068,7 @@ function srItem(code){
     <div class="iqgrid">${box('On Hand', s.oh==null ? '-' : nf(s.oh), c && c.st==='urgent' ? 'bad' : '', asOf)}${box('กำลังมา', s.ord==null ? '-' : nf(s.ord), s.ord > 0 ? 'come' : '', coming)}${box('Min', c && c.avg ? f1(c.min) : '-')}${box('Max', c && c.avg ? f1(c.max) : '-')}</div>
     <div class="iqst">สถานะ ${stv}${c && c.days!=null ? ` · พอใช้ประมาณ ${daysTxt(c)}` : ''}</div>
     ${c ? '' : '<p class="srhint" style="margin:6px 0 0">รายการนี้ยังไม่อยู่ในไฟล์ Consumable จึงยังไม่มี Min / Max</p>'}
-    ${o ? `<div class="srnote">แจ้งปัญหาค้างอยู่: ${kindChip(o.kind)} ${o.urg==='urgent'?'<span class="chip c-r">ด่วน</span> ':''}นับได้ ${esc(o.qty)} ${esc(u||'')} โดย <b>${esc(o.user||'-')}</b> เมื่อ ${fmtT(o.time)} · ${stChip(o.status)}${num(o.want)?` · ขอให้สั่ง ${nf(num(o.want))} ${esc(u||'')}`:''}</div>` : ''}
+    ${o ? `<div class="srnote">แจ้งปัญหาค้างอยู่: ${kindChip(o.kind)} ${o.urg==='urgent'?'<span class="chip c-r">ด่วน</span> ':''}นับได้ ${esc(o.qty)} ${esc(u||'')} โดย <b>${esc(o.user||'-')}</b> เมื่อ ${fmtT(o.time)} · ${stChip(o.status)}${ptEta(o.item)}${num(o.want)?` · ขอให้สั่ง ${nf(num(o.want))} ${esc(u||'')}`:''}</div>` : ''}
     ${mo ? `<div class="srnote">แจ้งย้ายค้างอยู่: ไป <b class="mono">${esc(mo.newLoc)}</b> โดย <b>${esc(mo.user||'-')}</b> เมื่อ ${fmtT(mo.time)} · ${stChip(mo.status)} รอแอดมินอนุมัติ</div>` : ''}
     <button type="button" class="sbtn pri" data-sr="itemreq:${esc(i[0])}"><b>${o ? 'แจ้งเพิ่ม / อัปเดตจำนวน' : 'แจ้งปัญหาสต็อก / ขอเปิด PR'}</b><span>ใส่จำนวนที่เหลือจริง${catOf(i[0])==='consum' ? ' + จำนวนที่ขอให้สั่ง' : ' (ส่งให้ Planning)'}</span></button>
     ${SR.mv && SR.mv.code===i[0] ? mvForm(i, loc) : `<button type="button" class="sbtn iqmv" data-sr="mv:${esc(i[0])}"><b>แจ้งย้ายตำแหน่ง</b><span>ของไม่ได้อยู่ที่ตำแหน่งนี้ หรือย้ายไปเก็บที่อื่นแล้ว</span></button>`}
@@ -1202,6 +1289,11 @@ details summary{cursor:pointer;color:var(--bl);font-weight:600;font-size:13px;ma
 .ccth{display:inline-flex;align-items:center;gap:2px}.ccsort{border:0;background:none;font:inherit;font-weight:700;color:inherit;cursor:pointer;padding:2px}
 .ccdd{width:20px;height:20px;border:1px solid #c5cedb;border-radius:4px;background:#fff;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0}.ccdd svg{width:10px;height:10px;fill:none;stroke:#445;stroke-width:1.6}.ccdd.on{background:var(--navy);border-color:var(--navy)}.ccdd.on svg{stroke:#fff;fill:#fff}
 .ccdesc{min-width:220px;max-width:300px}.ccven{max-width:180px;font-size:12px;color:var(--mut)}.ccneg{color:var(--r);font-weight:700}.ccsug{color:var(--navy);font-size:15px}
+.ptbtn{margin-top:4px;padding:3px 8px;font-size:11.5px;white-space:nowrap;border-color:#2b6cb0;color:#2b6cb0;background:#fff}.ptbtn:hover{background:#eaf2fd}
+.ptform{border:1px solid #b9d3f0;background:#f3f8fe;border-radius:10px;padding:10px 12px;margin:0 0 10px}.ptform h4{margin:0 0 8px;font-size:14px}
+.ptfg{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px 12px}.ptf{display:flex;flex-direction:column;gap:3px;font-size:12.5px}.ptf span{font-weight:600}.ptf small{font-weight:400;color:var(--mut,#667)}.ptf .srin{width:100%;box-sizing:border-box;margin:0}
+.ptfb,.ptacts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.ptfb{justify-content:flex-end}
+.ptlate{background:#fdeeee!important;border-color:#f1b9b9!important}.ptlog summary{cursor:pointer;font-size:12px;color:var(--mut,#667);margin-top:6px}.ptlog pre{white-space:pre-wrap;font-size:11.5px;margin:4px 0 0;font-family:inherit}
 .prchip{margin:3px 0 2px;font-family:inherit;font-size:11.5px;letter-spacing:0}.c-g.prchip{background:#dff3e6;color:#17713a}.ccprd{font-size:11.5px;font-weight:600;color:#17713a;white-space:nowrap}.ccprn{background:#eef8f1;border-color:#bfe3cb}
 .cct tr.cc-urgent td:first-child{box-shadow:inset 4px 0 0 var(--r)}
 .ccpop{position:fixed;z-index:60;width:290px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px rgba(15,30,60,.22);padding:10px;display:flex;flex-direction:column;gap:6px}
