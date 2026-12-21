@@ -40,6 +40,7 @@ input:focus-visible,button:focus-visible{outline:3px solid #7fa8ea;outline-offse
 .oh small{font-size:13.5px}.oh b{font:700 22px/1.3 ui-monospace,Consolas,monospace}.oh b.z{color:#b3261e}.oh span{font-size:14.5px;color:var(--mut)}
 .oh.no{background:#f1f3f6;color:var(--mut)}.oh.no b{font-family:inherit;font-size:15px;font-weight:600;line-height:1.4}
 .ohat{color:var(--mut);font-size:13px;text-align:center;margin:4px 0 0}
+.oh .when{flex:1 1 100%;margin:2px 0 0;font-size:13.5px;color:var(--mut)}.oh .when.old{color:#b45309;font-weight:600}
 mark{background:#ffe9a8;color:inherit;border-radius:3px}
 </style>
 <script src="config.js"></script>
@@ -112,9 +113,16 @@ const ohAt = s => { const d = new Date(s); if (!s || isNaN(d)) return String(s |
 function ohBox(o){
   if (!OH.m) return '';
   const v = OH.m.get(o.it.toLowerCase());
-  if (!v) return '<div class="oh no"><small>On Hand</small><b>ไม่มีในไฟล์ On Hand</b></div>';
+  if (!v) return `<div class="oh no"><small>On Hand</small><b>ไม่มีในไฟล์ On Hand</b>${ohWhen()}</div>`;
   const u = esc(v[2] || o.u || '');
-  return `<div class="oh"><div><small>On Hand</small><b${v[0] <= 0 ? ' class="z"' : ''}>${nf(v[0])}</b>${u ? `<span>${u}</span>` : ''}</div><div><small>Ordered (กำลังสั่ง)</small><b>${nf(v[1])}</b>${u ? `<span>${u}</span>` : ''}</div></div>`;
+  return `<div class="oh"><div><small>On Hand</small><b${v[0] <= 0 ? ' class="z"' : ''}>${nf(v[0])}</b>${u ? `<span>${u}</span>` : ''}</div><div><small>Ordered (กำลังสั่ง)</small><b>${nf(v[1])}</b>${u ? `<span>${u}</span>` : ''}</div>${ohWhen()}</div>`;
+}
+/* when On Hand + Ordered were last imported from SL8: orange when it is not today's file */
+function ohWhen(){
+  const d = new Date(OH.at), ok = OH.at && !isNaN(d);
+  if (!ok) return '<p class="when old">ไม่ทราบเวลาอัปเดต On Hand / Ordered</p>';
+  const today = d.toDateString() === new Date().toDateString();
+  return `<p class="when${today ? '' : ' old'}">อัปเดต On Hand / Ordered ${esc(ohAt(OH.at))}${today ? '' : ' (ยังไม่ใช่ของวันนี้)'}</p>`;
 }
 /* order of places: racks in the store, then other places in the company, then places outside the company (shown last, tagged) */
 const OUTSIDE = /SRIRACHA/i;
@@ -143,7 +151,7 @@ function draw(){
   if (flat(q).length < 2) { out.innerHTML = `<div class="msg">พิมพ์อย่างน้อย 2 ตัวอักษร ไม่ต้องใส่ขีดก็ได้<br>ค้นจาก ${nf(DB.size)} รายการ${busy ? ' (กำลังโหลดเพิ่ม)' : D.at ? '<br>ข้อมูล Master ณ ' + esc(D.at) : ''}</div>`; return; }
   const L = search(q);
   const tail = busy ? '<div class="msg">กำลังโหลดรายการเพิ่ม...</div>' : D.errMain || D.errAll || D.errExtra ? `<div class="msg">โหลดรายการได้ไม่ครบ ผลค้นหาอาจไม่ครบ${retry}</div>` : '';
-  out.innerHTML = (L.length ? `<p class="n">${L.length > 30 ? `แสดง 30 จาก ${nf(L.length)} รายการ พิมพ์เพิ่มเพื่อให้แคบลง` : `พบ ${nf(L.length)} รายการ`}</p>` + L.slice(0, 30).map(o => `<div class="it"><div class="code">${esc(o.it)}</div><div class="name">${esc(o.d || '-')}${o.u ? ` <small>(${esc(o.u)})</small>` : ''}</div>${locBox(o)}${ohBox(o)}</div>`).join('') + (OH.m && OH.at ? `<p class="ohat">ข้อมูล On Hand ณ ${esc(ohAt(OH.at))}</p>` : '')
+  out.innerHTML = (L.length ? `<p class="n">${L.length > 30 ? `แสดง 30 จาก ${nf(L.length)} รายการ พิมพ์เพิ่มเพื่อให้แคบลง` : `พบ ${nf(L.length)} รายการ`}</p>` + L.slice(0, 30).map(o => `<div class="it"><div class="code">${esc(o.it)}</div><div class="name">${esc(o.d || '-')}${o.u ? ` <small>(${esc(o.u)})</small>` : ''}</div>${locBox(o)}${ohBox(o)}</div>`).join('')
     : busy ? '' : `<div class="msg">ไม่พบ "${esc(q)}"<br>ตรวจรหัสอีกครั้ง หรือสอบถามที่สโตร์</div>`) + tail;
 }
 let tm; $('q').addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(draw, 120); });
