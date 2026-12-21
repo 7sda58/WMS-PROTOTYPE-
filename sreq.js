@@ -101,9 +101,16 @@ const info = code => { const c = String(code||'').trim().toUpperCase(); if (!c) 
 const descOf = r => r.desc || (master(r.item)||[])[1] || '';
 const locOf = code => { const m = master(code); return m && m[5] && !/^stock$/i.test(m[5]) ? m[5] : ''; };
 /* every location known for an item: SL8 list first, then Master / Part Data (LOC) */
+/* places are joined with " / " (spaces round the slash); "W/H 5" has a slash of its own, so it is not split */
 const locAll = code => { const m = master(code); if (!m) return '';
-  const a = [m[5], m.all].join(' / ').split(/\s*\/\s*/).map(s=>s.replace(/\s+/g,' ').trim()).filter(s=>s && !/^stock$/i.test(s));
-  return [...new Set(a)].join(' / '); };
+  /* master() gives the SL8 row first, which has one place only: add the places the full Master (master-all.json) lists */
+  const MA = window.DSS.MA, x = MA && MA.map ? MA.map.get(String(code).trim().toLowerCase()) : null;
+  const a = [m[5], m.all, x && x[5], x && x.all].filter(Boolean).join(' / ').split(/\s+\/\s+/).map(s=>s.replace(/\s+/g,' ').trim()).filter(s=>s && s!=='/' && !/^stock$/i.test(s));
+  const seen = new Set(); return a.filter(s=>{ const k = s.toUpperCase(); if (seen.has(k)) return false; seen.add(k); return true; }).join(' / '); };
+/* the same places as a list, in the order to look: rack spots, then other store places, then outside the company (SRIRACHA) */
+const LOC_OUT = /SRIRACHA/i, LOC_RACK = /^[A-Z]{1,6}\d{0,2}-[0-9A-Z]+(-\d+)?$/i;
+const locRank = l => LOC_OUT.test(l) ? 2 : LOC_RACK.test(l) ? 0 : 1;
+const locList = code => { const s = locAll(code); return s ? s.split(' / ').map((l,i)=>[locRank(l),i,l]).sort((x,y)=>x[0]-y[0]||x[1]-y[1]).map(x=>x[2]) : []; };
 /* the system's Min / Max row of a consumable (ควบคุมวัสดุสิ้นเปลือง), null when the item has no usage data */
 const ccOf = code => { const K = String(code||'').toUpperCase(); return K ? ccRows().find(r=>r.item.toUpperCase()===K) || null : null; };
 /* an order already on the way: a PR / PO from the PR file, or SL8 Ordered > 0 */
@@ -970,7 +977,7 @@ function srItem(code){
   return `<div class="swrap iq">${top}
     <div class="iqhead"><strong class="srcode mono">${esc(i[0])}</strong><b>${esc(i[1]||'-')}</b>
       <span>${u?'หน่วย '+esc(u):''}</span>
-      <div class="iqloc"><span>ตำแหน่ง</span><b class="mono" ${loc?'':'style="color:var(--r)"'}>${esc(loc||'ไม่มี Location')}</b>${loc && !matchMedia('(max-width:700px)').matches ? `<a class="btn sm" href="store3d.html#item=${encodeURIComponent(i[0])}" target="_blank" rel="noopener" style="text-decoration:none;align-self:flex-start;margin-top:6px">📍 ดูใน 3D</a>` : ''}</div></div>
+      <div class="iqloc">${locBlock(i[0])}${loc && !matchMedia('(max-width:700px)').matches ? `<a class="btn sm" href="store3d.html#item=${encodeURIComponent(i[0])}" target="_blank" rel="noopener" style="text-decoration:none;align-self:flex-start;margin-top:6px">📍 ดูใน 3D</a>` : ''}</div></div>
     <div class="iqgrid">${box('On Hand', s.oh==null ? '-' : nf(s.oh), c && c.st==='urgent' ? 'bad' : '', asOf)}${box('กำลังมา', s.ord==null ? '-' : nf(s.ord), s.ord > 0 ? 'come' : '', coming)}${box('Min', c && c.avg ? f1(c.min) : '-')}${box('Max', c && c.avg ? f1(c.max) : '-')}</div>
     <div class="iqst">สถานะ ${stv}${c && c.days!=null ? ` · พอใช้ประมาณ ${daysTxt(c)}` : ''}</div>
     ${c ? '' : '<p class="srhint" style="margin:6px 0 0">รายการนี้ยังไม่อยู่ในไฟล์ Consumable จึงยังไม่มี Min / Max</p>'}
@@ -979,6 +986,13 @@ function srItem(code){
     <button type="button" class="sbtn pri" data-sr="itemreq:${esc(i[0])}"><b>${o ? 'แจ้งเพิ่ม / อัปเดตจำนวน' : 'แจ้งปัญหาสต็อก / ขอเปิด PR'}</b><span>ใส่จำนวนที่เหลือจริง${catOf(i[0])==='consum' ? ' + จำนวนที่ขอให้สั่ง' : ' (ส่งให้ Planning)'}</span></button>
     ${SR.mv && SR.mv.code===i[0] ? mvForm(i, loc) : `<button type="button" class="sbtn iqmv" data-sr="mv:${esc(i[0])}"><b>แจ้งย้ายตำแหน่ง</b><span>ของไม่ได้อยู่ที่ตำแหน่งนี้ หรือย้ายไปเก็บที่อื่นแล้ว</span></button>`}
     <p class="sfoot">On Hand / กำลังมา จากไฟล์ SL8 ที่นำเข้า${at ? ' ' + fmtT(at) : ''} · Min / Max คำนวณโดยระบบ (หน้า ควบคุมวัสดุสิ้นเปลือง)</p></div>`;
+}
+/* every place the item is kept, all the same size; SRIRACHA (a subsidiary) last with a tag, a warning when it is the only place */
+function locBlock(code){
+  const ls = locList(code);
+  if (!ls.length) return `<span>ตำแหน่ง</span><b class="mono" style="color:var(--r)">ไม่มี Location</b>`;
+  const out = ls.every(l=>LOC_OUT.test(l));
+  return `<span>ตำแหน่ง${ls.length>1?` (${ls.length} ที่)`:''}</span><ul class="iqlocs">${ls.map(l=>`<li><b class="mono">${esc(l)}</b>${LOC_OUT.test(l)?'<em class="iqout">นอกบริษัท</em>':''}</li>`).join('')}</ul>${out?'<small class="iqold">ไม่ได้เก็บในสโตร์ สอบถามที่สโตร์</small>':''}`;
 }
 /* แจ้งย้ายตำแหน่ง: new location (type or scan the shelf QR) + the real count. The Admin approves it, then the location
    in the Locations tab changes (Code.gs srSet "moved"). */
@@ -1199,7 +1213,7 @@ details summary{cursor:pointer;color:var(--bl);font-weight:600;font-size:13px;ma
 @media(max-width:900px){.ccdet{grid-template-columns:1fr}}.srt th.n,.srt td.n{text-align:right}.srt tr.closed{opacity:.6}.srt .d{font-size:12px}.srfar{color:var(--r);font-weight:700}.sract{white-space:nowrap}.sract .btn{margin-left:4px}
 .srkind.sm{margin-top:10px}.srkind.sm .sbtn{min-height:52px}.srkind .sbtn.on.srnorm{background:#eaf2fd;border:2px solid var(--navy)}.srbusy{background:#fdf1d8;border-color:#e2b866}.srwant{margin-top:4px;font-size:13px;color:var(--navy)}
 .iq .iqhead{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:4px}.iq .iqhead .srcode{font-size:26px}.iq .iqhead>b{font-size:17px}.iq .iqhead>span{color:var(--mut);font-size:14px}
-.iqloc{margin-top:6px;padding-top:8px;border-top:1px dashed var(--line);display:flex;flex-direction:column}.iqloc span{font-size:12px;color:var(--mut)}.iqloc b{font-size:18px;word-break:break-word}
+.iqloc{margin-top:6px;padding-top:8px;border-top:1px dashed var(--line);display:flex;flex-direction:column}.iqloc span{font-size:12px;color:var(--mut)}.iqloc b{font-size:18px;word-break:break-word}.iqlocs{list-style:none;margin:2px 0 0;padding:0;display:flex;flex-direction:column;gap:2px}.iqlocs li{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.iqout{font-style:normal;font-size:11px;font-weight:600;color:#b45309;background:#fef3c7;border-radius:4px;padding:1px 6px}
 .iqgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0 8px}.iqv{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}.iqv span{font-size:12px;color:var(--mut)}.iqv b{font-size:22px}.iqv.bad{border-color:#e7a29b;background:#fdf1f0}.iqv.bad b{color:var(--r)}
 .iqst{font-size:14px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}.iq .sbtn.pri{margin-top:12px}
 @media(max-width:520px){.iqgrid{grid-template-columns:1fr 1fr}}
