@@ -381,6 +381,8 @@ body.staff .tlogo{display:block}
 .sball{border:1px solid var(--line);background:#fff;border-radius:10px;height:44px;padding:0 14px;font-size:15px;font-weight:600;cursor:pointer}
 .shint{margin:-6px 0 0;color:var(--mut);font-size:14px}
 .srowx{display:flex;gap:10px;align-items:stretch}
+.srow .sprn{display:inline-block;margin-top:5px;padding:2px 8px;border-radius:6px;font-size:13px;font-weight:700;background:#eef1f5;color:#5b6575}.srow .sprn.part{background:#fff1e0;color:#b4530a}.srow .sprn.all{background:#e3f4ea;color:#1f7a44}
+.srowx.p-all .srow{border-color:#9fd1b3;background:#f4fbf6}.srowx.p-all .srow .sr b{color:#1f7a44}.srowx.p-part .srow{border-color:#f2c58f}.srowx.p-part .srow .sr b{color:#b4530a}.sseg.spf button{padding:9px 6px;font-size:14px}
 .srowx .srow{flex:1}
 .srepr{flex:none;width:72px;border:1px solid var(--line);border-radius:12px;background:#fff;cursor:pointer;font-size:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}.srepr span{font-size:12px;font-weight:600;color:var(--navy)}
 .stick{width:64px;flex:none;border:2px solid #9fb0cc;background:#fff;border-radius:12px;font-size:30px;font-weight:700;color:#fff;cursor:pointer}
@@ -2656,6 +2658,11 @@ const lineDone = (r, i) => (r.ordered>0 && r.received>=r.ordered) || lineScanned
 const PRN = (()=>{ try { const o = JSON.parse(localStorage.getItem('dss-printed')||'{}'), t = Date.now() - 30*864e5; Object.keys(o).forEach(k=>{ if (!(o[k] > t)) delete o[k]; }); return o; } catch(e) { return {}; } })();
 const prnKey = r => String(r.po).trim() + '|' + r.line;
 const isPrinted = r => !!PRN[prnKey(r)];
+/* 22-Dec: receiving only prints and sticks PO labels (no scan-receive yet). true = staff home and the PO list show print status, not receive status.
+   "Printed" is remembered on this device only (localStorage dss-printed, 30 days). A received line counts as printed. */
+const RECV_PRINT_ONLY = true;
+const prnTime = t => { const d = new Date(t), p = n => String(n).padStart(2,'0'); return (dKey(d)===dKey(new Date()) ? 'วันนี้' : p(d.getDate())+'/'+p(d.getMonth()+1)) + ' ' + p(d.getHours())+':'+p(d.getMinutes()); };
+const poPrn = x => { const ts = x.ls.map((r,i)=>PRN[prnKey(r)] || (lineDone(r,i) ? -1 : 0)); return {n: ts.filter(Boolean).length, t: Math.max(0, ...ts)}; };
 /* Reprint: a package ID contains its print date, so a reprint must reuse the ORIGINAL date and boxes. With today's date a received box would look new and could be received twice. */
 const PLOG = (()=>{ try { const o = JSON.parse(localStorage.getItem('dss-printlog')||'{}'), t = Date.now() - 90*864e5; Object.keys(o).forEach(k=>{ if (!(o[k] && o[k].t > t)) delete o[k]; }); return o; } catch(e) { return {}; } })();
 function logPrint(r, qty, boxes){ PLOG[prnKey(r)+'|'+YMD] = {ymd:YMD, qty, boxes, t:Date.now()}; try { localStorage.setItem('dss-printlog', JSON.stringify(PLOG)); } catch(e) {} }
@@ -2692,7 +2699,7 @@ function poInfo(po){
 }
 function sPOs(){
   const all = [...new Set(M.incomingPlan.map(r=>r.po))].map(poInfo);
-  const list = W.rf==='all' ? all : W.rf==='late' ? all.filter(x=>x.open && x.late>0) : all.filter(x=>x.on(sDay()).n>0);
+  const list = W.rf==='all' ? all : W.rf==='late' ? all.filter(x=>(RECV_PRINT_ONLY ? poPrn(x).n < x.ls.length : x.open) && x.late>0) : all.filter(x=>x.on(sDay()).n>0);
   const mine = x => (x.po===W.justAdded ? 2 : x.ls.some(r=>r.src==='Staff (manual)') ? 1 : 0);
   return list.sort((a,b)=>(mine(b)-mine(a)) || (b.open-a.open) || ((a.d||Infinity)-(b.d||Infinity)));
 }
@@ -2708,6 +2715,17 @@ function staffHome(){
      จัดเก็บ opens the put-away page (#store). Printing the wall QR posters is the small 🖨 QR button. Old pages still exist (go:putaway, go:find). */
   const nWait = M.waitingPutaway.length;
   const Q_ = (attr, c, ic, th, sub, hot, cl='') => `<${attr.startsWith('href')?'a':'button'} class="sq${cl}" ${attr} style="--c:${c}"><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg><span><b>${th}</b>${sub?`<small${hot?' class="hot"':''}>${sub}</small>`:''}</span></${attr.startsWith('href')?'a':'button'}>`;
+  if (RECV_PRINT_ONLY) {   /* receiving = print and stick PO labels only: hide scan-receive, scan count and backlog (they come back when RECV_PRINT_ONLY = false) */
+    const today = [...new Set(pl.map(r=>r.po))].map(poInfo).filter(x=>x.on(tdKey).n>0), nNot = today.filter(x=>poPrn(x).n < x.ls.length).length;
+    return `<div class="swrap"><div class="shead"><span>เลือกงานที่ต้องการ</span><button class="sqr" data-s="go:findqr" title="พิมพ์ QR ค้นหาไอเทม และ QR เก็บของ ไปแปะตามจุด"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM18 18h3v3h-3z"/></svg>พิมพ์ QR</button></div>
+  <div class="shome">
+  <button class="sq big" data-s="go:receive" style="--c:#1f8a4c"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M7 14h10v7H7z"/></svg><span><b>พิมพ์ป้าย PO</b><small>${today.length ? `วันนี้ ${today.length} PO · ${nNot ? `ยังไม่พิมพ์ ${nNot} PO` : 'พิมพ์ครบแล้ว'}` : 'ไม่มี PO นัดส่งวันนี้'}</small></span><span class="go">เลือก PO ›</span></button>
+  ${Q_('href="find.html?from=app"', '#0f6b6b', '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/>', 'ค้นหาไอเทม', 'รหัส ชื่อ ตำแหน่ง')}
+  ${Q_('data-s="go:store"', '#6a3fb5', '<path d="M3 21V9l9-6 9 6v12"/><path d="M7 21v-8h10v8M7 17h10"/>', 'จัดเก็บ', nWait ? `รอเก็บ ${nWait} กล่อง` : 'ไม่มีกล่องรอเก็บ')}
+  ${Q_('data-s="go:sreq"', '#c2410c', '<path d="M4 10v4h3l6 4V6L7 10z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/>', 'แจ้งปัญหาสต็อก', window.srOpenCount && srOpenCount() ? `ที่ฉันแจ้งค้าง ${srOpenCount()} รายการ` : 'ของหมด / ยอดไม่ตรง / หาไม่เจอ', false, ' last')}
+  </div>
+  <p class="sfoot">ฝ่ายรับ: เลือก PO → พิมพ์ป้าย → แปะที่กล่อง · ระบบจำว่า PO ไหนพิมพ์แล้วไว้ในเครื่องนี้</p></div>`;
+  }
   return `<div class="swrap"><div class="shead"><span>เลือกงานที่ต้องการ</span><button class="sqr" data-s="go:findqr" title="พิมพ์ QR ค้นหาไอเทม และ QR เก็บของ ไปแปะตามจุด"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM18 18h3v3h-3z"/></svg>พิมพ์ QR</button></div>
   <div class="shome">
   <button class="sq big" data-s="cont" style="--c:#1f8a4c"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h3l2-3h8l2 3h3v12H3z"/><circle cx="12" cy="13" r="4"/></svg><span><b>รับของต่อเนื่อง</b><small>เล็ง QR ทีละกล่อง ติ๊ด! บันทึกทันที</small></span><span class="go">เปิดกล้อง ›</span></button>
@@ -2723,10 +2741,11 @@ function staffHome(){
 }
 
 function stReceive(){
-  const S4 = ['เลือก PO','เลือกสินค้า','นับจำนวน','พิมพ์ป้าย'];
+  const S4 = RECV_PRINT_ONLY ? ['เลือก PO','พิมพ์ป้าย'] : ['เลือก PO','เลือกสินค้า','นับจำนวน','พิมพ์ป้าย'], stp = i => sSteps(S4, RECV_PRINT_ONLY ? Math.min(i,1) : i);
   if (W.step===0) {
-    const PI = sPOs(), pos = PI.map(x=>x.po), LT = W.rf==='late', nOpen = W.rf==='all' ? [...new Set(M.incomingPlan.map(r=>r.po))].map(poInfo).filter(x=>x.open && x.late<=0).length : PI.length;
-    return `<div class="swrap">${LT?sTop('ค้างรับ','Overdue POs from earlier days'):sTop('รับของเข้า','Receive goods')}${sSteps(S4,0)}
+    const pfOk = (x,k) => { if (k==='all') return true; const n = poPrn(x).n; return k==='no' ? n < x.ls.length : n > 0; };
+    const PI0 = sPOs(), PI = RECV_PRINT_ONLY ? PI0.filter(x=>pfOk(x, W.pf||'all')) : PI0, pos = PI.map(x=>x.po), LT = W.rf==='late', nOpen = W.rf==='all' ? [...new Set(M.incomingPlan.map(r=>r.po))].map(poInfo).filter(x=>x.open && x.late<=0).length : PI.length;
+    return `<div class="swrap">${LT?sTop('ค้างรับ','Overdue POs from earlier days'):(RECV_PRINT_ONLY?sTop('พิมพ์ป้าย PO','Print PO labels'):sTop('รับของเข้า','Receive goods'))}${stp(0)}
       <label class="sscan"><span>สแกนหรือพิมพ์เลข PO (พิมพ์บางส่วน หรือชื่อผู้ขายก็ได้)</span><span class="camrow"><input id="wpo" class="mono" inputmode="numeric" placeholder="เช่น 26902590"><button type="button" class="scam" data-cam="wpo" aria-label="สแกนด้วยกล้อง">📷</button></span></label>
       ${W.poHits?`<div class="shits"><b>${W.poHits.list.length?`ผลค้นหา "${esc(W.poHits.q)}" (${W.poHits.list.length} PO) แตะเพื่อเปิด`:`ไม่พบ "${esc(W.poHits.q)}" ลองพิมพ์ 4 ตัวท้ายของเลข PO หรือชื่อผู้ขาย`}</b>${W.poHits.list.map(po=>{const x=poInfo(po);return `<button class="srow" data-s="po:${esc(po)}"><div><b class="mono">PO ${esc(po)}</b><span>${esc(x.ls[0].supplier||'')} · ${esc(x.ls[0].desc||'')}${x.d?' · '+esc(fmtD(x.d)):''}</span></div><div class="sr"><b>${x.done}/${x.ls.length}</b><span>รายการ</span></div></button>`;}).join('')}<button class="sclear" data-s="hitsclear">ล้างผลค้นหา</button></div>`:''}
       ${sBtn('go:addpo','+ เพิ่ม PO ที่ไม่มีในแผน','Add a PO that is not in the plan')}
@@ -2734,21 +2753,23 @@ function stReceive(){
       ${LT||W.rf==='all'?'':`<label class="sscan"><span>เลือกวันนัดส่ง</span><input type="date" id="wday" value="${sDay()}"></label>
       <div class="sdays">${(()=>{ const t = dKey(new Date()), ds = poDays(); if (!ds.some(d=>d[0]===t)) ds.unshift([t,0]); return ds.slice(0,10).map(([k,n])=>`<button class="${k===sDay()?'on':''}" data-s="day:${k}">${k===t?'วันนี้':fmtD(new Date(k+'T00:00'))} (${n})</button>`).join(''); })()}</div>`}
       <div class="sbar"><h3 class="sh3">${W.rf==='all'?'PO ทั้งหมดในแผน':LT?'PO ที่เลยวันนัดแล้วยังรับไม่ครบ':`PO นัดส่งวันที่ ${esc(fmtD(new Date(sDay()+'T00:00')))}`}</h3>${pos.length?`<button class="sball" data-s="tickall">${pos.every(po=>W.pos.has(po))?'ยกเลิกทั้งหมด':'เลือกทั้งหมด'}</button>`:''}</div>
-      ${pos.length?'':`<p class="sfoot">${LT?'ไม่มี PO ค้างรับ':'ไม่มี PO นัดส่งวันนี้ในแผน (ถ้าเพิ่งเพิ่มแผน ให้กดปุ่ม Sheet มุมบนขวาเพื่อดึงข้อมูลล่าสุด)'}</p>`}
+      ${RECV_PRINT_ONLY && PI0.length ? `<div class="sseg spf">${[['all','ทั้งหมด'],['no','ยังไม่พิมพ์'],['yes','พิมพ์แล้ว']].map(([k,l])=>`<button class="${(W.pf||'all')===k?'on':''}" data-s="pf:${k}">${l} (${PI0.filter(x=>pfOk(x,k)).length})</button>`).join('')}</div>` : ''}
+      ${pos.length?'':`<p class="sfoot">${RECV_PRINT_ONLY&&PI0.length?'ไม่มี PO ในตัวกรองนี้ กด ทั้งหมด เพื่อดูทุก PO':LT?'ไม่มี PO ค้างรับ':'ไม่มี PO นัดส่งวันนี้ในแผน (ถ้าเพิ่งเพิ่มแผน ให้กดปุ่ม Sheet มุมบนขวาเพื่อดึงข้อมูลล่าสุด)'}</p>`}
       <p class="shint">ติ๊ก ☐ ด้านซ้ายเพื่อเลือกหลาย PO แล้วพิมพ์ป้ายพร้อมกัน</p>
-      <div class="slist">${PI.map(({po,ls,done:d,d:dt,late,open,noDue})=>{const on=W.pos.has(po);const own=ls.some(r=>r.src==='Staff (manual)');return `<div class="srowx ${on?'on':''} ${po===W.justAdded?'snew':''}"><button class="stick" data-s="tick:${esc(po)}" aria-label="เลือก PO ${esc(po)}">${on?'✓':''}</button><button class="srow" data-s="po:${esc(po)}"><div><b class="mono">PO ${esc(po)}${own?' <span class="sown">เพิ่มเอง</span>':''}</b><span>${esc(ls[0].supplier)}${dt?` · ${noDue?'ลงแผน':'นัด'} ${esc(fmtD(dt))}`:''}${open&&late>0?` <b class="slate">ค้าง ${late} วัน</b>`:open&&late===0&&dt?' <b class="stoday">วันนี้</b>':''}</span></div><div class="sr"><b>${d}/${ls.length}</b><span>รายการ</span></div></button></div>`;}).join('')}</div>
+      <div class="slist">${PI.map(x=>{const {po,ls,done:d,d:dt,late,open,noDue}=x, pp=poPrn(x), pc=pp.n>=ls.length?'all':pp.n?'part':'none';const on=W.pos.has(po);const own=ls.some(r=>r.src==='Staff (manual)');return `<div class="srowx ${on?'on':''} ${po===W.justAdded?'snew':''} ${RECV_PRINT_ONLY?'p-'+pc:''}"><button class="stick" data-s="tick:${esc(po)}" aria-label="เลือก PO ${esc(po)}">${on?'✓':''}</button><button class="srow" data-s="po:${esc(po)}"><div><b class="mono">PO ${esc(po)}${own?' <span class="sown">เพิ่มเอง</span>':''}</b><span>${esc(ls[0].supplier)}${dt?` · ${noDue?'ลงแผน':'นัด'} ${esc(fmtD(dt))}`:''}${(RECV_PRINT_ONLY?pp.n<ls.length:open)&&late>0?` <b class="slate">ค้าง ${late} วัน</b>`:open&&late===0&&dt?' <b class="stoday">วันนี้</b>':''}</span>${RECV_PRINT_ONLY?`<span class="sprn ${pc}">${pc==='all'?'✓ พิมพ์ครบ':pc==='part'?`🖨 พิมพ์แล้ว ${pp.n}/${ls.length}`:'ยังไม่พิมพ์'}${pp.t>0?` · ${esc(prnTime(pp.t))}`:''}</span>`:''}</div><div class="sr"><b>${RECV_PRINT_ONLY?pp.n:d}/${ls.length}</b><span>${RECV_PRINT_ONLY?'พิมพ์แล้ว':'รายการ'}</span></div></button></div>`;}).join('')}</div>
       ${W.pos.size?`<div class="sprint">${sBtn('printpos',`พิมพ์ป้าย ${W.pos.size} PO (${M.incomingPlan.filter(r=>W.pos.has(r.po)).length} ป้าย)`,'Download labels PDF for the selected POs','pri')}</div>`:''}</div>`;
   }
   const ls = sPlanLines(W.po);
   if (W.step===1) {
     const all = ls.every((r,i)=>lineDone(r,i)), allPrinted = !all && ls.every((r,i)=>lineDone(r,i) || isPrinted(r));
-    return `<div class="swrap">${sTop('PO '+esc(W.po),esc(ls[0]?.supplier||''),'back')}${sSteps(S4,1)}
+    return `<div class="swrap">${sTop('PO '+esc(W.po),esc(ls[0]?.supplier||''),'back')}${stp(1)}
       ${W.addedMsg && W.po===W.justAdded ? `<div class="sok">✓ ${esc(W.addedMsg)}</div>` : ''}
-      ${sBtn('printall',`เลือกทั้งหมด แล้วพิมพ์ป้าย (${ls.length} รายการ)`,'Select all lines and show labels','pri')}
+      ${sBtn('printall',RECV_PRINT_ONLY?`🖨 พิมพ์ป้ายทั้ง PO (${ls.length} ป้าย)`:`เลือกทั้งหมด แล้วพิมพ์ป้าย (${ls.length} รายการ)`,'Select all lines and show labels','pri')}
       ${(n=>n?sBtn('repo',`🖨 พิมพ์ซ้ำ (${n} รายการที่เคยพิมพ์)`,'Reprint with the same QR codes'):'')(ls.filter(origPrint).length)}
-      <h3 class="sh3">หรือแตะทีละรายการเพื่อนับจำนวน</h3>
-      <div class="slist">${ls.map((r,i)=>{const ok=lineDone(r,i), pr=!ok&&isPrinted(r);return `<div class="srowx"><button class="srow ${ok?'ok':''}" data-s="item:${i}"><div><b>${esc(r.desc)}</b><span>${r.item?`<span class="mono">${esc(r.item)}</span>`:'<span class="stag">ไม่มีรหัสไอเทม</span>'}</span></div><div class="sr"><b${pr?' style="color:#b4530a"':''}>${ok?'✓':pr?'🖨':esc(r.ordered)}</b><span${pr?' style="color:#b4530a"':''}>${ok?'รับแล้ว':pr?'พิมพ์แล้ว รอสแกนรับ':esc(r.uom)}</span></div></button>${origPrint(r)?`<button class="srepr" data-s="reline:${i}" aria-label="พิมพ์ซ้ำ ${esc(r.desc)}">🖨<span>พิมพ์ซ้ำ</span></button>`:''}</div>`;}).join('')}</div>
+      <h3 class="sh3">${RECV_PRINT_ONLY?'หรือพิมพ์เฉพาะบางรายการ: แตะรายการที่ต้องการ':'หรือแตะทีละรายการเพื่อนับจำนวน'}</h3>
+      <div class="slist">${ls.map((r,i)=>{const ok=lineDone(r,i), pr=!ok&&isPrinted(r);return `<div class="srowx"><button class="srow ${ok?'ok':''}" data-s="item:${i}"><div><b>${esc(r.desc)}</b><span>${r.item?`<span class="mono">${esc(r.item)}</span>`:'<span class="stag">ไม่มีรหัสไอเทม</span>'}</span></div><div class="sr"><b${pr?' style="color:#b4530a"':''}>${ok?'✓':pr?'🖨':esc(r.ordered)}</b><span${pr?' style="color:#b4530a"':''}>${ok?'รับแล้ว':pr?(RECV_PRINT_ONLY?'พิมพ์แล้ว':'พิมพ์แล้ว รอสแกนรับ'):esc(r.uom)}</span></div></button>${origPrint(r)?`<button class="srepr" data-s="reline:${i}" aria-label="พิมพ์ซ้ำ ${esc(r.desc)}">🖨<span>พิมพ์ซ้ำ</span></button>`:''}</div>`;}).join('')}</div>
       ${all?`<div class="sok">✓ รับครบทุกรายการใน PO นี้แล้ว</div>${sBtn('home','กลับหน้าหลัก','Back to home','pri')}`
+        :allPrinted&&RECV_PRINT_ONLY?`<div class="sok">✓ พิมพ์ป้ายครบทุกรายการแล้ว แปะป้ายที่กล่องได้เลย</div>${sBtn('back','กลับไปเลือก PO ถัดไป','Back to the PO list','pri')}`
         :allPrinted?`<div class="swarn">พิมพ์ป้ายครบแล้ว ยังไม่นับว่ารับของ ให้แปะป้ายแล้ว<b>สแกนป้าย</b> ตรวจจำนวนตอนสแกน ระบบจึงบันทึกว่ารับแล้ว</div>${sBtn('cont','📷 รับของต่อเนื่อง','สแกนป้ายรัวๆ กล้องเปิดค้าง บันทึกรับทันที','ok')}${sBtn('go:scan','สแกนทีละกล่อง (แก้จำนวนได้)','Scan one label at a time','')}`:''}
       ${W.delAsk?`<div class="sdel"><b>ลบ PO ${esc(W.po)} (${ls.length} รายการ) ออกจากแผน?</b><span>ทุกเครื่องจะไม่เห็น PO นี้อีก ข้อมูลที่ลบจะเก็บไว้ในแท็บ Deleted ของ Google Sheet กู้คืนได้</span><div class="sdelb"><button class="sbtn" data-s="delno"><b>ยกเลิก</b></button><button class="sbtn danger" data-s="delyes"><b>ยืนยันลบ</b></button></div></div>`
         :`<button class="slink" data-s="delask">ลบ PO นี้ (ไม่ใช้แล้ว)</button>`}</div>`;
@@ -2756,7 +2777,7 @@ function stReceive(){
   const r = ls[W.li];
   if (W.step===2) {
     const short = W.qty < r.ordered, over = W.qty > r.ordered;
-    return `<div class="swrap">${sTop('นับจำนวน','Count the goods','back')}${sSteps(S4,2)}
+    return `<div class="swrap">${sTop('นับจำนวน','Count the goods','back')}${stp(2)}
       <div class="scard"><b class="big">${esc(r.desc)}</b><span>${r.item?esc(r.item):'ไม่มีรหัสไอเทม'} · PO ${esc(r.po)} Line ${esc(r.line)}</span>
       <div class="sexp">ต้องได้รับ <b>${esc(r.ordered)} ${esc(r.uom)}</b></div></div>
       <div class="sqty"><button data-s="q:-1" aria-label="ลด">−</button><input id="wqty" type="number" inputmode="numeric" min="0" value="${W.qty}"><button data-s="q:1" aria-label="เพิ่ม">+</button></div>
@@ -2769,7 +2790,7 @@ function stReceive(){
       ${sBtn('next','ยืนยันจำนวน','Confirm quantity','pri')}</div>`;
   }
   if (W.step===3) {
-    return `<div class="swrap">${sTop('พิมพ์ป้าย','Print label','back')}${sSteps(S4,3)}
+    return `<div class="swrap">${sTop('พิมพ์ป้าย','Print label','back')}${stp(3)}
       <div class="slabel">${label(sLbl(r, W.qty, W.box))}</div>
       ${(W.box||1)>1?`<p class="sunit">จะพิมพ์ ${W.box} ป้าย: กล่อง 1/${W.box} ถึง ${W.box}/${W.box} (แต่ละกล่องมี QR ของตัวเอง)</p>`:''}
       <div class="snote">${r.item?`ขั้นต่อไป: แปะป้ายบนกล่อง แล้ววางที่ <b>จุดรอจัดเก็บ</b>`:`ขั้นต่อไป: แปะป้ายบนกล่อง แล้ววางที่ <b>จุดรอจัดเก็บ</b> (ไม่มีรหัสไอเทม ใส่ตำแหน่งตอนเก็บ)`}</div>
@@ -3004,6 +3025,7 @@ function sAct(cmd){
   else if (c==='apq') { const [i,dd] = a.split(':'); AP.lines[+i].qty = Math.max(1,(+AP.lines[+i].qty||1)+(+dd)); }
   else if (c==='apsave') { return apSave(); }
   else if (c==='apxl') { return openForm('planImport',''); }
+  else if (c==='pf') { W.pf = a; }
   else if (c==='back' && W.flow==='addpo') { W.flow = 'receive'; W.step = 0; }
   else if (c==='back') { if (W.step>0) { W.step--; W.scan = null; } else sReset(); }
   else if (c==='po') { W.po = a; W.step = 1; W.poHits = null; if (a!==W.justAdded) W.addedMsg = ''; }
@@ -4117,4 +4139,4 @@ try { const ad = SY.on ? [] : JSON.parse(localStorage.getItem('dss-addedplan')||
 window.DSS = { S, W, P, NAV, GROUP, TITLE, IC, SY, AUTH, esc, sTop, nf, master, newId, head, panel, dKey, AuthError, sheetGet, sheetPost, IM, MA, loadMA };   /* for add-on files such as sreq.js */
 }
 </script>
-<script src="sreq.js?v=20261221g"></script>
+<script src="sreq.js?v=20261222a"></script>

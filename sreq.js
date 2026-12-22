@@ -54,9 +54,13 @@ function prOf(code){
   return { pr:pick[0], date:pick[1], qty:pick[3], uom:pick[4], status:pick[5], po:open.length ? '' : pick[6], due:pick[7]||'', n:ls.length };
 }
 const dm = d => { const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(d||''); return m ? `${+m[3]}/${+m[2]}` : esc(d||''); };
-const prChip = p => !p ? '' : p.po
-  ? `<span class="chip c-b prchip" title="PR ${esc(p.pr)} แปลงเป็น PO แล้ว รอ Ordered ขึ้นใน SL8${p.due?' · กำหนดส่ง '+dm(p.due):''}">PO ${esc(p.po)} · PR ${dm(p.date)}</span>`
-  : `<span class="chip c-g prchip" title="${esc(p.status)} · ${esc(p.qty)} ${esc(p.uom||'')}">PR ${esc(p.pr)} · เปิด ${dm(p.date)}</span>`;
+/* 22-Dec: the chip shows the PR number and the Due Date of the PR file (when it has one); red once past due with no Ordered yet */
+const isDay = d => /^\d{4}-\d\d-\d\d$/.test(String(d||''));
+const prLate = p => p && isDay(p.due) && p.due < dKey(new Date()) ? Math.round((Date.parse(dKey(new Date())) - Date.parse(p.due))/864e5) : 0;
+const prChip = p => { if (!p) return ''; const l = prLate(p), dd = isDay(p.due), tip = `PR ${esc(p.pr)} · เปิด ${dm(p.date)}${p.po?' · PO '+esc(p.po):''}${dd?' · Due '+dm(p.due):''} · ${esc(p.qty)} ${esc(p.uom||'')}`;
+  return l ? `<span class="chip c-r prchip" title="${tip} · เลย Due มา ${l} วัน ยังไม่มี Ordered">เลยกำหนด ${l} วัน · PR ${esc(p.pr)}</span>`
+    : p.po ? `<span class="chip c-b prchip" title="${tip} · แปลงเป็น PO แล้ว รอ Ordered ขึ้นใน SL8">สั่งแล้ว PR ${esc(p.pr)}${dd?' · Due '+dm(p.due):''}</span>`
+    : `<span class="chip c-g prchip" title="${tip}">PR ${esc(p.pr)} · ${dd?'Due '+dm(p.due):'เปิด '+dm(p.date)}</span>`; };
 
 /* ---------- PR tracks: ปุ่ม "เปิด PR แล้ว" on the Consumables page (Code.gs srPT), followed until the goods arrive ----------
    open (รอของ) -> ordered (SL8 Ordered > 0) -> recv (ของมาแล้ว: button, or SL8 Ordered back to 0 with more On Hand), or cancel.
@@ -68,10 +72,10 @@ const ptLate = t => ptOpen(t) && t.due && t.due < ptToday() ? Math.round((Date.p
 const ptCan = () => myRole() !== 'planning';
 const ptChip = t => { if (!t) return ''; const l = ptLate(t);
   return l ? `<span class="chip c-r prchip" title="PR ${esc(t.pr)} เลย Due ${dm(t.due)} มา ${l} วัน ยังไม่ได้ของ">เลยกำหนด ${l} วัน · PR ${esc(t.pr)}</span>`
-    : `<span class="chip c-b prchip" title="PR ${esc(t.pr)}${t.status==='ordered'?' · SL8 มี Ordered แล้ว':''}">${t.status==='ordered'?'สั่งแล้ว':'เปิด PR แล้ว'} · Due ${dm(t.due)}</span>`; };
+    : `<span class="chip c-b prchip" title="PR ${esc(t.pr)}${t.status==='ordered'?' · SL8 มี Ordered แล้ว':''}">${t.status==='ordered'?'สั่งแล้ว ':''}PR ${esc(t.pr)} · Due ${dm(t.due)}</span>`; };
 const prTag = code => { const t = ptOf(code); return t ? ptChip(t) : prChip(prOf(code)); };
 /* for staff: when the goods should come */
-const ptEta = code => { const t = ptOf(code); if (!t) return ''; const l = ptLate(t);
+const ptEta = code => { const t = ptOf(code) || (p => p && isDay(p.due) ? {due:p.due, file:1} : null)(prOf(code)); if (!t) return ''; const l = t.file ? prLate(t) : ptLate(t);   /* button Due first, else the PR file's Due */
   return l ? ` · <span class="chip c-r">ของยังไม่มา (เลย ${dm(t.due)})</span>` : ` · <span class="chip c-b">ของจะมาประมาณ ${dm(t.due)}</span>`; };
 
 /* ---------- data ---------- */
@@ -101,7 +105,7 @@ function redraw(){
 }
 function navBadge(){
   const it = NAV[0].items.find(x=>x[0]==='sreq'); if (it) { const n = SR.rows.filter(r=>r.status==='new' && canAct(r)).length; it[2] = n || ''; it[3] = n ? 'warn' : ''; }
-  const ct = NAV[0].items.find(x=>x[0]==='cctl'); if (ct && typeof ccRows==='function') { const n = ccRows().filter(r=>(r.st==='urgent' && !r.pr && !r.pt) || ptLate(r.pt)).length; ct[2] = n || ''; ct[3] = n ? 'warn' : ''; }   /* to open a PR, or a PR past its due date */
+  const ct = NAV[0].items.find(x=>x[0]==='cctl'); if (ct && typeof ccRows==='function') { const n = ccRows().filter(r=>(r.st==='urgent' && !r.pr && !r.pt) || r.late).length; ct[2] = n || ''; ct[3] = n ? 'warn' : ''; }   /* to open a PR, or a PR past its due date */
 }
 
 /* ---------- staff: one page, top to bottom: 1 item (suggestions while typing) > 2 low / out > 3 real count > send ---------- */
@@ -806,7 +810,7 @@ function ccRows(){
     r.req = openFor(r.item) || null;
     r.pt = ptOf(r.item);                     /* marked with "เปิด PR แล้ว": wins over the imported PR line */
     r.pr = r.pt ? null : prOf(r.item);
-    r.late = ptLate(r.pt);
+    r.late = r.pt ? ptLate(r.pt) : prLate(r.pr);   /* PR file lines past their Due count as late too */
   });
   CC.key = key; CC.rows = list; return list;
 }
@@ -904,7 +908,7 @@ function ptBox(r){
     const fld = (l, h) => `<label class="ptf"><span>${l}</span>${h}</label>`;
     const body = f.mode==='open' ? fld('เลข PR *', `<input id="ptpr" class="srin mono" value="${esc(r.pr?r.pr.pr:'')}" placeholder="M69..." autocomplete="off">`)
         + fld(`จำนวน (${u||'หน่วย'})`, `<input id="ptqty" class="srin mono" type="number" min="0" inputmode="decimal" value="${r.sug||''}">`)
-        + fld(`Due Date * <small>(LT ${r.L} วัน)</small>`, `<input id="ptdue" class="srin" type="date" value="${ptAddDays(r.L)}" min="${ptToday()}">`)
+        + (fd => fld(`Due Date * <small>(${fd ? 'จากไฟล์ PR' : 'LT ' + r.L + ' วัน'})</small>`, `<input id="ptdue" class="srin" type="date" value="${fd ? esc(fd) : ptAddDays(r.L)}"${fd && fd < ptToday() ? '' : ` min="${ptToday()}"`}>`))(r.pr && isDay(r.pr.due) ? r.pr.due : '')
         + fld('หมายเหตุ', `<input id="ptnote" class="srin" autocomplete="off">`)
       : f.mode==='due' ? fld('Due Date ใหม่ *', `<input id="ptdue" class="srin" type="date" value="${esc(t.due)}">`) + fld('เหตุผลที่เลื่อน *', `<input id="ptnote" class="srin" placeholder="เช่น ผู้ขายแจ้งของล่าช้า" autocomplete="off">`)
       : f.mode==='recv' ? fld('วันที่ของมา', `<input id="ptdate" class="srin" type="date" value="${ptToday()}" max="${ptToday()}">`) + fld(`จำนวนที่มา (${u||'หน่วย'})`, `<input id="ptqty" class="srin mono" type="number" min="0" inputmode="decimal" value="${esc(t.qty)}">`) + fld('หมายเหตุ', `<input id="ptnote" class="srin" autocomplete="off">`)
@@ -960,7 +964,7 @@ function ccDropdown(){
 function ccExcel(){
   const rows = ccView(); if (!rows.length) return toast('ไม่มีรายการ');
   const aoa = [['ITEM','Item Description','U/M','Vendor','กลุ่ม','ใช้/เดือน','ใช้/วัน','เดือนผิดปกติ','LT','Safety','Min','Max','On Hand','พอใช้ (วัน)','Ordered','To Order','Status','MOQ','Order Qty','Min (สูตรเดิม)','Max (สูตรเดิม)','แจ้งปัญหาสต็อก','PR','วันที่เปิด PR','PO','Due Date','สถานะ PR']]
-    .concat(rows.map(r=>[r.item, r.desc, r.uom, r.vendor, r.grp, +r.avg.toFixed(2), +r.day.toFixed(2), r.spikes.map(i=>r.months[i]).join(' '), r.lt, Math.round(r.ss), Math.round(r.min), Math.round(r.max), r.oh, r.days==null?null:Math.floor(r.days), r.ord, r.toOrder==null?null:Math.round(r.toOrder), CST[r.st][0]+(r.risk?' (จะขาดก่อนของมา)':''), r.moq, r.sug||null, Math.round(r.min0), Math.round(r.max0), r.req?(r.req.kind==='out'?'หมดแล้ว':'ใกล้หมด')+' '+r.req.qty:'', r.pt?r.pt.pr:r.pr?r.pr.pr:'', r.pt?String(r.pt.openAt).slice(0,10):r.pr?r.pr.date:'', r.pr?r.pr.po:'', r.pt?r.pt.due:r.pr?r.pr.due||'':'', r.pt?(r.late?'เลยกำหนด '+r.late+' วัน':r.pt.status==='ordered'?'สั่งแล้ว':'เปิด PR แล้ว'):'']));
+    .concat(rows.map(r=>[r.item, r.desc, r.uom, r.vendor, r.grp, +r.avg.toFixed(2), +r.day.toFixed(2), r.spikes.map(i=>r.months[i]).join(' '), r.lt, Math.round(r.ss), Math.round(r.min), Math.round(r.max), r.oh, r.days==null?null:Math.floor(r.days), r.ord, r.toOrder==null?null:Math.round(r.toOrder), CST[r.st][0]+(r.risk?' (จะขาดก่อนของมา)':''), r.moq, r.sug||null, Math.round(r.min0), Math.round(r.max0), r.req?(r.req.kind==='out'?'หมดแล้ว':'ใกล้หมด')+' '+r.req.qty:'', r.pt?r.pt.pr:r.pr?r.pr.pr:'', r.pt?String(r.pt.openAt).slice(0,10):r.pr?r.pr.date:'', r.pr?r.pr.po:'', r.pt?r.pt.due:r.pr?r.pr.due||'':'', r.pt?(r.late?'เลยกำหนด '+r.late+' วัน':r.pt.status==='ordered'?'สั่งแล้ว':'เปิด PR แล้ว'):r.pr?(r.late?'เลยกำหนด '+r.late+' วัน':r.pr.po?'สั่งแล้ว (PO '+r.pr.po+')':'เปิด PR แล้ว'):'']));
   loadXLSX().then(()=>{ const ws = XLSX.utils.aoa_to_sheet(aoa), wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Consumable'); XLSX.writeFile(wb, `ควบคุมวัสดุสิ้นเปลือง-${dKey(new Date())}.xlsx`); }).catch(e=>toast(e.message||String(e)));
 }
 const ccRedraw = () => { const t = document.getElementById('cctb'); if (t) { t.innerHTML = ccTable(); const sel = document.querySelector('[data-ccsort]'); if (sel) { const v = CC.sort+':'+CC.dir; sel.value = [...sel.options].some(o=>o.value===v) ? v : sel.options[0].value; } } else render(); };
