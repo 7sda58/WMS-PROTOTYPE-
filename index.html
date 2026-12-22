@@ -736,7 +736,16 @@ tr[data-q][hidden],.rxitem[hidden]{display:none}
 i.s-w,.rpst.s-w{background:#fff}i.s-g,.rpst.s-g{background:#cfeedd}i.s-a,.rpst.s-a{background:#ffe6a6}i.s-p,.rpst.s-p{background:#f7c5c1}i.s-x,.rpst.s-x{background:#e6e9ee}
 .rpst{display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;font-weight:600;border:1px solid #d5dbe5}
 table.rpt{font-size:12.5px}table.rpt th,table.rpt td{padding:6px 8px;white-space:nowrap;vertical-align:top}
-table.rpt td.rpd{white-space:normal;min-width:220px}table.rpt td.rpn{white-space:normal;min-width:140px}table.rpt td.rpr{white-space:normal;min-width:110px}
+.rpscroll{max-height:max(340px,calc(100vh - 250px));overflow:auto;overscroll-behavior:contain}
+table.rpt thead th{position:sticky;top:0;z-index:3;background:#eef1f6;box-shadow:0 1px 0 var(--line)}table.rpt thead th.y{background:#ffe066}
+table.rpt td.rpc{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:default}
+table.rpt td.rpd{max-width:300px;min-width:180px}table.rpt td.rpn{max-width:180px}table.rpt td.rpr{max-width:150px}
+table.rpt td.rpc.full{white-space:normal;overflow:visible}
+table.rpt th:nth-child(2),table.rpt tbody tr:not(.rpday) td:nth-child(2){position:sticky;left:0;z-index:2;background:#fff;box-shadow:1px 0 0 var(--line)}
+table.rpt thead th:nth-child(2){z-index:4;background:#eef1f6}
+table.rpt tbody tr.rp-g td:nth-child(2){background:#e3f5ea}table.rpt tbody tr.rp-a td:nth-child(2){background:#fff3d1}table.rpt tbody tr.rp-p td:nth-child(2){background:#fde2df}table.rpt tbody tr.rp-x td:nth-child(2){background:#f2f4f7}table.rpt tbody tr.rped td:nth-child(2){background:#eef4ff}
+.rpf{font:inherit;font-size:12.5px;color:inherit;border:1px solid #cfd6e2;background:#fff;border-radius:14px;padding:3px 10px;cursor:pointer;white-space:nowrap}
+.rpf.on{border-color:#1f56b8;background:#e8effc;color:#13284f;font-weight:700}
 table.rpt th.y{background:#ffe066;color:#3d3300}table.rpt td.y{background:#fff8d1}
 table.rpt .ssrc,table.rpt .surg,table.rpt .sedt{font-size:10.5px}
 tr.rp-g td,tr.rp-g td.y{background:#e3f5ea}tr.rp-a td,tr.rp-a td.y{background:#fff3d1}tr.rp-p td,tr.rp-p td.y{background:#fde2df}
@@ -3724,13 +3733,16 @@ const rpYellow = () => SY.on && (!loginReq() || ['supervisor','store','staff'].i
 const purId = r => ({po:String(r.po).trim(), line:+r.line||0, item:r.item||'', desc:r.desc||''});
 
 /* ===== shared table (page "แผนรับเข้า", Purchasing tab, staff mode) ===== */
-const RP = { day:'', q:'', edit:'', ed:null, busy:false };
+const RP = { day:'', q:'', f:'', edit:'', ed:null, busy:false };
 function rplanView(ctx){
   const days = rpDays(), today = dKey(new Date()), q = RP.q.trim().toLowerCase();
   if (!RP.day) RP.day = days.includes(today) ? today : (days[0] || today);
-  const L = rpRows().filter(r => q ? [r.po,r.item,r.desc,r.supplier,r.vendor].join(' ').toLowerCase().includes(q) : rpDay(r)===RP.day)
+  const L0 = rpRows().filter(r => q ? [r.po,r.item,r.desc,r.supplier,r.vendor].join(' ').toLowerCase().includes(q) : rpDay(r)===RP.day)
     .sort((a,b) => q ? (rpDay(a)<rpDay(b) ? 1 : rpDay(a)>rpDay(b) ? -1 : rpSort(a,b)) : rpSort(a,b));
-  const cnt = {w:0,g:0,a:0,p:0,x:0}; L.forEach(r=>cnt[rcvSt(r)]++);
+  const cnt = {w:0,g:0,a:0,p:0,x:0}; L0.forEach(r=>cnt[rcvSt(r)]++);
+  /* 22-Dec: tap a colour in the legend = show only those lines (tap again = all) */
+  const L = RP.f ? L0.filter(r=>rcvSt(r)===RP.f) : L0;
+  const legB = (k, l) => `<button class="rpf ${RP.f===k?'on':''}" data-rp="f:${k}"><i class="s-${k}"></i>${l} ${cnt[k]}</button>`;
   const chip = days.slice(0, 12); if (!chip.includes(RP.day)) chip.unshift(RP.day); if (!chip.includes(today)) chip.unshift(today);
   const W_ = rpWhite(), Y_ = rpYellow(), MAX = 400;
   let last = '';
@@ -3739,21 +3751,24 @@ function rplanView(ctx){
     return g + (RP.edit===planKey(r) ? rpEditRow(r, W_, Y_) : rpRow(r, W_, Y_)); }).join('');
   const bar = `<div class="rpbar"><div class="rpdays">${chip.sort().reverse().map(k=>`<button class="${!q&&k===RP.day?'on':''}" data-rp="day:${k}">${k===today?'วันนี้ ':''}${esc(dShort(k))}</button>`).join('')}</div>
     <label class="rpdate">วันอื่น <input type="date" id="rp_date" class="inp" value="${esc(RP.day)}"></label>
-    <input id="rp_q" class="inp rpq" placeholder="ค้นหา PO / รหัส / ชื่อ (ทุกวัน)" value="${esc(RP.q)}">
+    <input id="rp_q" class="inp rpq" autocomplete="off" placeholder="ค้นหา PO / รหัส / ชื่อ (ทุกวัน)" value="${esc(RP.q)}">
     <span class="rpdl"><button class="btn sm" data-rp="xl:day">${SV.dl}Excel แท็บนี้</button><button class="btn sm" data-rp="xl:all">${SV.dl}Excel ทุกวัน</button></span></div>
-    <div class="rpleg"><span><i class="s-w"></i>ยังไม่รับ ${cnt.w}</span><span><i class="s-g"></i>รับครบ ${cnt.g}</span><span><i class="s-a"></i>รับไม่ครบ ${cnt.a}</span><span><i class="s-p"></i>มีปัญหา ${cnt.p}</span>${cnt.x?`<span><i class="s-x"></i>ยกเลิก ${cnt.x}</span>`:''}
+    <div class="rpleg"><button class="rpf ${RP.f?'':'on'}" data-rp="f:">ทั้งหมด ${L0.length}</button>${legB('w','ยังไม่รับ')}${legB('g','รับครบ')}${legB('a','รับไม่ครบ')}${legB('p','มีปัญหา')}${cnt.x?legB('x','ยกเลิก'):''}
     <span class="rpwho">${!SY.on ? 'ยังไม่ได้เชื่อม Google Sheet: ดูได้อย่างเดียว' : W_ && Y_ ? 'แก้ได้ทั้งช่องขาวและช่องเหลือง' : W_ ? 'จัดซื้อ: แก้ได้เฉพาะช่องขาว' : Y_ ? 'สโตร์: แก้ได้เฉพาะช่องเหลือง' : 'ดูอย่างเดียว'}</span></div>`;
-  const tbl = L.length ? `<div class="scroll"><table class="t rpt"><thead><tr><th class="num">Line</th><th>PO</th><th>Item</th><th>Item Description</th><th class="num">Ordered</th><th>U/M</th><th>Vendor</th><th>Name</th><th>Due Date</th><th>Promise Date</th><th>Remark</th>
+  const tbl = L.length ? `<div class="scroll rpscroll"><table class="t rpt"><thead><tr><th class="num">Line</th><th>PO</th><th>Item</th><th>Item Description</th><th class="num">Ordered</th><th>U/M</th><th>Vendor</th><th>Name</th><th>Due Date</th><th>Promise Date</th><th>Remark</th>
       <th class="y">Actual Received</th><th class="y num">QtY</th><th class="y">U/M</th><th class="y">หมายเหตุรับ</th><th>สถานะ</th><th></th></tr></thead><tbody>${body}</tbody></table></div>
       ${L.length > MAX ? `<p class="pempty">แสดง ${MAX} จาก ${L.length} รายการ พิมพ์ค้นหาเพื่อให้แคบลง</p>` : ''}`
-    : `<p class="pempty">${q ? `ไม่พบ "${esc(RP.q)}"` : `ไม่มีรายการในแท็บ ${esc(dFull(RP.day))}`}</p>`;
+    : `<p class="pempty">${L0.length ? 'ไม่มีรายการสถานะนี้ กด ทั้งหมด เพื่อดูทุกรายการ' : q ? `ไม่พบ "${esc(RP.q)}"` : `ไม่มีรายการในแท็บ ${esc(dFull(RP.day))}`}</p>`;
   return panel(q ? `ผลค้นหา "${RP.q}"` : `แท็บ ${dFull(RP.day)}`, tbl, {sub:`${L.length} รายการ`, flush:true, tb:bar, style: ctx==='staff' ? 'margin:0' : ''});
 }
 function rpRow(r, W_, Y_){
   const st = rcvSt(r), k = planKey(r), can = W_ || (Y_ && st!=='x');
-  return `<tr class="rp-${st}"><td class="num">${esc(r.line)}</td><td class="mono nw">${esc(r.po)}${rpTags(r)}</td><td class="mono nw">${esc(r.item||'')}</td><td class="rpd">${esc(r.desc||'')}</td><td class="num">${esc(r.ordered??'')}</td><td>${esc(r.uom||'')}</td>
-    <td class="mono">${esc(r.vendor||'')}</td><td class="rpn">${esc(r.supplier||'')}</td><td class="nw">${esc(dShort(r.due))}</td><td class="nw">${esc(dShort(r.promise))}</td><td class="rpr">${esc(r.remark||'')}</td>
-    <td class="y nw">${esc(dShort(r.rcvDate))}</td><td class="y num">${esc(r.rcvQty??'')}</td><td class="y">${esc(r.rcvUom||'')}</td><td class="y rpr">${esc(r.rcvNote||'')}${r.rcvBy?`<div class="d">${esc(r.rcvBy)}</div>`:''}</td>
+  /* 22-Dec: one line per row (long text cut with "…", full text on hover / tap) so a day of 100+ lines stays easy to scroll */
+  const cut = (v, cls) => { const s = String(v??''); return `<td class="rpc ${cls}" title="${esc(s)}">${esc(s)}</td>`; };
+  const note = [r.rcvNote, r.rcvBy].filter(Boolean).join(' · ');
+  return `<tr class="rp-${st}"><td class="num">${esc(r.line)}</td><td class="mono nw">${esc(r.po)}${rpTags(r)}</td><td class="mono nw">${esc(r.item||'')}</td>${cut(r.desc,'rpd')}<td class="num">${esc(r.ordered??'')}</td><td>${esc(r.uom||'')}</td>
+    <td class="mono">${esc(r.vendor||'')}</td>${cut(r.supplier,'rpn')}<td class="nw">${esc(dShort(r.due))}</td><td class="nw">${esc(dShort(r.promise))}</td>${cut(r.remark,'rpr')}
+    <td class="y nw">${esc(dShort(r.rcvDate))}</td><td class="y num">${esc(r.rcvQty??'')}</td><td class="y">${esc(r.rcvUom||'')}</td>${cut(note,'y rpr')}
     <td class="nw"><span class="rpst s-${st}">${RCV_ST[st]}</span></td><td>${can && !RP.busy ? `<button class="btn sm" data-rp="edit:${esc(k)}">แก้</button>` : ''}</td></tr>`;
 }
 function rpEditRow(r, W_, Y_){
@@ -3820,9 +3835,11 @@ async function rpExcel(all){
   } catch(e) { toast('ดาวน์โหลดไม่ได้: ' + (e.message||e)); }
 }
 document.addEventListener('click', e => {
+  const cc = e.target.closest('td.rpc'); if (cc) { cc.classList.toggle('full'); return; }   /* tap a cut cell = show the whole text (phone has no hover) */
   const el = e.target.closest('[data-rp]'); if (!el) return;
   const s = el.dataset.rp, i = s.indexOf(':'), c = i<0 ? s : s.slice(0,i), a = i<0 ? '' : s.slice(i+1);
   if (c==='day') { RP.day = a; RP.q = ''; RP.edit = ''; }
+  else if (c==='f') { RP.f = RP.f===a ? '' : a; RP.edit = ''; }
   else if (c==='edit') { if (RP.edit===a) { RP.edit = ''; RP.ed = null; } else rpOpen(a); }
   else if (c==='cancel') { RP.edit = ''; RP.ed = null; }
   else if (c==='save') { rpSave(); return; }
