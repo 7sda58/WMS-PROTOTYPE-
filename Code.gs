@@ -7,7 +7,8 @@
  * Login: fill the "Users" tab (see the Login section below). Never put passwords in this file: the repo is public.
  */
 const TABS = {
-  Plan:      ['po','line','item','desc','ordered','uom','vendor','supplier','due','promise','remark','rqty','src','addedAt'],
+  Plan:      ['po','line','item','desc','ordered','uom','vendor','supplier','due','promise','remark','rqty','src','addedAt','wh','status','printedAt','printedBy','closedAt','updAt','updBy'],   // 22-Dec: wh = SL8 warehouse (SRC = Sriracha), rqty = SL8 Received, status = '' (open) | cancelled | closed
+  POLog:     ['at','user','action','po','line','item','field','old','new','note'],   // 22-Dec: every change to a Plan line by Purchasing / the daily file / the first label print
   ScanLog:   ['id','time','code','type','po','line','box','item','desc','qty','uom','planLoc','loc','onhand','status','note','device','savedAt','user'],
   Locations: ['item','location','note','updatedAt'],
   Items:     ['item','desc','unit','onhand','ordered'],
@@ -30,7 +31,8 @@ function reqNo_() {
 }
 
 /* ---------- Login ----------
- * Users live in the "Users" tab (user, pass, role = staff | supervisor, active = TRUE/FALSE, empty = active).
+ * Users live in the "Users" tab (user, pass, role = staff | supervisor | store | planning | purchasing, active = TRUE/FALSE, empty = active).
+ * store / planning = staff everywhere, plus the Admin page "แจ้งปัญหาสต็อก" (store: consumables, planning: production parts).
  * While the tab has no active user the web app stays open (no login), so the page keeps working until users are added.
  * Login returns a random token (kept 30 days in Script properties); the page stores only the token, never the password.
  * Deleting a user or setting active = FALSE locks that user out at the next sync. */
@@ -38,7 +40,7 @@ const TOKEN_DAYS = 30;
 const clean_ = v => String(v === undefined || v === null ? '' : v).trim();
 function users_() {
   return rows_('Users').filter(r => clean_(r.user) && clean_(r.pass) && !/^(false|0|no|n|ไม่|ปิด)$/i.test(clean_(r.active)))
-    .map(r => ({ user: clean_(r.user), pass: clean_(r.pass), role: /^sup/i.test(clean_(r.role)) ? 'supervisor' : 'staff' }));
+    .map(r => ({ user: clean_(r.user), pass: clean_(r.pass), role: /^sup/i.test(clean_(r.role)) ? 'supervisor' : /^store/i.test(clean_(r.role)) ? 'store' : /^plan/i.test(clean_(r.role)) ? 'planning' : /^purch/i.test(clean_(r.role)) ? 'purchasing' : 'staff' }));
 }
 function findUser_(list, name) { const n = clean_(name).toUpperCase(); return list.find(u => u.user.toUpperCase() === n); }
 function session_(token, list) {
@@ -308,6 +310,7 @@ function doPost(e) {
       });
       return out_({ ok: true, updated: n });
     }
+    if (/^po[A-Z]/.test(b.action || '')) return out_(poPost_(b, g.who, now));   // 22-Dec Purchasing (see poPost_)
     if (b.action === 'scan') {
       const ids = new Set(rows_('ScanLog').map(r => r.id));
       const add = (b.rows || []).filter(r => r.id && !ids.has(r.id)).map(r => Object.assign({}, r, { savedAt: now, user: who || r.user || '' }));
@@ -332,34 +335,8 @@ function doPost(e) {
       return out_({ ok: true, count: rows.length, itemsAt: now });
     }
     if (b.action === 'locs' || b.action === 'locsUp') {
-      // Add and update only: no row of Locations is ever removed, and a blank or "STOCK" never replaces a real location.
-      // The old location and the old note stay in the note column. ('locs' = pages that are still open on the old version.)
-      const ss = SpreadsheetApp.getActive(), h = TABS.Locations;
-      let sh = ss.getSheetByName('Locations');
-      if (!sh) { sh = ss.insertSheet('Locations'); sh.getRange(1, 1, 1, h.length).setValues([h]).setFontWeight('bold').setBackground('#e8edf5'); sh.setFrozenRows(1); }
-      const n = Math.max(sh.getLastRow() - 1, 0), v = n ? sh.getRange(2, 1, n, h.length).getDisplayValues() : [];
-      const s_ = x => String(x === undefined || x === null ? '' : x).trim(), real = x => x !== '' && !/^stock$/i.test(x);
-      const at = new Map();   // item -> the row the page uses (the last one that has a location)
-      v.forEach((r, i) => { const k = s_(r[0]).toLowerCase(); if (!k) return; const c = at.get(k); if (c === undefined || s_(r[1]) || !s_(v[c][1])) at.set(k, i); });
-      const add = [], ch = [], seen = new Set(); let same = 0, kept = 0;
-      (b.rows || []).forEach(r => {
-        const it = s_(r[0]), loc = s_(r[1]), k = it.toLowerCase(); if (!it || seen.has(k)) return; seen.add(k);
-        const i = at.get(k);
-        if (i === undefined) { add.push([it, loc, s_(b.file), now]); return; }
-        const cur = s_(v[i][1]);
-        if (cur.toUpperCase() === loc.toUpperCase()) { same++; return; }
-        if (!loc || (real(cur) && !real(loc))) { kept++; return; }
-        v[i] = [v[i][0], loc, [s_(b.file), cur ? 'เดิม: ' + cur : '', s_(v[i][2])].filter(x => x).join(' / ').slice(0, 500), now]; ch.push(i);
-      });
-      ch.sort((x, y) => x - y);
-      let runs = []; ch.forEach(i => { const l = runs[runs.length - 1]; if (l && i === l[1] + 1) l[1] = i; else runs.push([i, i]); });
-      if (runs.length > 200) runs = [[ch[0], ch[ch.length - 1]]];   // many scattered changes: write one block
-      runs.forEach(([x, y]) => sh.getRange(x + 2, 1, y - x + 1, h.length).setNumberFormat('@').setValues(v.slice(x, y + 1)));
-      if (add.length) {
-        const need = n + 1 + add.length - sh.getMaxRows(); if (need > 0) sh.insertRowsAfter(sh.getMaxRows(), need);
-        sh.getRange(n + 2, 1, add.length, h.length).setNumberFormat('@').setValues(add);
-      }
-      return out_({ ok: true, count: add.length + ch.length, added: add.length, updated: ch.length, same: same, kept: kept });
+      // see locsWrite_ ('locs' = pages that are still open on the old version)
+      return out_(locsWrite_(b.rows, b.file, now));
     }
     if (b.action === 'slot') {
       // Replace Slotting + SlotPairs (computed in the page from a SyteLine transaction export; no cost data)
@@ -453,23 +430,70 @@ function doPost(e) {
   }
 }
 
+/* Item locations (tab Locations). Add and update only: no row is ever removed, and a blank or "STOCK" never replaces a real location.
+   The old location and the old note stay in the note column. rows = [[item, location]], file = where the change came from.
+   Used by the Admin location import (locs / locsUp) and by an approved staff "แจ้งย้ายตำแหน่ง" (srSet moved). */
+function locsWrite_(rows, file, now) {
+  const ss = SpreadsheetApp.getActive(), h = TABS.Locations;
+  let sh = ss.getSheetByName('Locations');
+  if (!sh) { sh = ss.insertSheet('Locations'); sh.getRange(1, 1, 1, h.length).setValues([h]).setFontWeight('bold').setBackground('#e8edf5'); sh.setFrozenRows(1); }
+  const n = Math.max(sh.getLastRow() - 1, 0), v = n ? sh.getRange(2, 1, n, h.length).getDisplayValues() : [];
+  const s_ = x => String(x === undefined || x === null ? '' : x).trim(), real = x => x !== '' && !/^stock$/i.test(x);
+  const at = new Map();   // item -> the row the page uses (the last one that has a location)
+  v.forEach((r, i) => { const k = s_(r[0]).toLowerCase(); if (!k) return; const c = at.get(k); if (c === undefined || s_(r[1]) || !s_(v[c][1])) at.set(k, i); });
+  const add = [], ch = [], seen = new Set(); let same = 0, kept = 0;
+  (rows || []).forEach(r => {
+    const it = s_(r[0]), loc = s_(r[1]), k = it.toLowerCase(); if (!it || seen.has(k)) return; seen.add(k);
+    const i = at.get(k);
+    if (i === undefined) { add.push([it, loc, s_(file), now]); return; }
+    const cur = s_(v[i][1]);
+    if (cur.toUpperCase() === loc.toUpperCase()) { same++; return; }
+    if (!loc || (real(cur) && !real(loc))) { kept++; return; }
+    v[i] = [v[i][0], loc, [s_(file), cur ? 'เดิม: ' + cur : '', s_(v[i][2])].filter(x => x).join(' / ').slice(0, 500), now]; ch.push(i);
+  });
+  ch.sort((x, y) => x - y);
+  let runs = []; ch.forEach(i => { const l = runs[runs.length - 1]; if (l && i === l[1] + 1) l[1] = i; else runs.push([i, i]); });
+  if (runs.length > 200) runs = [[ch[0], ch[ch.length - 1]]];   // many scattered changes: write one block
+  runs.forEach(([x, y]) => sh.getRange(x + 2, 1, y - x + 1, h.length).setNumberFormat('@').setValues(v.slice(x, y + 1)));
+  if (add.length) {
+    const need = n + 1 + add.length - sh.getMaxRows(); if (need > 0) sh.insertRowsAfter(sh.getMaxRows(), need);
+    sh.getRange(n + 2, 1, add.length, h.length).setNumberFormat('@').setValues(add);
+  }
+  return { ok: true, count: add.length + ch.length, added: add.length, updated: ch.length, same: same, kept: kept };
+}
+
 /* ================= แจ้งขอ (staff report items running low / out, with the real count) =================
  * Tabs StockReq and Consumables are created on first use. Rows are never deleted: a status change edits
  * its row and adds a line to the "log" column. No prices or costs are stored here. */
 const SR_TABS = {
-  StockReq:    ['id','time','cat','item','desc','uom','kind','qty','sl8','ordered','sl8At','diff','note','user','device','status','pr','updAt','updBy','log'],
+  StockReq:    ['id','time','cat','item','desc','uom','kind','qty','sl8','ordered','sl8At','diff','note','user','device','status','pr','updAt','updBy','log','want','urg','why','newLoc','oldLoc','job','res','ask','askBy','askAt','ans','ansQty','ansLoc','ansBy','ansAt','src','cause','fix'],   // src = where Planning heard of it (line / staff / sl8, blank = staff form), cause = สาเหตุ, fix = การแก้ไข when closed;   // job = Job waiting for the part, res = how Admin handled it; ask* = Planning asks Store to check, ans* = Store's reply; want = qty staff ask to order, urg = urgent or blank, why = reason when a PR/PO is already open; kind "move" = แจ้งย้ายตำแหน่ง from oldLoc to newLoc
   Consumables: ['item','desc','uom','cat','active','vendor','lt','sslt','moq','use','months','impAt'],
-  PRLines:     ['key','pr','line','date','item','qty','uom','status','po','due','impAt','done']
+  PRLines:     ['key','pr','line','date','item','qty','uom','status','po','due','impAt','done'],
+  // PR the Store marks by hand on the Consumables page (ปุ่ม "เปิด PR แล้ว"), followed until the goods arrive.
+  // status open -> ordered (SL8 Ordered > 0) -> recv (button, or SL8 Ordered back to 0 with more On Hand), or cancel.
+  // due0 = the first due date, due = the latest (moved with a reason); oh0 = SL8 On Hand when the PR was marked.
+  PRTrack:     ['id','item','desc','uom','pr','qty','due','due0','note','status','openAt','openBy','ordAt','arrAt','arrQty','arrBy','oh0','reqId','updAt','updBy','log']
 };
+const PT_KEEP_DAYS = 60;                                           // closed PR tracks older than this are not sent to the page
 const PR_DAYS = 30;                                                // a PR line older than this is not shown any more
-const SR_STATUS = ['new','ack','pr','ordered','recv','cancel'];   // recv and cancel = closed
+const SR_STATUS = ['new','ack','pr','ordered','recv','cancel','moved','done','closed'];   // recv, cancel, moved and closed = closed (moved = a location move the Admin approved; done -> closed = production parts)
+const SR_KINDS = ['low','out','move','diff','lost','dmg','oth'];   // ใกล้หมด, หมด, ย้ายตำแหน่ง, ยอดไม่ตรง, หาไม่เจอ / ผิดที่, ชำรุด, อื่นๆ
+const SR_KTH = { low: 'ใกล้หมด', out: 'หมด', diff: 'ยอดไม่ตรง', lost: 'หาไม่เจอ', dmg: 'ชำรุด', move: 'ย้ายตำแหน่ง', oth: 'ปัญหาอื่น' };
+/* Planning (or Admin) may add reports without a count and ask Store to check; Store (or Admin, or a staff login) replies */
+const srAsker_ = who => !who || who.role === 'supervisor' || who.role === 'planning';
+const srAnswerer_ = who => !who || who.role !== 'planning';
+/* who may change a report: its own side, or Planning for any report Planning added itself (src set) */
+const srCanR_ = (who, r) => srCan_(who, r.cat) || (!!who && who.role === 'planning' && !!srStr_(r.src));
+const SR_SRC = { line: 'ไลน์ผลิตขาดของ', staff: 'พนักงานแจ้ง', sl8: 'เทียบรายงาน SL8' };
 const SR_KEEP_DAYS = 60;                                           // closed requests older than this are not sent to the page
 
 function srSheet_(name) {
   const ss = SpreadsheetApp.getActive(), h = SR_TABS[name];
   let sh = ss.getSheetByName(name);
-  if (!sh) {
-    sh = ss.insertSheet(name);
+  const isNew = !sh;
+  if (isNew) sh = ss.insertSheet(name);
+  if (sh.getMaxColumns() < h.length) sh.insertColumnsAfter(sh.getMaxColumns(), h.length - sh.getMaxColumns());   // a new tab has 26 columns, StockReq needs more
+  if (isNew) {
     sh.getRange(1, 1, 1, h.length).setValues([h]).setFontWeight('bold').setBackground('#e8edf5');
     sh.setFrozenRows(1);
     sh.getRange('A:A').setNumberFormat('@');
@@ -488,9 +512,12 @@ function srRows_(name) {
 const srStr_ = v => String(v === undefined || v === null ? '' : v).trim();
 const srNum_ = v => { const s = srStr_(v).replace(/,/g, ''); return s === '' || isNaN(+s) ? '' : +s; };
 const srSup_ = who => !who || who.role === 'supervisor';           // no login set up yet = open mode
-const SR_TH = { new: 'แจ้งใหม่', ack: 'รับทราบ', pr: 'เปิด PR แล้ว', ordered: 'สั่งแล้ว', recv: 'ของมาแล้ว', cancel: 'ยกเลิก' };
+/* who handles a report: an item on the Consumables list (cat consum) = Store, any other item (cat part) = Planning */
+const srSide_ = cat => srStr_(cat).toLowerCase() === 'part' ? 'plan' : 'store';
+const srCan_ = (who, cat) => srSup_(who) || (who.role === 'store' && srSide_(cat) === 'store') || (who.role === 'planning' && srSide_(cat) === 'plan');
+const SR_TH = { new: 'แจ้งใหม่', ack: 'รับทราบ', pr: 'เปิด PR แล้ว', ordered: 'สั่งแล้ว', recv: 'ของมาแล้ว', cancel: 'ยกเลิก', moved: 'ย้ายตำแหน่งแล้ว', done: 'จัดการแล้ว', closed: 'ปิดเรื่อง' };
 const srStamp_ = () => Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd HH:mm');   // log lines in Thai time
-const srOpen_ = r => r.status !== 'recv' && r.status !== 'cancel';
+const srOpen_ = r => r.status !== 'recv' && r.status !== 'cancel' && r.status !== 'moved' && r.status !== 'closed';
 
 function srItemsHash_(items) {
   return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify(items), Utilities.Charset.UTF_8));
@@ -509,7 +536,8 @@ function srGet_(q, who) {
     .map(r => { delete r._row; return r; });
   const items = srItemList_(), ih = srItemsHash_(items), p = PropertiesService.getScriptProperties();
   if ((p.getProperty('itemsAt') || '') !== (p.getProperty('prChk') || '') && p.getProperty('prAt')) srPrMark_();
-  return { ok: true, sreq: 1, reqs: reqs, items: q.ih === ih ? null : items, ih: ih, prs: srPrList_(),
+  if ((p.getProperty('itemsAt') || '') !== (p.getProperty('ptChk') || '')) srPtMark_();
+  return { ok: true, sreq: 1, reqs: reqs, items: q.ih === ih ? null : items, ih: ih, prs: srPrList_(), pts: srPtList_(),
     prAt: p.getProperty('prAt') || '', prFile: p.getProperty('prFile') || '',
     sup: srSup_(who), user: who ? who.user : '', role: who ? who.role : '' };
 }
@@ -551,11 +579,58 @@ function srWrite_(sh, rowNo, o) {
   sh.getRange(rowNo, 1, 1, h.length).setNumberFormat('@').setValues([h.map(k => srStr_(o[k]))]);
 }
 
+/* ---------- PR tracks (ปุ่ม "เปิด PR แล้ว" on the Consumables page) ---------- */
+const ptOpen_ = r => r.status === 'open' || r.status === 'ordered';
+function ptWrite_(sh, rowNo, o) {
+  const h = SR_TABS.PRTrack;
+  sh.getRange(rowNo, 1, 1, h.length).setNumberFormat('@').setValues([h.map(k => srStr_(o[k]))]);
+}
+/* open tracks + the ones closed in the last 60 days (for "ของมาแล้ว" and the KPI) */
+function srPtList_() {
+  if (!SpreadsheetApp.getActive().getSheetByName('PRTrack')) return [];
+  const cut = Date.now() - PT_KEEP_DAYS * 864e5;
+  return srRows_('PRTrack').filter(r => r.id && r.item && (ptOpen_(r) || !(Date.parse(r.updAt) < cut)))
+    .map(r => { delete r._row; return r; });
+}
+/* the staff report of the same item follows the PR: เปิด PR แล้ว -> สั่งแล้ว -> ของมาแล้ว (never moves backwards) */
+function ptReq_(item, st, line, user) {
+  const sh = srSheet_('StockReq'), K = srStr_(item).toUpperCase(), order = ['new', 'ack', 'pr', 'ordered', 'recv'];
+  const r = srRows_('StockReq').find(x => srStr_(x.item).toUpperCase() === K && srOpen_(x) && x.kind !== 'move' && srSide_(x.cat) === 'store');
+  if (!r || order.indexOf(r.status) < 0 || order.indexOf(r.status) >= order.indexOf(st)) return r ? r.id : '';
+  srWrite_(sh, r._row, Object.assign({}, r, { status: st, updAt: new Date().toISOString(), updBy: user,
+    log: [r.log, srStamp_() + ' ' + user + ' → ' + (SR_TH[st] || st) + ' ' + line].filter(Boolean).join('\n') }));
+  return r.id;
+}
+/* after a new SL8 On Hand import: Ordered > 0 = the PO is in SL8 (ordered); Ordered back to 0 with more On Hand than
+   when the PR was marked = the goods arrived (recv). Runs once per import (property ptChk). */
+function srPtMark_() {
+  const p = PropertiesService.getScriptProperties(); p.setProperty('ptChk', p.getProperty('itemsAt') || '');
+  if (!SpreadsheetApp.getActive().getSheetByName('PRTrack')) return 0;
+  const sh = srSheet_('PRTrack'), rows = srRows_('PRTrack').filter(r => r.id && ptOpen_(r));
+  if (!rows.length) return 0;
+  const sl8 = srSl8_(rows.map(r => r.item)), now = new Date().toISOString(), day = now.slice(0, 10); let k = 0;
+  rows.forEach(r => {
+    const s = sl8[srStr_(r.item).toUpperCase()]; if (!s) return;
+    let o = null;
+    if (r.status === 'open' && s[1] > 0) {
+      o = { status: 'ordered', ordAt: now, log: srStamp_() + ' SL8: Ordered ' + s[1] + ' → สั่งแล้ว' };
+      ptReq_(r.item, 'ordered', 'PR ' + r.pr + ' (SL8 Ordered ' + s[1] + ')', 'SL8');
+    } else if (r.status === 'ordered' && s[1] <= 0 && s[0] > (+r.oh0 || 0)) {
+      o = { status: 'recv', arrAt: day, arrQty: s[0] - (+r.oh0 || 0), arrBy: 'SL8', log: srStamp_() + ' SL8: Ordered 0, On Hand ' + (+r.oh0 || 0) + ' → ' + s[0] + ' → ของมาแล้ว' };
+      ptReq_(r.item, 'recv', 'PR ' + r.pr + ' ของเข้า SL8 แล้ว', 'SL8');
+    }
+    if (o) { ptWrite_(sh, r._row, Object.assign({}, r, o, { updAt: now, updBy: 'SL8', log: [r.log, o.log].filter(Boolean).join('\n') })); k++; }
+  });
+  return k;
+}
+
 function srPost_(b, who) {
   const now = new Date().toISOString(), user = who ? who.user : srStr_(b.user);
 
-  /* srAdd: staff report. rows = [{id, cat, item, kind: low|out, qty, note, device}]
-     The same item already open = that request is updated (latest count, "out" wins), so the store never gets two. */
+  /* srAdd: staff report (แจ้งปัญหาสต็อก). rows = [{id, item, kind: low|out|diff|lost|dmg|move, qty, note, device, want, urg, why, job, newLoc, oldLoc}]
+     cat is decided here, not by the page: an item on the Consumables list = its cat (Store), any other item = 'part' (Planning).
+     The same item already open = that report is updated (latest count, the more serious kind wins), so nobody gets two.
+     A location move (kind "move", newLoc required) is kept apart from the other reports of the same item. */
   if (b.action === 'srAdd') {
     const sh = srSheet_('StockReq'), all = srRows_('StockReq'), ids = new Set(all.map(r => r.id));
     const items = {}; srItemList_().forEach(r => items[r[0].toUpperCase()] = r);
@@ -564,39 +639,142 @@ function srPost_(b, who) {
     const sl8At = PropertiesService.getScriptProperties().getProperty('itemsAt') || '';
     let added = 0, merged = 0; const bad = [];
     rows.forEach(r => {
-      const code = srStr_(r.item), K = code.toUpperCase(), qty = srNum_(r.qty), kind = r.kind === 'out' ? 'out' : 'low';
-      if (qty === '' || qty < 0) { bad.push(code); return; }                    // the count is required
-      const it = items[K] || [code, '', '', srStr_(r.cat) || 'consum'], s = sl8[K];
-      const base = { qty: qty, kind: kind, sl8: s ? s[0] : '', ordered: s ? s[1] : '', sl8At: s ? sl8At : '', diff: s ? qty - s[0] : '' };
-      const open = all.find(x => x.item.toUpperCase() === K && srOpen_(x));
-      if (open) {
-        const o = Object.assign({}, open, base, {
-          kind: open.kind === 'out' || kind === 'out' ? 'out' : 'low',
+      const code = srStr_(r.item), K = code.toUpperCase(), qty = srNum_(r.qty), kind = SR_KINDS.indexOf(r.kind) >= 0 ? r.kind : 'low';
+      const mv = kind === 'move', newLoc = srStr_(r.newLoc).toUpperCase();
+      const task = srStr_(r.ask), asking = !!task && !mv && srAsker_(who);     // (old) Planning asks Store to check it
+      const src = SR_SRC[srStr_(r.src)] ? srStr_(r.src) : '', byPl = !!src && !mv && srAsker_(who);   // Planning records a problem itself, for the report
+      const plF = byPl ? { src: src, cause: srStr_(r.cause) } : {};
+      if ((qty === '' && !asking && !byPl) || qty < 0) { bad.push(code); return; }   // the count is required (Planning may leave it blank)
+      if (mv && (!newLoc || /^stock$/i.test(newLoc))) { bad.push(code); return; }   // a move needs a real location
+      const it = items[K] || [code, srStr_(r.desc), srStr_(r.uom), 'part'], s = sl8[K], job = srStr_(r.job).toUpperCase();
+      const base = { qty: qty, kind: kind, sl8: s ? s[0] : '', ordered: s ? s[1] : '', sl8At: s ? sl8At : '', diff: s && qty !== '' ? qty - s[0] : '' };
+      const askF = asking ? { ask: task, askBy: user, askAt: now, ans: '', ansQty: '', ansLoc: '', ansBy: '', ansAt: '' } : {};
+      const askL = asking ? ' ส่งให้ Store ตรวจ: ' + task : '';
+      const want = srNum_(r.want), urg = r.urg === 'urgent' ? 'urgent' : '', why = srStr_(r.why);
+      const ask = (want !== '' && want > 0 ? ' ขอสั่ง ' + want : '') + (urg ? ' ด่วน' : '') + (job ? ' Job ' + job : '') + (why ? ' เหตุผล: ' + why : '');
+      const RANK = { low: 1, oth: 2, diff: 2, dmg: 3, lost: 4, out: 5 };
+      const open = all.find(x => x.item.toUpperCase() === K && srOpen_(x) && (x.kind === 'move') === mv);
+      if (open && mv) {
+        const o = Object.assign({}, open, base, { kind: 'move', newLoc: newLoc, note: [open.note, srStr_(r.note)].filter(Boolean).join(' / '), updAt: now, updBy: user,
+          log: [open.log, srStamp_() + ' ' + user + ' แจ้งย้ายไป ' + newLoc + ' นับได้ ' + qty].filter(Boolean).join('\n') });
+        srWrite_(sh, open._row, o); Object.assign(open, o); merged++;
+      } else if (mv) {
+        const o = Object.assign({ id: srStr_(r.id), time: now, cat: it[3], item: it[0], desc: it[1], uom: it[2],
+          note: srStr_(r.note), user: user, device: srStr_(r.device), status: 'new', pr: '', updAt: now, updBy: user,
+          newLoc: newLoc, oldLoc: srStr_(r.oldLoc),
+          log: srStamp_() + ' ' + user + ' แจ้งย้ายจาก ' + (srStr_(r.oldLoc) || '-') + ' ไป ' + newLoc + ' นับได้ ' + qty }, base);
+        srWrite_(sh, sh.getLastRow() + 1, o); all.push(Object.assign({ _row: sh.getLastRow() }, o)); ids.add(o.id); added++;
+      } else if (open) {
+        if (qty === '') { base.qty = open.qty; base.diff = open.diff; }          // Planning's ask keeps the last real count
+        if (byPl && !plF.cause) delete plF.cause;                                 // keep the cause already set
+        const o = Object.assign({}, open, base, askF, plF, {
+          kind: (RANK[open.kind] || 1) >= RANK[kind] ? (open.kind || 'low') : kind,
           note: [open.note, srStr_(r.note)].filter(Boolean).join(' / '),
+          want: want !== '' && want > 0 ? want : open.want,
+          urg: open.urg === 'urgent' || urg ? 'urgent' : '',
+          why: [open.why, why].filter(Boolean).join(' / '),
+          job: job || open.job || '',
           updAt: now, updBy: user,
-          log: [open.log, srStamp_() + ' ' + user + ' นับได้ ' + qty].filter(Boolean).join('\n')
+          log: [open.log, srStamp_() + ' ' + user + ' แจ้ง' + (SR_KTH[kind] || kind) + (qty === '' ? '' : ' นับได้ ' + qty) + ask + askL].filter(Boolean).join('\n')
         });
         srWrite_(sh, open._row, o); Object.assign(open, o); merged++;
       } else {
         const o = Object.assign({ id: srStr_(r.id), time: now, cat: it[3], item: it[0], desc: it[1], uom: it[2],
           note: srStr_(r.note), user: user, device: srStr_(r.device), status: 'new', pr: '', updAt: now, updBy: user,
-          log: srStamp_() + ' ' + user + ' แจ้ง' + (kind === 'out' ? 'หมด' : 'ใกล้หมด') + ' นับได้ ' + qty }, base);
+          want: want !== '' && want > 0 ? want : '', urg: urg, why: why, job: job,
+          log: srStamp_() + ' ' + user + ' แจ้ง' + (SR_KTH[kind] || kind) + (qty === '' ? '' : ' นับได้ ' + qty) + ask + askL + (byPl ? ' ที่มา: ' + SR_SRC[src] : '') }, base, askF, plF);
         srWrite_(sh, sh.getLastRow() + 1, o); all.push(Object.assign({ _row: sh.getLastRow() }, o)); ids.add(o.id); added++;
       }
     });
     return { ok: true, added: added, merged: merged, bad: bad };
   }
 
-  /* srSet: Admin changes status (and PR number). { id, status, pr } */
+  /* srSet: Admin changes status (and PR number). { id, status, pr, res, cmt }
+     Store (consumables): new -> ack -> pr -> ordered -> recv, or cancel. Planning (production parts): new -> ack -> done (res) -> closed.
+     Supervisor may do both; store / planning only their own side (srCan_). res = how it was handled, cmt = a comment for the log.
+     status "moved" approves a location move: the new location is written to the Locations tab (add / update only, see locsWrite_). */
   if (b.action === 'srSet') {
-    if (!srSup_(who)) return { ok: false, error: 'role', msg: 'เฉพาะบัญชี Admin' };
+    if (who && ['supervisor', 'store', 'planning'].indexOf(who.role) < 0) return { ok: false, error: 'role', msg: 'เฉพาะบัญชี Admin / Store / Planning' };
     const st = srStr_(b.status);
     if (SR_STATUS.indexOf(st) < 0) return { ok: false, error: 'bad status' };
     const sh = srSheet_('StockReq'), r = srRows_('StockReq').find(x => x.id === srStr_(b.id));
     if (!r) return { ok: false, error: 'notfound', msg: 'ไม่พบรายการนี้ (อาจถูกแก้ในชีต)' };
-    const pr = b.pr === undefined ? r.pr : srStr_(b.pr);
-    const o = Object.assign({}, r, { status: st, pr: pr, updAt: now, updBy: user,
-      log: [r.log, srStamp_() + ' ' + user + ' → ' + (SR_TH[st] || st) + (pr && pr !== r.pr ? ' PR ' + pr : '')].filter(Boolean).join('\n') });
+    if (!srCanR_(who, r)) return { ok: false, error: 'role', msg: srSide_(r.cat) === 'plan' ? 'รายการพาร์ทผลิต ให้ Planning จัดการ' : 'รายการสิ้นเปลือง ให้ Store จัดการ' };
+    if (st === 'done' && !srStr_(b.res)) return { ok: false, error: 'res', msg: 'เลือกผลการจัดการก่อน' };
+    if (st === 'moved') {
+      if (r.kind !== 'move' || !r.newLoc) return { ok: false, error: 'bad status', msg: 'รายการนี้ไม่ใช่การแจ้งย้ายตำแหน่ง' };
+      if (!srOpen_(r)) return { ok: false, error: 'closed', msg: 'รายการนี้ปิดไปแล้ว' };
+      locsWrite_([[r.item, r.newLoc]], 'แจ้งย้ายโดย ' + (r.user || '-') + ' อนุมัติโดย ' + (user || '-'), now);
+    }
+    const pr = b.pr === undefined ? r.pr : srStr_(b.pr), res = b.res === undefined ? r.res : srStr_(b.res), cmt = srStr_(b.cmt);
+    const o = Object.assign({}, r, { status: st, pr: pr, res: res, updAt: now, updBy: user,
+      log: [r.log, srStamp_() + ' ' + user + ' → ' + (SR_TH[st] || st) + (pr && pr !== r.pr ? ' PR ' + pr : '') + (res && res !== r.res ? ' ผล: ' + res : '') + (cmt ? ' หมายเหตุ: ' + cmt : '')].filter(Boolean).join('\n') });
+    srWrite_(sh, r._row, o);
+    return { ok: true };
+  }
+
+  /* srClose: Planning closes a report with the cause and what was done. { id, cause, fix, pr, note } (cause and fix required)
+     srCause: set the cause of an open report. { id, cause } */
+  if (b.action === 'srClose' || b.action === 'srCause') {
+    if (who && ['supervisor', 'store', 'planning'].indexOf(who.role) < 0) return { ok: false, error: 'role', msg: 'เฉพาะบัญชี Admin / Store / Planning' };
+    const sh = srSheet_('StockReq'), r = srRows_('StockReq').find(x => x.id === srStr_(b.id));
+    if (!r) return { ok: false, error: 'notfound', msg: 'ไม่พบรายการนี้ (อาจถูกแก้ในชีต)' };
+    if (!srCanR_(who, r)) return { ok: false, error: 'role', msg: srSide_(r.cat) === 'plan' ? 'รายการพาร์ทผลิต ให้ Planning จัดการ' : 'รายการสิ้นเปลือง ให้ Store จัดการ' };
+    const cause = srStr_(b.cause), fix = srStr_(b.fix), pr = srStr_(b.pr), note = srStr_(b.note);
+    if (!cause) return { ok: false, error: 'cause', msg: 'เลือกสาเหตุก่อน' };
+    if (b.action === 'srCause') {
+      srWrite_(sh, r._row, Object.assign({}, r, { cause: cause, updAt: now, updBy: user,
+        log: [r.log, srStamp_() + ' ' + user + ' สาเหตุ: ' + cause].filter(Boolean).join('\n') }));
+      return { ok: true };
+    }
+    if (!fix) return { ok: false, error: 'fix', msg: 'เลือกการแก้ไขก่อน' };
+    if (!srOpen_(r)) return { ok: false, error: 'closed', msg: 'รายการนี้ปิดไปแล้ว' };
+    const o = Object.assign({}, r, { status: 'closed', cause: cause, fix: fix, res: fix, pr: pr || r.pr, updAt: now, updBy: user,
+      log: [r.log, srStamp_() + ' ' + user + ' → ปิดเรื่อง สาเหตุ: ' + cause + ' แก้ไข: ' + fix + (pr ? ' PR ' + pr : '') + (note ? ' หมายเหตุ: ' + note : '')].filter(Boolean).join('\n') });
+    srWrite_(sh, r._row, o);
+    return { ok: true };
+  }
+
+  /* srSide: send a report to the other side (Store <-> Planning), e.g. staff picked the wrong part. { id, to: 'part' | 'consum', cmt }
+     Only the side that has it now (or a supervisor) can pass it on. The report goes back to "new" for the other side. */
+  if (b.action === 'srSide') {
+    const sh = srSheet_('StockReq'), r = srRows_('StockReq').find(x => x.id === srStr_(b.id));
+    if (!r) return { ok: false, error: 'notfound', msg: 'ไม่พบรายการนี้ (อาจถูกแก้ในชีต)' };
+    if (!srCan_(who, r.cat)) return { ok: false, error: 'role', msg: 'ส่งต่อได้เฉพาะฝั่งที่ถือเรื่องอยู่' };
+    if (!srOpen_(r)) return { ok: false, error: 'closed', msg: 'รายการนี้ปิดไปแล้ว' };
+    const to = srStr_(b.to) === 'part' ? 'part' : 'consum';
+    if (srSide_(to) === srSide_(r.cat)) return { ok: true, same: true };
+    const cmt = srStr_(b.cmt);
+    const o = Object.assign({}, r, { cat: to, status: 'new', updAt: now, updBy: user,
+      log: [r.log, srStamp_() + ' ' + user + ' ส่งต่อให้ ' + (to === 'part' ? 'Planning' : 'Store') + (cmt ? ' หมายเหตุ: ' + cmt : '')].filter(Boolean).join('\n') });
+    srWrite_(sh, r._row, o);
+    return { ok: true };
+  }
+
+  /* srAsk: Planning (or Admin) asks Store to check a report: { id, ask }. A new ask clears the last reply (the log keeps it). */
+  if (b.action === 'srAsk') {
+    if (!srAsker_(who)) return { ok: false, error: 'role', msg: 'ส่งให้ Store ตรวจได้เฉพาะ Planning / Admin' };
+    const task = srStr_(b.ask); if (!task) return { ok: false, error: 'ask', msg: 'ใส่ข้อความถึง Store ก่อน' };
+    const sh = srSheet_('StockReq'), r = srRows_('StockReq').find(x => x.id === srStr_(b.id));
+    if (!r) return { ok: false, error: 'notfound', msg: 'ไม่พบรายการนี้ (อาจถูกแก้ในชีต)' };
+    if (!srOpen_(r)) return { ok: false, error: 'closed', msg: 'รายการนี้ปิดไปแล้ว' };
+    const o = Object.assign({}, r, { ask: task, askBy: user, askAt: now, ans: '', ansQty: '', ansLoc: '', ansBy: '', ansAt: '', updAt: now, updBy: user,
+      log: [r.log, srStamp_() + ' ' + user + ' ส่งให้ Store ตรวจ: ' + task].filter(Boolean).join('\n') });
+    srWrite_(sh, r._row, o);
+    return { ok: true };
+  }
+  /* srAns: Store replies to Planning's ask: { id, ans (result), qty (count found), loc (where it was found), note } */
+  if (b.action === 'srAns') {
+    if (!srAnswerer_(who)) return { ok: false, error: 'role', msg: 'บัญชี Planning ตอบแทน Store ไม่ได้' };
+    const ans = srStr_(b.ans), qty = srNum_(b.qty), loc = srStr_(b.loc).toUpperCase(), note = srStr_(b.note);
+    if (!ans) return { ok: false, error: 'ans', msg: 'เลือกผลการตรวจก่อน' };
+    if (qty === '' || qty < 0) return { ok: false, error: 'qty', msg: 'ใส่จำนวนที่นับได้จริงก่อน' };
+    const sh = srSheet_('StockReq'), r = srRows_('StockReq').find(x => x.id === srStr_(b.id));
+    if (!r) return { ok: false, error: 'notfound', msg: 'ไม่พบรายการนี้ (อาจถูกแก้ในชีต)' };
+    if (!r.ask) return { ok: false, error: 'noask', msg: 'รายการนี้ Planning ยังไม่ได้ส่งให้ตรวจ' };
+    const full = ans + (note ? ' · ' + note : '');
+    const o = Object.assign({}, r, { ans: full, ansQty: qty, ansLoc: loc, ansBy: user, ansAt: now, updAt: now, updBy: user,
+      log: [r.log, srStamp_() + ' ' + user + ' Store ตอบ: ' + full + ' นับได้ ' + qty + (loc ? ' ที่ ' + loc : '')].filter(Boolean).join('\n') });
     srWrite_(sh, r._row, o);
     return { ok: true };
   }
@@ -655,6 +833,122 @@ function srPost_(b, who) {
     PropertiesService.getScriptProperties().setProperties({ prAt: new Date().toISOString(), prFile: srStr_(b.file) });
     const done = srPrMark_();
     return { ok: true, added: add.length, updated: upd, done: done };
+  }
+  /* srPT: the Store marks / follows a PR of a consumable by hand.
+     op open   { item, pr, qty, due, note }  ปุ่ม "เปิด PR แล้ว" (pr and due required; one open PR per item)
+     op due    { id, due, note }             เลื่อน Due (the reason goes to the log)
+     op recv   { id, date, qty, note }       ของมาแล้ว
+     op cancel { id, note }                  ยกเลิก
+     Dates are yyyy-mm-dd. Rows are never deleted. No prices or costs. */
+  if (b.action === 'srPT') {
+    if (who && !srCan_(who, 'consum')) return { ok: false, error: 'role', msg: 'เฉพาะบัญชี Admin / Store' };
+    const sh = srSheet_('PRTrack'), all = srRows_('PRTrack'), op = srStr_(b.op), note = srStr_(b.note);
+    const isDay = s => /^\d{4}-\d\d-\d\d$/.test(s);
+    if (op === 'open') {
+      const item = srStr_(b.item), pr = srStr_(b.pr).toUpperCase(), due = srStr_(b.due), qty = srNum_(b.qty);
+      if (!item) return { ok: false, error: 'item', msg: 'ไม่มีรหัสสินค้า' };
+      if (!pr) return { ok: false, error: 'pr', msg: 'ใส่เลข PR ก่อน' };
+      if (!isDay(due)) return { ok: false, error: 'due', msg: 'ใส่ Due Date ก่อน' };
+      const K = item.toUpperCase();
+      if (all.some(r => srStr_(r.item).toUpperCase() === K && ptOpen_(r))) return { ok: false, error: 'dup', msg: 'รายการนี้มี PR ที่ยังไม่ปิดอยู่แล้ว' };
+      const it = srItemList_().find(r => r[0].toUpperCase() === K) || [item, '', ''], s = srSl8_([item])[K];
+      const line = 'เปิด PR ' + pr + (qty !== '' ? ' จำนวน ' + qty : '') + ' Due ' + due + (note ? ' หมายเหตุ: ' + note : '');
+      const reqId = ptReq_(it[0], 'pr', 'PR ' + pr + ' Due ' + due, user);
+      const o = { id: 'PT' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36), item: it[0], desc: it[1], uom: it[2],
+        pr: pr, qty: qty, due: due, due0: due, note: note, status: 'open', openAt: now, openBy: user, oh0: s ? s[0] : '',
+        reqId: reqId, updAt: now, updBy: user, log: srStamp_() + ' ' + user + ' ' + line };
+      ptWrite_(sh, sh.getLastRow() + 1, o);
+      return { ok: true, id: o.id };
+    }
+    const r = all.find(x => x.id === srStr_(b.id));
+    if (!r) return { ok: false, error: 'notfound', msg: 'ไม่พบรายการนี้ (อาจถูกแก้ในชีต)' };
+    if (!ptOpen_(r)) return { ok: false, error: 'closed', msg: 'รายการนี้ปิดไปแล้ว' };
+    let o;
+    if (op === 'due') {
+      const due = srStr_(b.due); if (!isDay(due)) return { ok: false, error: 'due', msg: 'ใส่ Due Date ใหม่ก่อน' };
+      if (!note) return { ok: false, error: 'note', msg: 'ใส่เหตุผลที่เลื่อนก่อน' };
+      o = { due: due, line: 'เลื่อน Due ' + r.due + ' → ' + due + ' เหตุผล: ' + note };
+    } else if (op === 'recv') {
+      const day = isDay(srStr_(b.date)) ? srStr_(b.date) : now.slice(0, 10), qty = srNum_(b.qty);
+      o = { status: 'recv', arrAt: day, arrQty: qty, arrBy: user, line: 'ของมาแล้ว ' + day + (qty !== '' ? ' จำนวน ' + qty : '') + (note ? ' หมายเหตุ: ' + note : '') };
+      ptReq_(r.item, 'recv', 'PR ' + r.pr + ' ของมาแล้ว ' + day, user);
+    } else if (op === 'cancel') {
+      o = { status: 'cancel', line: 'ยกเลิก PR' + (note ? ' เหตุผล: ' + note : '') };
+    } else return { ok: false, error: 'op' };
+    const line = o.line; delete o.line;
+    ptWrite_(sh, r._row, Object.assign({}, r, o, { updAt: now, updBy: user, log: [r.log, srStamp_() + ' ' + user + ' ' + line].filter(Boolean).join('\n') }));
+    return { ok: true };
+  }
+  return { ok: false, error: 'unknown action' };
+}
+
+/* ---------- Purchasing (22-Dec) ----------
+ * Role purchasing (and supervisor) keeps the Plan tab in step with SL8: upload the PO Lines export (poUp), move dates /
+ * cancel / close lines (poSet), add urgent lines by PR number (poAdd, po = M69...). The store's first label print of a line
+ * sets printedAt / printedBy (poPrint, any login). Rows are never removed: a line gone from the SL8 file becomes status 'closed'
+ * only when Purchasing ticks it. Every change is written to the POLog tab. The page sends no cost column. */
+const poCan_ = who => !who || who.role === 'supervisor' || who.role === 'purchasing';
+function planSh_() {
+  const ss = SpreadsheetApp.getActive(), h = TABS.Plan; let sh = ss.getSheetByName('Plan');
+  if (!sh) sh = ss.insertSheet('Plan');
+  if (sh.getLastColumn() < h.length || sh.getLastRow() < 1) sh.getRange(1, 1, 1, h.length).setValues([h]).setFontWeight('bold').setBackground('#e8edf5');
+  return sh;
+}
+function poPost_(b, who, now) {
+  const user = who ? who.user : (clean_(b.user) || 'web'), sh = planSh_(), h = TABS.Plan, last = sh.getLastRow();
+  const v = last > 1 ? sh.getRange(2, 1, last - 1, h.length).getDisplayValues() : [];
+  const c = k => h.indexOf(k), obj = r => { const o = {}; h.forEach((k, j) => o[k] = r[j]); return o; };
+  const at = {}; v.forEach((r, i) => { const k = key_(obj(r)); if (!(k in at)) at[k] = i; });
+  const log = [], dirty = new Set();
+  const lg = (o, act, f, old, nw, note) => log.push({ at: now, user: user, action: act, po: o.po, line: o.line, item: o.item, field: f, old: old, new: nw, note: note || '' });
+  const set = (i, f, val, act, note) => { val = clean_(val); const old = v[i][c(f)]; if (old === val) return false;
+    v[i][c(f)] = val; dirty.add(i); lg(obj(v[i]), act, f, old, val, note); return true; };
+  const save = add => { dirty.forEach(i => sh.getRange(i + 2, 1, 1, h.length).setNumberFormat('@').setValues([v[i]])); if (add && add.length) append_('Plan', add); append_('POLog', log); };
+  if (b.action === 'poPrint') {   // rows [{po, line, item, at}]: only the first print of a line is kept
+    let n = 0;
+    (b.rows || []).forEach(r => { const i = at[key_(r)]; if (i === undefined || v[i][c('printedAt')]) return;
+      set(i, 'printedAt', r.at || now, 'print'); v[i][c('printedBy')] = user; n++; });
+    save(); return { ok: true, printed: n };
+  }
+  if (!poCan_(who)) return { ok: false, error: 'role', msg: 'Purchasing or Admin accounts only' };
+  if (b.action === 'poSet') {     // rows [{po, line, item, promise?, due?, ordered?, remark?, status?, note?}]
+    let n = 0;
+    (b.rows || []).forEach(r => { const i = at[key_(r)]; if (i === undefined) return; let ch = false;
+      ['promise', 'due', 'ordered', 'remark', 'status'].forEach(f => {
+        if (r[f] === undefined || r[f] === null) return;
+        if (f === 'status' && ['', 'cancelled', 'closed'].indexOf(clean_(r[f])) < 0) return;
+        if (set(i, f, r[f], 'edit', r.note)) ch = true; });
+      if (!ch) return;
+      if (r.status !== undefined) v[i][c('closedAt')] = clean_(r.status) ? now : '';
+      v[i][c('updAt')] = now; v[i][c('updBy')] = user; n++; });
+    save(); return { ok: true, updated: n };
+  }
+  if (b.action === 'poAdd') {     // urgent line by PR number (po M69...) or a PO line missing from the file
+    const add = [];
+    (b.rows || []).forEach(r => { const o = {}; h.forEach(k => o[k] = r[k] == null ? '' : clean_(r[k]));
+      if (!o.po || !(o.item || o.desc)) return; const k = key_(o); if (k in at) return; at[k] = -1;
+      Object.assign(o, { addedAt: now, src: /^M69/i.test(o.po) ? 'M69' : 'Purchasing', status: '', printedAt: '', printedBy: '', closedAt: '', updAt: now, updBy: user });
+      add.push(o); lg(o, 'add', 'ordered', '', o.ordered, o.src); });
+    save(add); return { ok: true, added: add.length };
+  }
+  if (b.action === 'poUp') {      // SL8 PO Lines export, already cut to the plan columns by the page
+    const seen = new Set(), add = []; let upd = 0, closed = 0;
+    (b.rows || []).forEach(r => { const k = key_(r); seen.add(k); const i = at[k];
+      if (i === undefined) { const o = {}; h.forEach(f => o[f] = r[f] == null ? '' : clean_(r[f]));
+        Object.assign(o, { addedAt: now, src: 'SL8', status: '', printedAt: '', printedBy: '', closedAt: '', updAt: '', updBy: '' });
+        add.push(o); at[k] = -1; lg(o, 'add', 'ordered', '', o.ordered, b.file || 'SL8'); return; }
+      if (i < 0) return;
+      let ch = false; const manual = !!v[i][c('updAt')];   // a date moved on the web (or a line added there) wins over the file
+      ['desc', 'ordered', 'uom', 'vendor', 'supplier', 'due', 'rqty', 'wh'].forEach(f => {
+        if (r[f] == null || (clean_(r[f]) === '' && f !== 'rqty')) return;
+        if (set(i, f, r[f], 'file', b.file)) ch = true; });
+      if (!manual && clean_(r.promise) && set(i, 'promise', r.promise, 'file', b.file)) ch = true;
+      if (v[i][c('status')] === 'closed' && set(i, 'status', '', 'file', 'back in SL8')) { v[i][c('closedAt')] = ''; ch = true; }
+      if (ch) upd++; });
+    if (b.closeMissing) v.forEach((r, i) => { const o = obj(r);
+      if (seen.has(key_(o)) || clean_(o.status) || !/^\d+$/.test(clean_(o.po))) return;   // M69 lines stay until Purchasing closes them
+      set(i, 'status', 'closed', 'file', 'not in ' + (b.file || 'SL8 file')); v[i][c('closedAt')] = now; closed++; });
+    save(add); return { ok: true, added: add.length, updated: upd, closed: closed };
   }
   return { ok: false, error: 'unknown action' };
 }

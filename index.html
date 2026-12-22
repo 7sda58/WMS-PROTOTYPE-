@@ -722,6 +722,27 @@ tr[data-q][hidden],.rxitem[hidden]{display:none}
   @keyframes pgin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 }
 @media(prefers-reduced-motion:reduce){.app,.navpill.anim{transition:none!important}}
+/* 22-Dec Purchasing page + store tags */
+.pkps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.pkp{border:1px solid var(--line);background:#fff;border-radius:8px;padding:10px 12px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:2px}
+.pkp b{font-size:22px;line-height:1.1}.pkp span{font-size:12px;color:var(--mut)}
+.pkp.r b{color:var(--r)}.pkp.b b{color:var(--bl)}.pkp.a b{color:var(--a)}.pkp.n b{color:var(--gr)}
+.pkp:hover{border-color:#c9d1dd;background:#f6f8fb}
+table.pur td{vertical-align:top}table.pur .pdesc{font-size:12px;color:var(--mut);max-width:320px}
+table.pur .d,.pupd .d,.pform~.d{font-size:11.5px;color:var(--mut)}
+tr.pured td{background:#f3f7fd}tr.pured2 td{background:#f3f7fd;border-top:0}
+.pedit,.pform{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.pedit label,.pform label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mut)}
+.pedit label.w{flex:1;min-width:200px}.pform label{min-width:170px;flex:1}
+.pea{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.pempty{padding:16px;color:var(--mut);margin:0}
+.pg3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.pg3 h4{margin:6px 0;font-size:13px;display:flex;gap:6px;align-items:center}
+.plist{margin:0;padding-left:18px;font-size:12.5px;max-height:320px;overflow:auto}.plist li{margin:3px 0}
+.pchk{display:flex;gap:6px;align-items:flex-start;font-size:12.5px;margin-top:8px;background:var(--ab);padding:8px;border-radius:6px}
+.ssrc,.surg{display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;border-radius:8px;margin-left:4px;vertical-align:middle}
+.ssrc{background:#e7e9ee;color:#475266}.surg{background:#fde8d4;color:#b4530a}
+@media (max-width:980px){.pkps{grid-template-columns:repeat(2,minmax(0,1fr))}.pg3{grid-template-columns:1fr}}
 </style>
 
 <div class="app">
@@ -2657,12 +2678,14 @@ const lineDone = (r, i) => (r.ordered>0 && r.received>=r.ordered) || lineScanned
 /* "Printed" marks (this device, kept 30 days): shows "พิมพ์แล้ว รอสแกนรับ" until the label is scanned */
 const PRN = (()=>{ try { const o = JSON.parse(localStorage.getItem('dss-printed')||'{}'), t = Date.now() - 30*864e5; Object.keys(o).forEach(k=>{ if (!(o[k] > t)) delete o[k]; }); return o; } catch(e) { return {}; } })();
 const prnKey = r => String(r.po).trim() + '|' + r.line;
-const isPrinted = r => !!PRN[prnKey(r)];
+/* 22-Dec: the first print of a line is also saved in the Sheet (Plan.printedAt, action poPrint), so every device and Purchasing see it */
+const prnT = r => PRN[prnKey(r)] || (r.printedAt ? (Date.parse(r.printedAt) || 1) : 0);
+const isPrinted = r => !!prnT(r);
 /* 22-Dec: receiving only prints and sticks PO labels (no scan-receive yet). true = staff home and the PO list show print status, not receive status.
-   "Printed" is remembered on this device only (localStorage dss-printed, 30 days). A received line counts as printed. */
+   "Printed" is kept on this device (localStorage dss-printed, 30 days) and in the Sheet (Plan.printedAt). A received line counts as printed. */
 const RECV_PRINT_ONLY = true;
 const prnTime = t => { const d = new Date(t), p = n => String(n).padStart(2,'0'); return (dKey(d)===dKey(new Date()) ? 'วันนี้' : p(d.getDate())+'/'+p(d.getMonth()+1)) + ' ' + p(d.getHours())+':'+p(d.getMinutes()); };
-const poPrn = x => { const ts = x.ls.map((r,i)=>PRN[prnKey(r)] || (lineDone(r,i) ? -1 : 0)); return {n: ts.filter(Boolean).length, t: Math.max(0, ...ts)}; };
+const poPrn = x => { const ts = x.ls.map((r,i)=>prnT(r) || (lineDone(r,i) ? -1 : 0)); return {n: ts.filter(Boolean).length, t: Math.max(0, ...ts)}; };
 /* Reprint: a package ID contains its print date, so a reprint must reuse the ORIGINAL date and boxes. With today's date a received box would look new and could be received twice. */
 const PLOG = (()=>{ try { const o = JSON.parse(localStorage.getItem('dss-printlog')||'{}'), t = Date.now() - 90*864e5; Object.keys(o).forEach(k=>{ if (!(o[k] && o[k].t > t)) delete o[k]; }); return o; } catch(e) { return {}; } })();
 function logPrint(r, qty, boxes){ PLOG[prnKey(r)+'|'+YMD] = {ymd:YMD, qty, boxes, t:Date.now()}; try { localStorage.setItem('dss-printlog', JSON.stringify(PLOG)); } catch(e) {} }
@@ -2672,14 +2695,16 @@ function origPrint(r){   /* label as first printed: scanned codes first (shared 
   const sc = SL.filter(x=>String(x.po)===String(r.po) && x.line==r.line).map(x=>/^PKG-(\d{6})-\d+-\d+-(\d+)$/i.exec(String(x.code||''))).filter(Boolean);
   if (sc.length) { const ymd = sc[sc.length-1][1], same = PLOG[prnKey(r)+'|'+ymd]; return {ymd, qty: same ? same.qty : null, boxes: Math.max(same ? same.boxes : 1, ...sc.filter(m=>m[1]===ymd).map(m=>+m[2]))}; }
   if (rec) return rec;
-  const t = PRN[prnKey(r)]; return t ? {ymd:dKey(new Date(t)).slice(2).replace(/-/g,''), qty:null, boxes:1} : null;
+  const t = prnT(r); return t ? {ymd:dKey(new Date(t)).slice(2).replace(/-/g,''), qty:null, boxes:1} : null;
 }
 function reprint(rows, name){
   const jobs = rows.map(r=>({r, o:origPrint(r)})).filter(j=>j.o);
   if (!jobs.length) return toast('ยังไม่พบประวัติการพิมพ์ของรายการนี้');
   return printLabels(jobs.map(({r,o})=>({l:{...sLbl(r, o.qty ?? (r.received||r.ordered||r.plan), o.boxes), ymd:o.ymd, re:true}, boxes:o.boxes})), name+'-reprint');
 }
-function markPrinted(rows){ const t = Date.now(); rows.forEach(r=>{ PRN[prnKey(r)] = t; }); try { localStorage.setItem('dss-printed', JSON.stringify(PRN)); } catch(e) {} }
+function markPrinted(rows){ const t = Date.now(); rows.forEach(r=>{ PRN[prnKey(r)] = t; }); try { localStorage.setItem('dss-printed', JSON.stringify(PRN)); } catch(e) {}
+  const first = rows.filter(r=>!r.printedAt); first.forEach(r=>{ r.printedAt = new Date(t).toISOString(); });   /* Sheet keeps only the first print */
+  if (first.length && typeof queue==='function') queue('poPrint', first.map(r=>({po:String(r.po).trim(), line:+r.line||0, item:r.item||'', desc:r.desc||'', at:new Date(t).toISOString()}))); }
 const dKey = d => d ? `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}` : '';
 const sDay = () => W.day || dKey(new Date());
 function poDays(){ const c = new Map(); [...new Set(M.incomingPlan.map(r=>r.po))].map(poInfo).forEach(x=>{ new Set(x.lk).forEach(k=>{ if (k) c.set(k, (c.get(k)||0) + 1); }); }); return [...c.entries()].sort((a,b)=>a[0]<b[0]?1:-1); }
@@ -2724,7 +2749,7 @@ function staffHome(){
   ${Q_('data-s="go:store"', '#6a3fb5', '<path d="M3 21V9l9-6 9 6v12"/><path d="M7 21v-8h10v8M7 17h10"/>', 'จัดเก็บ', nWait ? `รอเก็บ ${nWait} กล่อง` : 'ไม่มีกล่องรอเก็บ')}
   ${Q_('data-s="go:sreq"', '#c2410c', '<path d="M4 10v4h3l6 4V6L7 10z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/>', 'แจ้งปัญหาสต็อก', window.srOpenCount && srOpenCount() ? `ที่ฉันแจ้งค้าง ${srOpenCount()} รายการ` : 'ของหมด / ยอดไม่ตรง / หาไม่เจอ', false, ' last')}
   </div>
-  <p class="sfoot">ฝ่ายรับ: เลือก PO → พิมพ์ป้าย → แปะที่กล่อง · ระบบจำว่า PO ไหนพิมพ์แล้วไว้ในเครื่องนี้</p></div>`;
+  <p class="sfoot">ฝ่ายรับ: เลือก PO → พิมพ์ป้าย → แปะที่กล่อง · สถานะพิมพ์แล้วบันทึกลง Google Sheet ทุกเครื่องและจัดซื้อเห็นเหมือนกัน</p></div>`;
   }
   return `<div class="swrap"><div class="shead"><span>เลือกงานที่ต้องการ</span><button class="sqr" data-s="go:findqr" title="พิมพ์ QR ค้นหาไอเทม และ QR เก็บของ ไปแปะตามจุด"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM18 18h3v3h-3z"/></svg>พิมพ์ QR</button></div>
   <div class="shome">
@@ -2756,7 +2781,7 @@ function stReceive(){
       ${RECV_PRINT_ONLY && PI0.length ? `<div class="sseg spf">${[['all','ทั้งหมด'],['no','ยังไม่พิมพ์'],['yes','พิมพ์แล้ว']].map(([k,l])=>`<button class="${(W.pf||'all')===k?'on':''}" data-s="pf:${k}">${l} (${PI0.filter(x=>pfOk(x,k)).length})</button>`).join('')}</div>` : ''}
       ${pos.length?'':`<p class="sfoot">${RECV_PRINT_ONLY&&PI0.length?'ไม่มี PO ในตัวกรองนี้ กด ทั้งหมด เพื่อดูทุก PO':LT?'ไม่มี PO ค้างรับ':'ไม่มี PO นัดส่งวันนี้ในแผน (ถ้าเพิ่งเพิ่มแผน ให้กดปุ่ม Sheet มุมบนขวาเพื่อดึงข้อมูลล่าสุด)'}</p>`}
       <p class="shint">ติ๊ก ☐ ด้านซ้ายเพื่อเลือกหลาย PO แล้วพิมพ์ป้ายพร้อมกัน</p>
-      <div class="slist">${PI.map(x=>{const {po,ls,done:d,d:dt,late,open,noDue}=x, pp=poPrn(x), pc=pp.n>=ls.length?'all':pp.n?'part':'none';const on=W.pos.has(po);const own=ls.some(r=>r.src==='Staff (manual)');return `<div class="srowx ${on?'on':''} ${po===W.justAdded?'snew':''} ${RECV_PRINT_ONLY?'p-'+pc:''}"><button class="stick" data-s="tick:${esc(po)}" aria-label="เลือก PO ${esc(po)}">${on?'✓':''}</button><button class="srow" data-s="po:${esc(po)}"><div><b class="mono">PO ${esc(po)}${own?' <span class="sown">เพิ่มเอง</span>':''}</b><span>${esc(ls[0].supplier)}${dt?` · ${noDue?'ลงแผน':'นัด'} ${esc(fmtD(dt))}`:''}${(RECV_PRINT_ONLY?pp.n<ls.length:open)&&late>0?` <b class="slate">ค้าง ${late} วัน</b>`:open&&late===0&&dt?' <b class="stoday">วันนี้</b>':''}</span>${RECV_PRINT_ONLY?`<span class="sprn ${pc}">${pc==='all'?'✓ พิมพ์ครบ':pc==='part'?`🖨 พิมพ์แล้ว ${pp.n}/${ls.length}`:'ยังไม่พิมพ์'}${pp.t>0?` · ${esc(prnTime(pp.t))}`:''}</span>`:''}</div><div class="sr"><b>${RECV_PRINT_ONLY?pp.n:d}/${ls.length}</b><span>${RECV_PRINT_ONLY?'พิมพ์แล้ว':'รายการ'}</span></div></button></div>`;}).join('')}</div>
+      <div class="slist">${PI.map(x=>{const {po,ls,done:d,d:dt,late,open,noDue}=x, pp=poPrn(x), pc=pp.n>=ls.length?'all':pp.n?'part':'none';const on=W.pos.has(po);const own=ls.some(r=>r.src==='Staff (manual)');return `<div class="srowx ${on?'on':''} ${po===W.justAdded?'snew':''} ${RECV_PRINT_ONLY?'p-'+pc:''}"><button class="stick" data-s="tick:${esc(po)}" aria-label="เลือก PO ${esc(po)}">${on?'✓':''}</button><button class="srow" data-s="po:${esc(po)}"><div><b class="mono">PO ${esc(po)}${own?' <span class="sown">เพิ่มเอง</span>':''}${/^M69/i.test(po)?' <span class="surg">ด่วน PR</span>':''}${ls.some(r=>r.wh==='SRC')?' <span class="ssrc">SRC ศรีราชา</span>':''}</b><span>${esc(ls[0].supplier)}${dt?` · ${noDue?'ลงแผน':'นัด'} ${esc(fmtD(dt))}`:''}${(RECV_PRINT_ONLY?pp.n<ls.length:open)&&late>0?` <b class="slate">ค้าง ${late} วัน</b>`:open&&late===0&&dt?' <b class="stoday">วันนี้</b>':''}</span>${RECV_PRINT_ONLY?`<span class="sprn ${pc}">${pc==='all'?'✓ พิมพ์ครบ':pc==='part'?`🖨 พิมพ์แล้ว ${pp.n}/${ls.length}`:'ยังไม่พิมพ์'}${pp.t>0?` · ${esc(prnTime(pp.t))}`:''}</span>`:''}</div><div class="sr"><b>${RECV_PRINT_ONLY?pp.n:d}/${ls.length}</b><span>${RECV_PRINT_ONLY?'พิมพ์แล้ว':'รายการ'}</span></div></button></div>`;}).join('')}</div>
       ${W.pos.size?`<div class="sprint">${sBtn('printpos',`พิมพ์ป้าย ${W.pos.size} PO (${M.incomingPlan.filter(r=>W.pos.has(r.po)).length} ป้าย)`,'Download labels PDF for the selected POs','pri')}</div>`:''}</div>`;
   }
   const ls = sPlanLines(W.po);
@@ -3131,11 +3156,14 @@ const loginReq = v => { try { if (v === undefined) return localStorage.getItem('
 const canSup = () => !loginReq() || AUTH.role === 'supervisor';
 /* Store / Planning logins: staff mode, plus Admin mode limited to the pages in LIM_PAGES (sreq.js "แจ้งปัญหาสต็อก") */
 const LIM_PAGES = ['sreq'];
-const limRole = () => loginReq() && (AUTH.role === 'store' || AUTH.role === 'planning');
+const limRole = () => loginReq() && (AUTH.role === 'store' || AUTH.role === 'planning' || AUTH.role === 'purchasing');
+/* 22-Dec: a Purchasing login has only the Purchasing page (no staff mode) */
+const limPages = () => AUTH.role === 'purchasing' ? ['purch'] : LIM_PAGES;
+const purOnly = () => loginReq() && AUTH.role === 'purchasing';
 const NET_HINT ='เชื่อมต่อ Google Sheet ไม่ได้ ตรวจอินเทอร์เน็ต แล้วลองใหม่ ถ้ายังไม่ได้ ให้หัวหน้าเช็ก Apps Script: Deploy > Manage deployments ต้องเป็น New version และ Who has access = Anyone';
 function userPill(){
   const el = document.getElementById('tuser'); if (!el) return;
-  if (AUTH.user) { el.textContent = AUTH.user; el.className = 'av user'; el.title = `${AUTH.user} (${AUTH.role==='supervisor'?'Admin':AUTH.role==='store'?'Store':AUTH.role==='planning'?'Planning':'พนักงาน'}) แตะเพื่อออกจากระบบ`; }
+  if (AUTH.user) { el.textContent = AUTH.user; el.className = 'av user'; el.title = `${AUTH.user} (${AUTH.role==='supervisor'?'Admin':AUTH.role==='store'?'Store':AUTH.role==='planning'?'Planning':AUTH.role==='purchasing'?'Purchasing':'พนักงาน'}) แตะเพื่อออกจากระบบ`; }
   else { el.textContent = 'WH'; el.className = 'av'; el.title = loginReq() ? 'ยังไม่ได้เข้าสู่ระบบ' : 'ระบบยังไม่เปิดการเข้าสู่ระบบ (ยังไม่มีผู้ใช้ในแท็บ Users)'; }
 }
 class AuthError extends Error {}
@@ -3168,6 +3196,7 @@ function gateShow(msg){
         if (j.open) { loginReq(false); } else { AUTH.token = j.token; AUTH.user = j.user; AUTH.role = j.role; authSave(); loginReq(true); }
         g.querySelector('#gpw').value = ''; g.hidden = true; document.body.classList.remove('locked'); userPill();
         toast(AUTH.user ? `ยินดีต้อนรับ ${AUTH.user}` : 'ระบบยังไม่เปิดการเข้าสู่ระบบ ใช้งานได้เลย');
+        if (purOnly()) go('purch'); else render();
         syncNow(true);
       } finally { b.disabled = false; }
     });
@@ -3548,6 +3577,191 @@ function camDone(text){
   i.dispatchEvent(new KeyboardEvent('keydown', {key:'Enter', bubbles:true}));
 }
 document.addEventListener('click', e=>{ const b = e.target.closest('[data-cam]'); if (!b) return; e.preventDefault(); e.stopPropagation(); camOpen(b.dataset.cam); }, true);
+/* ---------- 22-Dec: Purchasing page (login role "purchasing", English) ----------
+   One list of PO lines kept in the Sheet "Plan" tab and shared with the store:
+   - Upload the SL8 PO Lines export: new / changed / gone lines are shown before anything is saved.
+   - Move a Promise date, change qty, cancel or close a line; add an urgent line by PR number (M69...).
+   - Store status comes from the store's label print (printedAt), SL8 Received from the file.
+   Only plan columns are read from the file: never Item Cost / Extended Cost or any other cost column.
+   Warehouse SRC = Sriracha branch: shown as a tag only. Every change is logged in the Sheet tab POLog. */
+const PUR = { rows:[], q:'', f:'open', up:null, busy:false, edit:'', msg:'' };
+S.tab.purch = 'open';
+const purT0 = () => { const t = new Date(); t.setHours(0,0,0,0); return t; };
+const purDate = r => parseD(r.promise) || parseD(r.due);
+const purRcv = r => { const q = +r.ordered||0, rq = +r.rqty||0; return q>0 && rq>=q; };
+const purOpen = r => !r.status && !purRcv(r);
+const purLate = r => { const d = purDate(r); return purOpen(r) && !r.printedAt && d && d < purT0() ? Math.round((purT0()-d)/864e5) : 0; };
+const purSt = r => {
+  const q = +r.ordered||0, rq = +r.rqty||0;
+  if (r.status==='cancelled') return ['Cancelled','n'];
+  if (r.status==='closed') return ['Closed','g'];
+  if (purRcv(r)) return ['Received in SL8','g'];
+  if (r.printedAt) return [rq ? `Arrived · SL8 ${rq}/${q}` : 'Arrived · not keyed in SL8','b'];
+  const l = purLate(r); if (l) return [`Overdue ${l} d`,'r'];
+  return [rq ? `Part received ${rq}/${q}` : 'Waiting','a'];
+};
+const PUR_F = [['open','Open'],['late','Overdue'],['arrived','Arrived, not in SL8'],['urgent','Urgent PR (M69)'],['src','SRC Sriracha'],['done','Closed / Cancelled'],['all','All']];
+const purF = (r, f) => f==='all' ? true : f==='open' ? purOpen(r) : f==='late' ? purLate(r)>0 : f==='arrived' ? purOpen(r) && !!r.printedAt
+  : f==='urgent' ? /^M69/i.test(r.po) && purOpen(r) : f==='src' ? r.wh==='SRC' && purOpen(r) : !purOpen(r);
+const purIso = v => dKey(parseD(v));
+const purCan = () => !loginReq() || AUTH.role==='purchasing' || AUTH.role==='supervisor';
+
+P.purch = () => {
+  const R = PUR.rows, t = S.tab.purch || 'open', cnt = f => R.filter(r=>purF(r,f)).length;
+  const kp = [['Open lines', cnt('open'), 'open', ''], ['Overdue', cnt('late'), 'late', 'r'], ['Arrived, not in SL8', cnt('arrived'), 'arrived', 'b'], ['Urgent PR', cnt('urgent'), 'urgent', 'a'], ['SRC Sriracha', cnt('src'), 'src', 'n']];
+  const warn = !SY.on ? '<div class="note-bar mock"><b>Not connected</b><span>This page needs the Google Sheet connection. Changes cannot be saved.</span></div>'
+    : !purCan() ? '<div class="note-bar mock"><b>View only</b><span>Only Purchasing or Admin accounts can change PO lines.</span></div>' : '';
+  return `${head('Purchasing', 'PO lines shared with the store: upload the SL8 file, move dates, add urgent PR lines', `<button class="btn" data-pur="sync">${SV.dl}Refresh</button>`)}
+  ${warn}${PUR.msg ? `<div class="note-bar"><b>Done</b><span>${esc(PUR.msg)}</span></div>` : ''}
+  <div class="pkps">${kp.map(([l,n,f,c])=>`<button class="pkp ${c}" data-pur="kp:${f}"><b>${n}</b><span>${esc(l)}</span></button>`).join('')}</div>
+  ${tabs('purch', [['open','PO lines', cnt('open')], ['upload','Upload SL8 file'], ['urgent','Add urgent PR']])}
+  ${t==='upload' ? purUpload() : t==='urgent' ? purUrgent() : purList()}`;
+};
+
+function purList(){
+  const q = PUR.q.trim().toLowerCase(), f = PUR.f;
+  const L = PUR.rows.filter(r=>purF(r,f)).filter(r=>!q || [r.po,r.item,r.desc,r.supplier,r.vendor,r.remark].join(' ').toLowerCase().includes(q))
+    .sort((a,b)=>((purDate(a)||Infinity)-(purDate(b)||Infinity)) || String(a.po).localeCompare(String(b.po)) || (+a.line)-(+b.line));
+  const MAX = 300, show = L.slice(0, MAX), can = purCan() && SY.on;
+  const row = r => { const k = planKey(r), [st,c] = purSt(r), ed = PUR.edit===k;
+    return `<tr class="${ed?'pured':''}"><td class="mono">${esc(r.po)}${/^M69/i.test(r.po)?' <span class="chip c-a">Urgent PR</span>':''}${r.wh==='SRC'?' <span class="chip c-n">SRC</span>':''}</td><td class="num">${esc(r.line)}</td>
+      <td>${r.item?`<span class="mono">${esc(r.item)}</span>`:'<span class="d">-</span>'}<div class="pdesc">${esc(r.desc)}</div></td><td>${esc(r.supplier||r.vendor||'')}</td>
+      <td class="num">${esc(r.ordered)} ${esc(r.uom||'')}</td><td>${esc(r.due||'-')}</td><td><b>${esc(r.promise||'-')}</b>${r.updAt?`<div class="d" title="Set on this page: the SL8 file does not overwrite it">web${r.updBy && r.updBy!=='web'?' · '+esc(r.updBy):''}</div>`:''}</td>
+      <td><span class="chip c-${c}">${esc(st)}</span>${r.printedAt?`<div class="d">labels ${esc(prnTime(Date.parse(r.printedAt)||0))}</div>`:''}</td>
+      <td>${esc(r.remark||'')}</td><td>${can?`<button class="btn sm" data-pur="edit:${esc(k)}">${ed?'Close':'Edit'}</button>`:''}</td></tr>
+      ${ed ? `<tr class="pured2"><td colspan="10"><div class="pedit">
+        <label>Promise date<input type="date" id="pe_prom" class="inp" value="${purIso(r.promise)}"></label>
+        <label>Qty ordered<input type="number" id="pe_qty" class="inp" min="0" value="${esc(r.ordered)}"></label>
+        <label class="w">Remark<input id="pe_rem" class="inp" value="${esc(r.remark||'')}" placeholder="e.g. vendor delay"></label>
+        <div class="pea"><button class="btn pri" data-pur="save:${esc(k)}">Save</button>
+        ${r.status ? `<button class="btn" data-pur="st::${esc(k)}">Reopen line</button>` : `<button class="btn" data-pur="st:closed:${esc(k)}">Close line</button><button class="btn" data-pur="st:cancelled:${esc(k)}">Cancel line</button>`}</div>
+      </div></td></tr>` : ''}`; };
+  return panel('PO lines', `${show.length ? `<div class="scroll"><table class="t pur"><thead><tr><th>PO</th><th class="num">Line</th><th>Item</th><th>Vendor</th><th class="num">Qty</th><th>Due</th><th>Promise</th><th>Status</th><th>Remark</th><th></th></tr></thead><tbody>${show.map(row).join('')}</tbody></table></div>`
+      : `<p class="pempty">${PUR.rows.length ? 'No line in this filter.' : 'No PO line yet. Upload the SL8 PO Lines file first.'}</p>`}
+    ${L.length > MAX ? `<p class="pempty">Showing ${MAX} of ${L.length} lines. Search to narrow the list.</p>` : ''}`,
+    {sub:`${L.length} lines`, flush:true, tb:`<div class="tb"><input id="pur_q" class="inp wide" placeholder="Search PO, item, description, vendor" value="${esc(PUR.q)}"><div class="seg">${PUR_F.map(([k,l])=>`<button class="${f===k?'on':''}" data-pur="f:${k}">${esc(l)}</button>`).join('')}</div></div>`});
+}
+
+function purUpload(){
+  const u = PUR.up, can = purCan() && SY.on;
+  const pick = `<label class="btn pri">${SV.up}Choose SL8 PO Lines file (.xlsx)<input type="file" id="pur_file" accept=".xlsx,.xls" hidden></label>
+    <p class="d">SL8 > Purchase Order Lines > Export to Excel. Only PO, Line, Item, Description, Vendor, Qty, U/M, Due, Promise, Warehouse and Received are read. Cost columns are skipped.</p>`;
+  if (!u) return panel('Upload SL8 PO Lines file', pick);
+  const li = (a, f) => a.length ? `<ul class="plist">${a.slice(0,40).map(f).join('')}${a.length>40?`<li class="d">... and ${a.length-40} more</li>`:''}</ul>` : '<p class="d">None</p>';
+  const nm = r => `<b class="mono">${esc(r.po)}</b> L${esc(r.line)} ${esc(r.item||'')} <span class="d">${esc(r.desc||'')}</span>`;
+  return panel(`Check before saving: ${u.file}`, `<div class="pupd">
+    <p>${u.rows.length} lines in the file${u.skip ? ` (${u.skip} lines with a finished status left out)` : ''} · SRC Sriracha ${u.rows.filter(r=>r.wh==='SRC').length} lines</p>
+    <div class="pg3"><div><h4>New lines <span class="chip c-b">${u.add.length}</span></h4>${li(u.add, r=>`<li>${nm(r)} · ${esc(r.ordered)} ${esc(r.uom)} · promise ${esc(r.promise||r.due||'-')}</li>`)}</div>
+    <div><h4>Changed <span class="chip c-a">${u.chg.length}</span></h4>${li(u.chg, x=>`<li>${nm(x.r)} · ${x.d.map(esc).join(', ')}</li>`)}</div>
+    <div><h4>Not in this file <span class="chip c-n">${u.gone.length}</span></h4>${li(u.gone, r=>`<li>${nm(r)}</li>`)}
+      ${u.gone.length ? `<label class="pchk"><input type="checkbox" id="pur_close" ${u.close?'checked':''}> Mark these ${u.gone.length} lines as closed (received or closed in SL8). Urgent PR lines are never closed here.</label>` : ''}</div></div>
+    <p class="d">Promise dates moved on this page are kept: the file does not overwrite them.</p>
+    <div class="pea"><button class="btn pri ${can&&!PUR.busy?'':'dis'}" data-pur="upsave" ${can&&!PUR.busy?'':'disabled'}>${PUR.busy?'Saving...':'Save to Sheet'}</button><button class="btn" data-pur="upcancel">Cancel</button></div></div>`);
+}
+
+function purUrgent(){
+  const can = purCan() && SY.on;
+  const f = (id, l, a='') => `<label>${l}<input id="${id}" class="inp" ${a}></label>`;
+  const open = PUR.rows.filter(r=>/^M69/i.test(r.po) && purOpen(r));
+  return panel('Add urgent line by PR number', `<div class="pform">
+      ${f('u_pr','PR number','placeholder="M690001682" class="inp mono"')}${f('u_line','Line','type="number" min="1" value="1"')}
+      ${f('u_item','Item code','placeholder="leave empty if no code"')}${f('u_desc','Description','')}
+      ${f('u_qty','Qty','type="number" min="0"')}${f('u_uom','U/M','placeholder="EA"')}
+      ${f('u_name','Vendor name','')}${f('u_prom','Promise date','type="date"')}${f('u_rem','Remark','')}
+    </div><div class="pea"><button class="btn pri ${can?'':'dis'}" data-pur="uadd" ${can?'':'disabled'}>Add line</button></div>
+    <p class="d">The store sees it in the PO list with an "ด่วน PR" tag and can print labels. When the real PO comes in the SL8 file, close this line.</p>`)
+    + panel('Open urgent PR lines', open.length ? `<ul class="plist">${open.map(r=>`<li><b class="mono">${esc(r.po)}</b> L${esc(r.line)} ${esc(r.item||'')} ${esc(r.desc||'')} · ${esc(r.ordered)} ${esc(r.uom||'')} · promise ${esc(r.promise||'-')} · ${esc(purSt(r)[0])}</li>`).join('')}</ul>` : '<p class="d">None</p>', {style:'margin-top:14px'});
+}
+
+/* SL8 PO Lines export -> plan rows (only the named columns) */
+async function purRead(file){
+  const X = await loadXLSX(); const wb = X.read(await file.arrayBuffer(), {cellDates:true});
+  for (const name of wb.SheetNames) {
+    const a = X.utils.sheet_to_json(wb.Sheets[name], {header:1, raw:true, defval:null});
+    const hi = a.findIndex(r=>r && r.some(c=>normH(c)==='po') && r.some(c=>normH(c)==='item') && r.some(c=>normH(c)==='ordered'));
+    if (hi<0 || a[hi].some(c=>normH(c)==='requisition')) continue;
+    const H = a[hi].map(normH), ix = k => H.indexOf(k), g = (r,i) => i<0 || r[i]==null ? '' : r[i], dt = v => v instanceof Date ? fmtD(v) : String(v||'').trim();
+    let skip = 0; const rows = [];
+    a.slice(hi+1).forEach(r=>{ if (!r || String(g(r,ix('po'))).trim()==='') return;
+      if (/complete|closed|filled|history/i.test(String(g(r,ix('status'))))) { skip++; return; }
+      rows.push({ po:String(g(r,ix('po'))).trim(), line:+g(r,ix('line'))||0, item:String(g(r,ix('item'))).trim(), desc:String(g(r,ix('item description'))).trim(),
+        ordered:+g(r,ix('ordered'))||0, uom:String(g(r,ix('u/m'))).trim(), vendor:String(g(r,ix('vendor'))).trim(), supplier:String(g(r,ix('name'))).trim(),
+        due:dt(g(r,ix('due date'))), promise:dt(g(r,ix('promise date'))), wh:String(g(r,ix('warehouse'))).trim().toUpperCase(), rqty:+g(r,ix('received'))||0 }); });
+    return {file:file.name, rows, skip};
+  }
+  throw new Error('No sheet with PO, Item and Ordered columns was found in this file.');
+}
+function purDiff(u){
+  const have = new Map(PUR.rows.map(r=>[planKey(r), r])), seen = new Set();
+  u.add = []; u.chg = [];
+  u.rows.forEach(r=>{ const k = planKey(r); seen.add(k); const p = have.get(k); if (!p) { u.add.push(r); return; }
+    const d = [];
+    if (+p.ordered !== +r.ordered) d.push(`qty ${p.ordered} → ${r.ordered}`);
+    if (!p.updAt && r.promise && purIso(p.promise)!==purIso(r.promise)) d.push(`promise ${p.promise||'-'} → ${r.promise}`);
+    if (r.due && purIso(p.due)!==purIso(r.due)) d.push(`due ${p.due||'-'} → ${r.due}`);
+    if ((+p.rqty||0) !== r.rqty) d.push(`SL8 received ${+p.rqty||0} → ${r.rqty}`);
+    if ((p.wh||'') !== r.wh && r.wh) d.push(`warehouse ${r.wh}`);
+    if (p.status==='closed') d.push('back in SL8: reopen');
+    if (d.length) u.chg.push({r, d}); });
+  u.gone = PUR.rows.filter(r=>!seen.has(planKey(r)) && !r.status && /^\d+$/.test(String(r.po).trim()));
+  return u;
+}
+async function purPost(body, okMsg){
+  if (!SY.on) return toast('Not connected to Google Sheet');
+  PUR.busy = true; render();
+  try { const j = await sheetPost(body); PUR.msg = okMsg(j); PUR.edit = ''; await syncNow(true); return j; }
+  catch(e) { toast(/unknown action/i.test(e.message||'') ? 'The Apps Script is an old version: paste the new Code.gs, then Deploy > Manage deployments > Edit > New version' : 'Could not save: ' + (e.message||e)); }
+  finally { PUR.busy = false; render(); }
+}
+const purFind = k => PUR.rows.find(r=>planKey(r)===k);
+const purId = r => ({po:String(r.po).trim(), line:+r.line||0, item:r.item||'', desc:r.desc||''});
+
+document.addEventListener('click', async e => {
+  const el = e.target.closest('[data-pur]'); if (!el) return;
+  const [c, ...rest] = el.dataset.pur.split(':'), a = rest.join(':');
+  if (c==='sync') { syncNow(true); return; }
+  if (c==='kp') { S.tab.purch = 'open'; PUR.f = a; }
+  else if (c==='f') PUR.f = a;
+  else if (c==='edit') PUR.edit = PUR.edit===a ? '' : a;
+  else if (c==='upcancel') PUR.up = null;
+  else if (c==='save') { const r = purFind(a); if (!r) return;
+    const v = id => (document.getElementById(id)||{}).value || '', pd = v('pe_prom'), q = v('pe_qty');
+    if (q!=='' && !(+q>=0)) return toast('Qty must be a number');
+    const row = {...purId(r), remark: v('pe_rem').trim()};
+    if (pd && pd!==purIso(r.promise)) row.promise = fmtD(new Date(pd+'T00:00'));
+    if (q!=='' && +q!==+r.ordered) row.ordered = +q;
+    if (row.promise===undefined && row.ordered===undefined && row.remark===String(r.remark||'')) { PUR.edit = ''; render(); return; }
+    await purPost({action:'poSet', rows:[row]}, j=>`PO ${r.po} line ${r.line} updated. The store sees the new date at its next refresh.`); return; }
+  else if (c==='st') { const [st, ...kk] = a.split(':'), r = purFind(kk.join(':')); if (!r) return;
+    if (st && !confirm(`${st==='cancelled'?'Cancel':'Close'} PO ${r.po} line ${r.line}?${st==='cancelled'?' The store will not see it any more.':''}`)) return;
+    await purPost({action:'poSet', rows:[{...purId(r), status:st}]}, ()=>`PO ${r.po} line ${r.line}: ${st || 'reopened'}.`); return; }
+  else if (c==='upsave') { const u = PUR.up; if (!u || PUR.busy) return;
+    const cl = document.getElementById('pur_close'); u.close = !!(cl && cl.checked);
+    if (u.close && !confirm(`Close ${u.gone.length} lines that are not in this file?`)) return;
+    const j = await purPost({action:'poUp', file:u.file, closeMissing:u.close, rows:u.rows}, j=>`${u.file}: ${j.added||0} new, ${j.updated||0} changed, ${j.closed||0} closed.`);
+    if (j) PUR.up = null; render(); return; }
+  else if (c==='uadd') { const v = id => ((document.getElementById(id)||{}).value || '').trim();
+    const pr = v('u_pr').toUpperCase(), desc = v('u_desc'), item = v('u_item').toUpperCase();
+    if (!pr) return toast('Enter the PR number'); if (!item && !desc) return toast('Enter an item code or a description');
+    if (!/^M69/.test(pr) && !confirm(`${pr} does not start with M69. Add it anyway?`)) return;
+    const pd = v('u_prom'), row = {po:pr, line:+v('u_line')||1, item, desc: desc || (master(item)||[])[1] || '', ordered:+v('u_qty')||0, uom:v('u_uom').toUpperCase(), supplier:v('u_name'), promise: pd ? fmtD(new Date(pd+'T00:00')) : '', due: pd ? fmtD(new Date(pd+'T00:00')) : '', remark:v('u_rem')};
+    if (PUR.rows.some(r=>planKey(r)===planKey(row))) return toast('This PR line is already in the list');
+    await purPost({action:'poAdd', rows:[row]}, j=>j.added ? `${pr} line ${row.line} added. The store sees it with an "ด่วน PR" tag.` : 'Nothing added (already in the list).'); return; }
+  else return;
+  PUR.msg = ''; render();
+});
+document.addEventListener('change', async e => {
+  if (e.target.id!=='pur_file' || !e.target.files[0]) return;
+  try { PUR.up = purDiff(await purRead(e.target.files[0])); PUR.msg = ''; }
+  catch(x) { toast('Could not read the file: ' + (x.message||x)); }
+  render();
+});
+document.addEventListener('input', e => {
+  if (e.target.id!=='pur_q') return; PUR.q = e.target.value;
+  clearTimeout(PUR.qt); PUR.qt = setTimeout(()=>{ render(); const i = document.getElementById('pur_q'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 250);
+});
+IC.purch = '<path d="M3 4h2l2.5 11h11L21 7H6.5"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/>';
+NAV[0].items.push(['purch','Purchasing']); GROUP.purch = NAV[0].g; TITLE.purch = 'Purchasing';
 /* plan updates the Sheet could not take yet (old Apps Script): kept on this device, sent again at the next sync */
 const PUPD = (()=>{ try { return JSON.parse(localStorage.getItem('dss-pupd')||'[]'); } catch(e) { return []; } })();
 const pupdSave = () => { try { localStorage.setItem('dss-pupd', JSON.stringify(PUPD)); } catch(e) {} };
@@ -3558,9 +3772,12 @@ const locsLoad = () => { try { const o = JSON.parse(localStorage.getItem('dss-lo
 const locsSave = (lh, locs) => { try { localStorage.setItem('dss-locs', JSON.stringify({lh, locs})); } catch(e) {} };
 const toLocObjs = a => (a||[]).map(x => Array.isArray(x) ? {item:x[0], location:x[1]} : x);
 function applySheetPlan(rows){
+  /* 22-Dec: the Purchasing page sees every line; the store does not see cancelled lines. A line closed in SL8 counts as received */
+  PUR.rows = (rows||[]).map(x=>({...x}));
+  rows = (rows||[]).filter(x=>x.status!=='cancelled').map(x=>x.status==='closed' && !(+x.rqty>=+x.ordered) ? {...x, rqty:x.ordered} : x);
   const del = new Set(PEND.filter(p=>p.kind==='delPlan').flatMap(p=>p.rows.map(x=>String(x.po).trim())));
   const pend = PEND.filter(p=>p.kind==='addPlan').flatMap(p=>p.rows);
-  const sig = () => M.incomingPlan.map(r=>planKey(r)+'@'+(r.promise||'')+'@'+(r.due||'')+'@'+r.ordered).join(',');
+  const sig = () => M.incomingPlan.map(r=>planKey(r)+'@'+(r.promise||'')+'@'+(r.due||'')+'@'+r.ordered+'@'+(r.status||'')+'@'+(r.printedAt||'')+'@'+(r.rqty||'')).join(',') + '#' + PUR.rows.length;
   const before = sig();
   M.incomingPlan.length = 0;
   addPlan((rows||[]).map(x=>({...x, src: x.src || 'Sheet'})).filter(x=>!del.has(String(x.po).trim())), null, true);
@@ -3984,14 +4201,15 @@ function pgAnim(){
 }
 $('#view').addEventListener('animationend', e=>{ if (e.target.id==='view') e.target.classList.remove('pgin'); });
 function renderNav(){
-  const lim = !canSup() && limRole(), nav = lim ? NAV.map(n=>({...n, items:n.items.filter(i=>LIM_PAGES.includes(i[0]))})).filter(n=>n.items.length) : NAV;
+  const lim = !canSup() && limRole(), nav = lim ? NAV.map(n=>({...n, items:n.items.filter(i=>limPages().includes(i[0]))})).filter(n=>n.items.length) : NAV;
   $('#nav').innerHTML = nav.map(n=>`<div class="grp">${n.g}</div><div class="${n.demo?'navdemo':''}">${n.items.map(([id,l,b,w])=>`<button class="ni ${S.page===id?'on':''}" data-go="${id}" title="${esc(l)}"><svg viewBox="0 0 24 24">${IC[id]||IC.dashboard}</svg><span class="nl">${esc(l)}</span>${b?`<span class="bd ${w||''}">${b}</span>`:''}</button>`).join('')}</div>`).join('');
 }
 function render(){
   queueMicrotask(sw3dPlace);   /* 3D tab iframe follows the new page */
-  if (S.mode!=='staff' && !canSup() && !(limRole() && LIM_PAGES.includes(S.page))) S.mode = 'staff';
+  if (purOnly()) { S.mode = 'full'; S.page = 'purch'; }
+  if (S.mode!=='staff' && !canSup() && !(limRole() && limPages().includes(S.page))) S.mode = 'staff';
   document.body.classList.toggle('staff', S.mode==='staff');
-  $('#mFull').hidden = !canSup() && !limRole();
+  $('#mFull').hidden = !canSup() && !limRole(); $('#mStaff').hidden = purOnly();
   $('#mStaff').classList.toggle('on', S.mode==='staff'); $('#mFull').classList.toggle('on', S.mode!=='staff');
   if (S.mode==='staff') { $('#crumb').textContent = 'โหมดพนักงาน / Staff mode'; $('#ptitle').textContent = 'Digital Stock'; $('#view').innerHTML = staffView(); pgAnim(); if (ro) { ro.disconnect(); ro = null; } return; }
   renderNav(); navPill(true);
@@ -4007,7 +4225,7 @@ function go(p, scroll=true){
   if (p==='store') { S.mode = 'staff'; sReset(); W.flow = 'store'; render(); return; }   /* own link for putting boxes on the shelf */
   if (/^item=./i.test(p)) { S.mode = 'staff'; sReset(); W.flow = 'item'; W.item = decodeURIComponent(p.slice(5)).trim().toUpperCase(); render(); if (scroll) window.scrollTo(0,0); return; }   /* QR on an item label: Stock Inquiry page (sreq.js) */
   if (/^rq-RQ\d{6}-\d+$/i.test(p)) { RQS.open = p.slice(3).toUpperCase(); S.tab.issuing = 'key'; p = 'issuing'; }   /* QR on a printed request form */
-  if (p!=='staff' && !canSup()) { if (limRole()) { if (!LIM_PAGES.includes(p)) p = LIM_PAGES[0]; } else { toast('โหมด Admin ใช้ได้เฉพาะบัญชี Admin'); p = 'staff'; } }   /* Store / Planning: only their pages */
+  if (p!=='staff' && !canSup()) { if (limRole()) { if (!limPages().includes(p)) p = limPages()[0]; } else { toast('โหมด Admin ใช้ได้เฉพาะบัญชี Admin'); p = 'staff'; } }   /* Store / Planning: only their pages */
   if (p==='staff') { S.mode = 'staff'; render(); if (location.hash!=='#staff') history.replaceState(null,'','#staff'); return; }
   if (!P[p]) p = 'overview';
   S.mode = 'full'; S.page = p; render(); closeMenu();
