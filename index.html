@@ -739,7 +739,8 @@ table.rpt{font-size:12.5px}table.rpt th,table.rpt td{padding:6px 8px;white-space
 .rpscroll{max-height:max(340px,calc(100vh - 250px));overflow:auto;overscroll-behavior:contain}
 table.rpt thead th{position:sticky;top:0;z-index:3;background:#eef1f6;box-shadow:0 1px 0 var(--line)}table.rpt thead th.y{background:#ffe066}
 table.rpt td.rpc{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:default}
-table.rpt td.rpd{max-width:300px;min-width:180px}table.rpt td.rpn{max-width:180px}table.rpt td.rpr{max-width:150px}
+table.rpt td.rpd{max-width:180px;min-width:140px}table.rpt td.rpstc{white-space:normal;min-width:84px;max-width:104px;line-height:1.5}table.rpt td.rpstc>*{white-space:nowrap;margin:1px 2px 1px 0}table.rpt td.rpn{max-width:130px}table.rpt td.rpr{max-width:100px}table.rpt thead th{white-space:normal;vertical-align:bottom;line-height:1.2}
+table.rpt th,table.rpt td{padding:5px 6px}table.rpt th{font-size:12px}
 table.rpt td.rpc.full{white-space:normal;overflow:visible}
 table.rpt th:nth-child(2),table.rpt tbody tr:not(.rpday) td:nth-child(2){position:sticky;left:0;z-index:2;background:#fff;box-shadow:1px 0 0 var(--line)}
 table.rpt thead th:nth-child(2){z-index:4;background:#eef1f6}
@@ -3766,10 +3767,10 @@ function rpRow(r, W_, Y_){
   /* 22-Dec: one line per row (long text cut with "…", full text on hover / tap) so a day of 100+ lines stays easy to scroll */
   const cut = (v, cls) => { const s = String(v??''); return `<td class="rpc ${cls}" title="${esc(s)}">${esc(s)}</td>`; };
   const note = [r.rcvNote, r.rcvBy].filter(Boolean).join(' · ');
-  return `<tr class="rp-${st}"><td class="num">${esc(r.line)}</td><td class="mono nw">${esc(r.po)}${rpTags(r)}</td><td class="mono nw">${esc(r.item||'')}</td>${cut(r.desc,'rpd')}<td class="num">${esc(r.ordered??'')}</td><td>${esc(r.uom||'')}</td>
+  return `<tr class="rp-${st}"><td class="num">${esc(r.line)}</td><td class="mono nw">${esc(r.po)}</td><td class="mono nw">${esc(r.item||'')}</td>${cut(r.desc,'rpd')}<td class="num">${esc(r.ordered??'')}</td><td>${esc(r.uom||'')}</td>
     <td class="mono">${esc(r.vendor||'')}</td>${cut(r.supplier,'rpn')}<td class="nw">${esc(dShort(r.due))}</td><td class="nw">${esc(dShort(r.promise))}</td>${cut(r.remark,'rpr')}
     <td class="y nw">${esc(dShort(r.rcvDate))}</td><td class="y num">${esc(r.rcvQty??'')}</td><td class="y">${esc(r.rcvUom||'')}</td>${cut(note,'y rpr')}
-    <td class="nw"><span class="rpst s-${st}">${RCV_ST[st]}</span></td><td>${can && !RP.busy ? `<button class="btn sm" data-rp="edit:${esc(k)}">แก้</button>` : ''}</td></tr>`;
+    <td class="rpstc"><span class="rpst s-${st}">${RCV_ST[st]}</span>${rpTags(r)}</td><td>${can && !RP.busy ? `<button class="btn sm" data-rp="edit:${esc(k)}">แก้</button>` : ''}</td></tr>`;
 }
 function rpEditRow(r, W_, Y_){
   const e = RP.ed || {}, st = rcvSt(r);
@@ -3834,6 +3835,15 @@ async function rpExcel(all){
     X.writeFile(wb, `Receiving-plan-${all ? 'all-days' : RP.day}.xlsx`);
   } catch(e) { toast('ดาวน์โหลดไม่ได้: ' + (e.message||e)); }
 }
+/* 22-Dec: the table box ends at the bottom of the screen, so its side scroll bar is always in view
+   (one scroll inside the box, not page + box). Short screens: box = screen height minus header */
+function rpFit(){
+  document.querySelectorAll('.rpscroll').forEach(b => {
+    const top = b.getBoundingClientRect().top + scrollY, avail = innerHeight - top - 12;
+    b.style.maxHeight = Math.max(avail >= 300 ? avail : innerHeight - 80, 260) + 'px';
+  });
+}
+addEventListener('resize', rpFit);
 document.addEventListener('click', e => {
   const cc = e.target.closest('td.rpc'); if (cc) { cc.classList.toggle('full'); return; }   /* tap a cut cell = show the whole text (phone has no hover) */
   const el = e.target.closest('[data-rp]'); if (!el) return;
@@ -4499,6 +4509,7 @@ function renderNav(){
 }
 function render(){
   queueMicrotask(sw3dPlace);   /* 3D tab iframe follows the new page */
+  queueMicrotask(rpFit);       /* แผนรับเข้า table box fits the screen */
   if (purOnly()) { S.mode = 'full'; if (!limPages().includes(S.page)) S.page = 'purch'; }
   if (S.mode!=='staff' && !canSup() && !(limRole() && limPages().includes(S.page))) S.mode = 'staff';
   document.body.classList.toggle('staff', S.mode==='staff');
