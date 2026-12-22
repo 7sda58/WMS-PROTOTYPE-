@@ -723,11 +723,56 @@ tr[data-q][hidden],.rxitem[hidden]{display:none}
 }
 @media(prefers-reduced-motion:reduce){.app,.navpill.anim{transition:none!important}}
 /* 22-Dec Purchasing page + store tags */
-.pkps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:14px}
-.pkp{border:1px solid var(--line);background:#fff;border-radius:8px;padding:10px 12px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:2px}
-.pkp b{font-size:22px;line-height:1.1}.pkp span{font-size:12px;color:var(--mut)}
-.pkp.r b{color:var(--r)}.pkp.b b{color:var(--bl)}.pkp.a b{color:var(--a)}.pkp.n b{color:var(--gr)}
-.pkp:hover{border-color:#c9d1dd;background:#f6f8fb}
+/* 22-Dec receiving plan "แผนรับเข้า" (rp*), Purchasing entry form (pfe, psug), store receive form (rc*) */
+.rpbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)}
+.rpdays{display:flex;gap:6px;flex-wrap:wrap}
+.rpdays button{font:inherit;font-size:13px;padding:6px 10px;border:1px solid #c9d3e3;border-radius:8px;background:#fff;cursor:pointer;white-space:nowrap}
+.rpdays button.on{background:#1f56b8;color:#fff;border-color:#1f56b8}
+.rpdate{display:flex;gap:6px;align-items:center;font-size:12.5px;color:var(--mut)}.rpdate .inp{width:auto}
+.rpq{flex:1;min-width:180px}.rpdl{display:flex;gap:6px;margin-left:auto}
+.rpleg{display:flex;gap:12px;flex-wrap:wrap;font-size:12.5px;color:var(--mut);padding:8px 12px;border-bottom:1px solid var(--line);align-items:center}
+.rpleg i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:5px;border:1px solid #cfd6e2}
+.rpwho{margin-left:auto;font-weight:600;color:var(--ink,#1b2430)}
+i.s-w,.rpst.s-w{background:#fff}i.s-g,.rpst.s-g{background:#cfeedd}i.s-a,.rpst.s-a{background:#ffe6a6}i.s-p,.rpst.s-p{background:#f7c5c1}i.s-x,.rpst.s-x{background:#e6e9ee}
+.rpst{display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;font-weight:600;border:1px solid #d5dbe5}
+table.rpt{font-size:12.5px}table.rpt th,table.rpt td{padding:6px 8px;white-space:nowrap;vertical-align:top}
+table.rpt td.rpd{white-space:normal;min-width:220px}table.rpt td.rpn{white-space:normal;min-width:140px}table.rpt td.rpr{white-space:normal;min-width:110px}
+table.rpt th.y{background:#ffe066;color:#3d3300}table.rpt td.y{background:#fff8d1}
+table.rpt .ssrc,table.rpt .surg,table.rpt .sedt{font-size:10.5px}
+tr.rp-g td,tr.rp-g td.y{background:#e3f5ea}tr.rp-a td,tr.rp-a td.y{background:#fff3d1}tr.rp-p td,tr.rp-p td.y{background:#fde2df}
+tr.rp-x td,tr.rp-x td.y{background:#f2f4f7;color:#8a93a3;text-decoration:line-through}tr.rp-x td:last-child,tr.rp-x td:nth-last-child(2){text-decoration:none}
+tr.rpday td{background:#13284f;color:#fff;font-weight:700;font-size:12.5px}
+tr.rped td{background:#eef4ff;vertical-align:top;white-space:normal}tr.rped .rpi{display:block}tr.rped td.y{background:#fff3b0}
+.rpi{padding:4px 6px;font-size:12.5px;min-width:70px;width:100%;box-sizing:border-box}.rpi.n{min-width:62px}.rpi.s{min-width:52px}.rpi.m{min-width:100px}.rpi.w{min-width:170px}
+select.rpi+.rpi{margin-top:4px}
+.rpea{display:flex;gap:6px;flex-wrap:wrap}
+table.pfe td{padding:4px;vertical-align:top}table.pfe th{white-space:nowrap}
+table.pfe .inp{width:100%;min-width:76px;box-sizing:border-box;padding:6px 7px;font-size:13px}
+table.pfe .pfl{width:60px;min-width:60px}table.pfe .mono{min-width:118px}table.pfe .pfn{min-width:70px}table.pfe .pfs{min-width:56px}
+table.pfe td.wd .inp{min-width:240px}table.pfe td.wn .inp{min-width:160px}table.pfe input[type=date]{min-width:132px}
+.psug{position:absolute;z-index:90;background:#fff;border:1px solid #c9d1dd;border-radius:8px;box-shadow:0 6px 20px rgba(15,30,60,.16);max-height:320px;overflow:auto;display:flex;flex-direction:column;max-width:min(620px,96vw)}
+.psug[hidden]{display:none}
+.psug button{display:block;text-align:left;border:0;background:#fff;padding:7px 10px;font:inherit;font-size:13px;cursor:pointer;border-bottom:1px solid #eef1f5}
+.psug button.on,.psug button:hover{background:#eef4ff}.psug i{color:var(--mut);font-style:normal;font-size:12px}.psl{padding:8px 10px;font-size:13px;color:var(--mut)}
+.swrap.swide{max-width:none}
+.stnew{background:#dff3e6;color:#1e7b34}.sedt{background:#e1ecfb;color:#1f4e9c}
+.rctags{display:flex;gap:6px;flex-wrap:wrap}.rctags span{margin-left:0;font-size:13px;padding:3px 9px}
+.rclist{display:flex;flex-direction:column;gap:10px}
+.rcl{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.rcl.rp-g{border-color:#9fd3b0;background:#f1faf4}.rcl.rp-a{border-color:#f0d58a;background:#fffaeb}.rcl.rp-p{border-color:#f0b4ae;background:#fdf1f0}
+.rch{display:flex;gap:10px;justify-content:space-between;align-items:flex-start}.rch>div:first-child{display:flex;flex-direction:column;gap:2px;min-width:0}
+.rch b{font-size:16px}.rch span{font-size:13.5px;color:var(--mut)}.rch span b{font-size:inherit;color:var(--ink,#1b2430)}
+.rcb{display:flex;gap:6px;flex-shrink:0}
+.rcsv{font-weight:700;color:#1b2430!important;align-self:flex-start;padding:2px 8px;border-radius:8px;margin-top:2px;border:1px solid #d5dbe5}
+.rcsv.s-g{background:#cfeedd}.rcsv.s-a{background:#ffe6a6}.rcsv.s-p{background:#f7c5c1}
+.rcg{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;background:#fff7cc;border:1px solid #f0de8a;border-radius:10px;padding:8px}
+.rcg label{display:flex;flex-direction:column;gap:2px;font-size:12.5px;color:#6b5a00;flex:1;min-width:84px}.rcg label.w{flex:2;min-width:170px}
+.rcg input,.rcg select,.rcy input{font:inherit;font-size:16px;padding:9px 10px;border:1px solid #d8c66a;border-radius:8px;background:#fff;width:100%;box-sizing:border-box}
+.rcy input{background:#fffbe6}
+.rcdf{font-size:15px;padding:10px 4px;min-width:64px;text-align:center}.rcdf.k{color:#1e7b34}.rcdf.s{color:#b3261e}.rcdf.o{color:#b4530a}.rcdf.n{color:var(--mut);font-weight:500}
+.sr b.rfull{color:#1e7b34}.sr b.rshort{color:#b4530a}.sr b.rbad{color:#b3261e}
+@media(min-width:900px){.shome.n4{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:600px){.rpdl{margin-left:0;width:100%}.rpdl .btn{flex:1}.rpwho{margin-left:0;width:100%}.rpq{min-width:100%}}
 table.pur td{vertical-align:top}table.pur .pdesc{font-size:12px;color:var(--mut);max-width:320px}
 table.pur .d,.pupd .d,.pform~.d{font-size:11.5px;color:var(--mut)}
 tr.pured td{background:#f3f7fd}tr.pured2 td{background:#f3f7fd;border-top:0}
@@ -740,9 +785,9 @@ tr.pured td{background:#f3f7fd}tr.pured2 td{background:#f3f7fd;border-top:0}
 .pg3 h4{margin:6px 0;font-size:13px;display:flex;gap:6px;align-items:center}
 .plist{margin:0;padding-left:18px;font-size:12.5px;max-height:320px;overflow:auto}.plist li{margin:3px 0}
 .pchk{display:flex;gap:6px;align-items:flex-start;font-size:12.5px;margin-top:8px;background:var(--ab);padding:8px;border-radius:6px}
-.ssrc,.surg{display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;border-radius:8px;margin-left:4px;vertical-align:middle}
+.ssrc,.surg,.sedt,.stnew{display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;border-radius:8px;margin-left:4px;vertical-align:middle}
 .ssrc{background:#e7e9ee;color:#475266}.surg{background:#fde8d4;color:#b4530a}
-@media (max-width:980px){.pkps{grid-template-columns:repeat(2,minmax(0,1fr))}.pg3{grid-template-columns:1fr}}
+@media (max-width:980px){.pg3{grid-template-columns:1fr}}
 </style>
 
 <div class="app">
@@ -2665,7 +2710,7 @@ P.kpi = () => {
 
 /* ================= STAFF MODE (simple, step-by-step, Thai first) ================= */
 const W = { pos:new Set(), flow:null, step:0, po:null, li:0, qty:0, done:{}, pk:0, scan:null, ml:0, mq:{}, mscan:{}, q:'' };
-const sReset = () => (DONE.row = null, Q.code = '', putClose(), Object.assign(W, { flow:null, step:0, po:null, li:0, qty:0, pk:0, scan:null, ml:0, mq:{}, mscan:{}, delAsk:false, pkItem:null, ploc:'', pnote:'', stab:'scan' }));
+const sReset = () => (DONE.row = null, Q.code = '', putClose(), Object.assign(W, { flow:null, step:0, po:null, li:0, qty:0, pk:0, scan:null, ml:0, mq:{}, mscan:{}, delAsk:false, pkItem:null, ploc:'', pnote:'', stab:'scan', rc:null, rcMsg:'' }));
 const sBtn = (cmd, th, en, cls='') => `<button class="sbtn ${cls}" data-s="${esc(cmd)}"><b>${th}</b>${en?`<span>${en}</span>`:''}</button>`;
 const sSteps = (labels, cur) => `<div class="ssteps">${labels.map((l,i)=>`<div class="${i<cur?'done':i===cur?'cur':''}"><i>${i<cur?'✓':i+1}</i><span>${l}</span></div>`).join('')}</div>`;
 const sTop = (th, en, back='home') => `<div class="stop"><button class="sback" data-s="${back}">‹ กลับ</button><div><h2>${th}</h2><p>${en}</p></div></div>`;
@@ -2709,7 +2754,7 @@ const dKey = d => d ? `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0
 const sDay = () => W.day || dKey(new Date());
 function poDays(){ const c = new Map(); [...new Set(M.incomingPlan.map(r=>r.po))].map(poInfo).forEach(x=>{ new Set(x.lk).forEach(k=>{ if (k) c.set(k, (c.get(k)||0) + 1); }); }); return [...c.entries()].sort((a,b)=>a[0]<b[0]?1:-1); }
 /* 14-Dec: dates are per line. PO date = earliest date of a line still open (all received: earliest line date).
-   on(day) = lines of this PO due that day, and how many are received. A rescheduled line counts on its new day only. */
+   on(day) = lines of this PO in that day tab (22-Dec: planDay, see rpDay), and how many are received. */
 function poInfo(po){
   const ls = sPlanLines(po), dn = ls.map((r,i)=>lineDone(r,i)), done = dn.filter(Boolean).length;
   const ld = r => parseD(r.promise)||parseD(r.due);
@@ -2718,7 +2763,7 @@ function poInfo(po){
   const ds = openDs.length ? openDs : allDs;
   const d = ds[0] || added;   // no delivery date in the file -> use the day it was added to the plan
   const t0 = new Date(); t0.setHours(0,0,0,0); const late = ds[0] ? Math.round((t0-ds[0])/864e5) : 0;
-  const lk = ls.map(r=>dKey(ld(r)||added));
+  const lk = ls.map(r=>rpDay(r) || dKey(ld(r)||added));   /* 22-Dec: day tab = the day Purchasing saved the line (like the receiving plan file), not the promise date */
   const on = k => { const ix = lk.map((x,i)=>x===k?i:-1).filter(i=>i>=0); return {n:ix.length, done:ix.filter(i=>dn[i]).length}; };
   return {po, ls, done, open: done < ls.length, d, late, noDue: !allDs[0], lk, on};
 }
@@ -2741,15 +2786,16 @@ function staffHome(){
   const nWait = M.waitingPutaway.length;
   const Q_ = (attr, c, ic, th, sub, hot, cl='') => `<${attr.startsWith('href')?'a':'button'} class="sq${cl}" ${attr} style="--c:${c}"><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg><span><b>${th}</b>${sub?`<small${hot?' class="hot"':''}>${sub}</small>`:''}</span></${attr.startsWith('href')?'a':'button'}>`;
   if (RECV_PRINT_ONLY) {   /* receiving = print and stick PO labels only: hide scan-receive, scan count and backlog (they come back when RECV_PRINT_ONLY = false) */
-    const today = [...new Set(pl.map(r=>r.po))].map(poInfo).filter(x=>x.on(tdKey).n>0), nNot = today.filter(x=>poPrn(x).n < x.ls.length).length;
+    const today = [...new Set(pl.map(r=>r.po))].map(poInfo).filter(x=>x.on(tdKey).n>0), nNot = today.filter(x=>!x.ls.every(rcvHas)).length;
     return `<div class="swrap"><div class="shead"><span>เลือกงานที่ต้องการ</span><button class="sqr" data-s="go:findqr" title="พิมพ์ QR ค้นหาไอเทม และ QR เก็บของ ไปแปะตามจุด"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM18 18h3v3h-3z"/></svg>พิมพ์ QR</button></div>
-  <div class="shome">
-  <button class="sq big" data-s="go:receive" style="--c:#1f8a4c"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M7 14h10v7H7z"/></svg><span><b>พิมพ์ป้าย PO</b><small>${today.length ? `วันนี้ ${today.length} PO · ${nNot ? `ยังไม่พิมพ์ ${nNot} PO` : 'พิมพ์ครบแล้ว'}` : 'ไม่มี PO นัดส่งวันนี้'}</small></span><span class="go">เลือก PO ›</span></button>
+  <div class="shome n4">
+  <button class="sq big" data-s="go:receive" style="--c:#1f8a4c"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M7 14h10v7H7z"/></svg><span><b>รับเข้า PO</b><small>${today.length ? `แท็บวันนี้ ${today.length} PO · ${nNot ? `ยังบันทึกรับไม่ครบ ${nNot} PO` : 'บันทึกรับครบแล้ว'}` : 'ไม่มี PO ในแท็บวันนี้'}</small></span><span class="go">เลือก PO ›</span></button>
   ${Q_('href="find.html?from=app"', '#0f6b6b', '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/>', 'ค้นหาไอเทม', 'รหัส ชื่อ ตำแหน่ง')}
   ${Q_('data-s="go:store"', '#6a3fb5', '<path d="M3 21V9l9-6 9 6v12"/><path d="M7 21v-8h10v8M7 17h10"/>', 'จัดเก็บ', nWait ? `รอเก็บ ${nWait} กล่อง` : 'ไม่มีกล่องรอเก็บ')}
-  ${Q_('data-s="go:sreq"', '#c2410c', '<path d="M4 10v4h3l6 4V6L7 10z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/>', 'แจ้งปัญหาสต็อก', window.srOpenCount && srOpenCount() ? `ที่ฉันแจ้งค้าง ${srOpenCount()} รายการ` : 'ของหมด / ยอดไม่ตรง / หาไม่เจอ', false, ' last')}
+  ${Q_('data-s="go:rplan"', '#1f56b8', IC.rplan, 'แผนรับเข้า', 'ตารางกลาง ดูย้อนหลัง')}
+  ${Q_('data-s="go:sreq"', '#c2410c', '<path d="M4 10v4h3l6 4V6L7 10z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/>', 'แจ้งปัญหาสต็อก', window.srOpenCount && srOpenCount() ? `ที่ฉันแจ้งค้าง ${srOpenCount()} รายการ` : 'ของหมด / ยอดไม่ตรง / หาไม่เจอ')}
   </div>
-  <p class="sfoot">ฝ่ายรับ: เลือก PO → พิมพ์ป้าย → แปะที่กล่อง · สถานะพิมพ์แล้วบันทึกลง Google Sheet ทุกเครื่องและจัดซื้อเห็นเหมือนกัน</p></div>`;
+  <p class="sfoot">ฝ่ายรับ: เลือก PO → พิมพ์ป้าย แปะที่กล่อง → กรอกช่องเหลือง (วันรับจริง จำนวน หน่วย หมายเหตุ) → บันทึก · ทุกเครื่องและจัดซื้อเห็นในหน้าแผนรับเข้า</p></div>`;
   }
   return `<div class="swrap"><div class="shead"><span>เลือกงานที่ต้องการ</span><button class="sqr" data-s="go:findqr" title="พิมพ์ QR ค้นหาไอเทม และ QR เก็บของ ไปแปะตามจุด"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM18 18h3v3h-3z"/></svg>พิมพ์ QR</button></div>
   <div class="shome">
@@ -2765,26 +2811,88 @@ function staffHome(){
   <p class="sfoot">${SY.on ? 'ข้อมูลบันทึกลง Google Sheet จริง · ของจะนับว่ารับแล้วเมื่อสแกนป้ายครั้งแรก' : 'โหมดพนักงาน: ยังไม่ได้เชื่อม Google Sheet ข้อมูลอยู่ในเครื่องนี้เท่านั้น'}</p></div>`;
 }
 
+/* 22-Dec: PO page of the store = print labels -> fill the yellow columns (Actual Received, QtY, U/M, remark) -> save, on one page.
+   Date = today, QtY / U/M = what was ordered, remark follows QtY (ครบ / ขาด / เกิน) until the user picks another one. Saved with Sheet action poRcv. */
+function rcState(ls){
+  if (!W.rc || W.rc.po !== W.po) { const s = ls.find(rcvHas); W.rc = {po:W.po, date: (s && purIso(s.rcvDate)) || dKey(new Date()), l:{}}; }
+  ls.forEach(r=>{ const k = planKey(r); if (W.rc.l[k]) return; const n = rcvSplit(r.rcvNote), q = r.rcvQty!=null && r.rcvQty!=='' ? String(r.rcvQty) : String(r.ordered??'');
+    W.rc.l[k] = {q, u: r.rcvUom || r.uom || '', k: n.k || rcvAuto(q, r.ordered), t: n.t}; });
+  return W.rc;
+}
+const rcDiff = (q, o) => { if (String(q).trim()==='') return ['n','ไม่บันทึก']; const d = +q - (+o||0); return d<0 ? ['s',`ขาด ${+(-d).toFixed(3)}`] : d>0 ? ['o',`เกิน ${+d.toFixed(3)}`] : ['k','ครบ']; };
+function stRcvPO(ls){
+  const rc = rcState(ls), allPr = ls.length>0 && ls.every((r,i)=>isPrinted(r)||lineDone(r,i)), nR = ls.filter(rcvHas).length, x = ls[0] || {};
+  const n = ls.filter(r=>String(rc.l[planKey(r)].q).trim()!=='').length;
+  const tags = `${/^M69/i.test(W.po)?'<span class="surg">ด่วน PR</span>':''}${ls.some(r=>String(r.wh||'').toUpperCase()==='SRC')?'<span class="ssrc">SRC ศรีราชา (สาขาจัดการเอง)</span>':''}${ls.some(rpEdited)?'<span class="sedt">จัดซื้อแก้ไขแล้ว</span>':''}`;
+  return `<div class="swrap">${sTop('PO '+esc(W.po), esc(x.supplier||'') + (ls.length ? ` · แท็บ ${esc(dShort(rpDay(x)))}` : ''),'back')}${sSteps(['เลือก PO','พิมพ์ป้าย','กรอกช่องเหลือง','บันทึก'], nR===ls.length && ls.length ? 4 : allPr ? 2 : 1)}
+    ${W.addedMsg && W.po===W.justAdded ? `<div class="sok">✓ ${esc(W.addedMsg)}</div>` : ''}${tags?`<div class="rctags">${tags}</div>`:''}
+    <h3 class="sh3">1. พิมพ์ป้าย แปะที่กล่อง</h3>
+    ${sBtn('printall',`🖨 พิมพ์ป้ายทั้ง PO (${ls.length} ป้าย)`, allPr ? '✓ พิมพ์ครบแล้ว (ป้ายหาย ใช้ พิมพ์ซ้ำ)' : 'Print a label for every line', allPr ? '' : 'pri')}
+    ${(k=>k?sBtn('repo',`🖨 พิมพ์ซ้ำ (${k} รายการที่เคยพิมพ์)`,'Reprint with the same QR codes'):'')(ls.filter(origPrint).length)}
+    <h3 class="sh3">2. กรอกช่องเหลือง (ฝั่งรับเข้า)</h3>
+    <label class="sscan rcy"><span>Actual Received วันที่รับจริง</span><input type="date" data-rc="date" value="${esc(rc.date)}"></label>
+    <div class="rclist">${ls.map((r,i)=>{ const L = rc.l[planKey(r)], [dc, dt] = rcDiff(L.q, r.ordered), st = rcvSt(r);
+      return `<div class="rcl ${rcvHas(r)?'rp-'+st:''}"><div class="rch"><div><b>${esc(r.desc||'-')}</b><span>${r.item?`<span class="mono">${esc(r.item)}</span>`:'<span class="stag">ไม่มีรหัสไอเทม</span>'} · Line ${esc(r.line)} · สั่ง <b>${esc(r.ordered)} ${esc(r.uom||'')}</b>${r.promise?` · นัด ${esc(dShort(r.promise))}`:''}</span>${r.remark?`<span>จัดซื้อ: ${esc(r.remark)}</span>`:''}
+        ${rcvHas(r)?`<span class="rcsv s-${st}">${RCV_ST[st]} · บันทึกแล้ว ${esc(dShort(r.rcvDate))} · ${esc(r.rcvQty)} ${esc(r.rcvUom||'')}${r.rcvBy?' · '+esc(r.rcvBy):''}</span>`:''}</div>
+        <div class="rcb"><button class="srepr" data-s="item:${i}" aria-label="พิมพ์ป้าย ${esc(r.desc)}">🖨<span>${isPrinted(r)?'พิมพ์แล้ว':'ป้าย'}</span></button>${origPrint(r)?`<button class="srepr" data-s="reline:${i}" aria-label="พิมพ์ซ้ำ ${esc(r.desc)}">🖨<span>ซ้ำ</span></button>`:''}</div></div>
+        <div class="rcg"><label>QtY<input type="number" inputmode="decimal" min="0" step="any" data-rc="q:${i}" value="${esc(L.q)}"></label><label>U/M<input data-rc="u:${i}" value="${esc(L.u)}" autocapitalize="characters"></label><b class="rcdf ${dc}" id="rcdf${i}">${dt}</b>
+          <label>Remark<select data-rc="k:${i}" id="rck${i}"><option value=""></option>${RCV_OPT.map(o=>`<option ${o===L.k?'selected':''}>${o}</option>`).join('')}</select></label><label class="w">พิมพ์เพิ่ม (ถ้ามี)<input data-rc="t:${i}" value="${esc(L.t)}" placeholder="เช่น กล่องบุบ 1 กล่อง"></label></div></div>`; }).join('')}</div>
+    <h3 class="sh3">3. บันทึก</h3>
+    ${W.rcMsg?`<div class="sok">✓ ${esc(W.rcMsg)}</div>`:''}
+    ${sBtn('rcvsave', `💾 บันทึกรับเข้า (${n} รายการ)`, 'ลบจำนวนออก = ยังไม่บันทึกรายการนั้น · ทุกคนเห็นในหน้าแผนรับเข้า', 'ok')}
+    ${W.delAsk?`<div class="sdel"><b>ลบ PO ${esc(W.po)} (${ls.length} รายการ) ออกจากแผน?</b><span>ทุกเครื่องจะไม่เห็น PO นี้อีก ข้อมูลที่ลบจะเก็บไว้ในแท็บ Deleted ของ Google Sheet กู้คืนได้</span><div class="sdelb"><button class="sbtn" data-s="delno"><b>ยกเลิก</b></button><button class="sbtn danger" data-s="delyes"><b>ยืนยันลบ</b></button></div></div>`
+      : ls.some(r=>r.src==='Staff (manual)') ? `<button class="slink" data-s="delask">ลบ PO นี้ (ไม่ใช้แล้ว)</button>` : ''}</div>`;
+}
+function rcvSave(){
+  const ls = sPlanLines(W.po), rc = W.rc; if (!rc || rc.po!==W.po) return;
+  if (!rc.date) return toast('ใส่วันที่รับจริงก่อน');
+  const rows = [];
+  for (const r of ls) { const L = rc.l[planKey(r)]; if (!L || String(L.q).trim()==='') continue; const nm = r.item || r.desc;
+    if (!(+L.q >= 0)) return toast(`จำนวนของ ${nm} ไม่ถูกต้อง`);
+    if (L.k==='อื่นๆ' && !String(L.t).trim()) return toast(`พิมพ์รายละเอียด "อื่นๆ" ของ ${nm}`);
+    rows.push({po:String(r.po).trim(), line:+r.line||0, item:r.item||'', desc:r.desc||'', rcvDate:isoD(rc.date), rcvQty:String(+L.q), rcvUom:String(L.u).trim().toUpperCase(), rcvNote:rcvJoin(L.k, L.t)}); }
+  if (!rows.length) return toast('ยังไม่มีรายการที่กรอกจำนวน');
+  rcvApply(rows); queue('poRcv', rows);
+  W.rcMsg = `บันทึกรับเข้า ${rows.length} รายการแล้ว` + (SY.on ? '' : ' (เก็บในเครื่องนี้เท่านั้น ยังไม่ได้เชื่อม Google Sheet)');
+  render(); setTimeout(()=>{ const m = document.querySelector('.swrap .sok:last-of-type'); if (m) m.scrollIntoView({block:'center'}); }, 30);
+}
+function rcInput(t){
+  const d = t.dataset.rc; if (!d || !W.rc) return; const ls = sPlanLines(W.po);
+  if (d==='date') { W.rc.date = t.value; return; }
+  const [f, si] = d.split(':'), i = +si, r = ls[i]; if (!r) return; const L = W.rc.l[planKey(r)]; if (!L) return;
+  L[f] = t.value;
+  if (f==='q') { const [dc, dt] = rcDiff(t.value, r.ordered), b = document.getElementById('rcdf'+i); if (b) { b.className = 'rcdf ' + dc; b.textContent = dt; }
+    if (['','ครบ','ขาด','เกิน'].includes(L.k)) { L.k = rcvAuto(t.value, r.ordered); const s = document.getElementById('rck'+i); if (s) s.value = L.k; }
+    const sb = document.querySelector('[data-s="rcvsave"] b'); if (sb) sb.textContent = `💾 บันทึกรับเข้า (${ls.filter(x=>String((W.rc.l[planKey(x)]||{}).q??'').trim()!=='').length} รายการ)`; }
+}
+document.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.rc) rcInput(e.target); });
+document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.rc) rcInput(e.target); });
 function stReceive(){
-  const S4 = RECV_PRINT_ONLY ? ['เลือก PO','พิมพ์ป้าย'] : ['เลือก PO','เลือกสินค้า','นับจำนวน','พิมพ์ป้าย'], stp = i => sSteps(S4, RECV_PRINT_ONLY ? Math.min(i,1) : i);
+  const S4 = RECV_PRINT_ONLY ? ['เลือก PO','พิมพ์ป้าย','กรอกช่องเหลือง','บันทึก'] : ['เลือก PO','เลือกสินค้า','นับจำนวน','พิมพ์ป้าย'], stp = i => sSteps(S4, i);
   if (W.step===0) {
-    const pfOk = (x,k) => { if (k==='all') return true; const n = poPrn(x).n; return k==='no' ? n < x.ls.length : n > 0; };
-    const PI0 = sPOs(), PI = RECV_PRINT_ONLY ? PI0.filter(x=>pfOk(x, W.pf||'all')) : PI0, pos = PI.map(x=>x.po), LT = W.rf==='late', nOpen = W.rf==='all' ? [...new Set(M.incomingPlan.map(r=>r.po))].map(poInfo).filter(x=>x.open && x.late<=0).length : PI.length;
-    return `<div class="swrap">${LT?sTop('ค้างรับ','Overdue POs from earlier days'):(RECV_PRINT_ONLY?sTop('พิมพ์ป้าย PO','Print PO labels'):sTop('รับของเข้า','Receive goods'))}${stp(0)}
+    /* 22-Dec: PO list by day tab (the day Purchasing saved the lines). Filter = store receive status (yellow columns). No overdue status: it confused the team. */
+    const nRc = x => x.ls.filter(rcvHas).length;
+    const pfOk = (x,k) => k==='all' ? true : k==='no' ? nRc(x) < x.ls.length : nRc(x) === x.ls.length;
+    const PI0 = sPOs(), PI = RECV_PRINT_ONLY ? PI0.filter(x=>pfOk(x, W.pf||'all')) : PI0, pos = PI.map(x=>x.po), LT = W.rf==='late';
+    const tags = ls => `${ls.every(r=>!isPrinted(r) && !rcvHas(r))?'<span class="stnew">ใหม่</span>':''}${ls.some(rpEdited)?'<span class="sedt">แก้ไข</span>':''}${/^M69/i.test(ls[0].po)?'<span class="surg">ด่วน PR</span>':''}${ls.some(r=>String(r.wh||'').toUpperCase()==='SRC')?'<span class="ssrc">SRC ศรีราชา</span>':''}`;
+    const prom = ls => ls.map(r=>parseD(r.promise)||parseD(r.due)).filter(Boolean).sort((a,b)=>a-b)[0];
+    return `<div class="swrap">${LT?sTop('ค้างรับ','POs from earlier days'):(RECV_PRINT_ONLY?sTop('รับเข้า PO','พิมพ์ป้าย + กรอกช่องเหลือง'):sTop('รับของเข้า','Receive goods'))}${stp(0)}
       <label class="sscan"><span>สแกนหรือพิมพ์เลข PO (พิมพ์บางส่วน หรือชื่อผู้ขายก็ได้)</span><span class="camrow"><input id="wpo" class="mono" inputmode="numeric" placeholder="เช่น 26902590"><button type="button" class="scam" data-cam="wpo" aria-label="สแกนด้วยกล้อง">📷</button></span></label>
-      ${W.poHits?`<div class="shits"><b>${W.poHits.list.length?`ผลค้นหา "${esc(W.poHits.q)}" (${W.poHits.list.length} PO) แตะเพื่อเปิด`:`ไม่พบ "${esc(W.poHits.q)}" ลองพิมพ์ 4 ตัวท้ายของเลข PO หรือชื่อผู้ขาย`}</b>${W.poHits.list.map(po=>{const x=poInfo(po);return `<button class="srow" data-s="po:${esc(po)}"><div><b class="mono">PO ${esc(po)}</b><span>${esc(x.ls[0].supplier||'')} · ${esc(x.ls[0].desc||'')}${x.d?' · '+esc(fmtD(x.d)):''}</span></div><div class="sr"><b>${x.done}/${x.ls.length}</b><span>รายการ</span></div></button>`;}).join('')}<button class="sclear" data-s="hitsclear">ล้างผลค้นหา</button></div>`:''}
+      ${W.poHits?`<div class="shits"><b>${W.poHits.list.length?`ผลค้นหา "${esc(W.poHits.q)}" (${W.poHits.list.length} PO) แตะเพื่อเปิด`:`ไม่พบ "${esc(W.poHits.q)}" ลองพิมพ์ 4 ตัวท้ายของเลข PO หรือชื่อผู้ขาย`}</b>${W.poHits.list.map(po=>{const x=poInfo(po);return `<button class="srow" data-s="po:${esc(po)}"><div><b class="mono">PO ${esc(po)}</b><span>${esc(x.ls[0].supplier||'')} · ${esc(x.ls[0].desc||'')} · แท็บ ${esc(dShort(rpDay(x.ls[0])))}</span></div><div class="sr"><b>${nRc(x)}/${x.ls.length}</b><span>บันทึกรับ</span></div></button>`;}).join('')}<button class="sclear" data-s="hitsclear">ล้างผลค้นหา</button></div>`:''}
       ${sBtn('go:addpo','+ เพิ่ม PO ที่ไม่มีในแผน','Add a PO that is not in the plan')}
-      ${LT?'':`<div class="sseg"><button class="${W.rf!=='all'?'on':''}" data-s="rf:open">ตามวัน</button><button class="${W.rf==='all'?'on':''}" data-s="rf:all">ทั้งหมด</button></div>`}
-      ${LT||W.rf==='all'?'':`<label class="sscan"><span>เลือกวันนัดส่ง</span><input type="date" id="wday" value="${sDay()}"></label>
-      <div class="sdays">${(()=>{ const t = dKey(new Date()), ds = poDays(); if (!ds.some(d=>d[0]===t)) ds.unshift([t,0]); return ds.slice(0,10).map(([k,n])=>`<button class="${k===sDay()?'on':''}" data-s="day:${k}">${k===t?'วันนี้':fmtD(new Date(k+'T00:00'))} (${n})</button>`).join(''); })()}</div>`}
-      <div class="sbar"><h3 class="sh3">${W.rf==='all'?'PO ทั้งหมดในแผน':LT?'PO ที่เลยวันนัดแล้วยังรับไม่ครบ':`PO นัดส่งวันที่ ${esc(fmtD(new Date(sDay()+'T00:00')))}`}</h3>${pos.length?`<button class="sball" data-s="tickall">${pos.every(po=>W.pos.has(po))?'ยกเลิกทั้งหมด':'เลือกทั้งหมด'}</button>`:''}</div>
-      ${RECV_PRINT_ONLY && PI0.length ? `<div class="sseg spf">${[['all','ทั้งหมด'],['no','ยังไม่พิมพ์'],['yes','พิมพ์แล้ว']].map(([k,l])=>`<button class="${(W.pf||'all')===k?'on':''}" data-s="pf:${k}">${l} (${PI0.filter(x=>pfOk(x,k)).length})</button>`).join('')}</div>` : ''}
-      ${pos.length?'':`<p class="sfoot">${RECV_PRINT_ONLY&&PI0.length?'ไม่มี PO ในตัวกรองนี้ กด ทั้งหมด เพื่อดูทุก PO':LT?'ไม่มี PO ค้างรับ':'ไม่มี PO นัดส่งวันนี้ในแผน (ถ้าเพิ่งเพิ่มแผน ให้กดปุ่ม Sheet มุมบนขวาเพื่อดึงข้อมูลล่าสุด)'}</p>`}
-      <p class="shint">ติ๊ก ☐ ด้านซ้ายเพื่อเลือกหลาย PO แล้วพิมพ์ป้ายพร้อมกัน</p>
-      <div class="slist">${PI.map(x=>{const {po,ls,done:d,d:dt,late,open,noDue}=x, pp=poPrn(x), pc=pp.n>=ls.length?'all':pp.n?'part':'none';const on=W.pos.has(po);const own=ls.some(r=>r.src==='Staff (manual)');return `<div class="srowx ${on?'on':''} ${po===W.justAdded?'snew':''} ${RECV_PRINT_ONLY?'p-'+pc:''}"><button class="stick" data-s="tick:${esc(po)}" aria-label="เลือก PO ${esc(po)}">${on?'✓':''}</button><button class="srow" data-s="po:${esc(po)}"><div><b class="mono">PO ${esc(po)}${own?' <span class="sown">เพิ่มเอง</span>':''}${/^M69/i.test(po)?' <span class="surg">ด่วน PR</span>':''}${ls.some(r=>r.wh==='SRC')?' <span class="ssrc">SRC ศรีราชา</span>':''}</b><span>${esc(ls[0].supplier)}${dt?` · ${noDue?'ลงแผน':'นัด'} ${esc(fmtD(dt))}`:''}${(RECV_PRINT_ONLY?pp.n<ls.length:open)&&late>0?` <b class="slate">ค้าง ${late} วัน</b>`:open&&late===0&&dt?' <b class="stoday">วันนี้</b>':''}</span>${RECV_PRINT_ONLY?`<span class="sprn ${pc}">${pc==='all'?'✓ พิมพ์ครบ':pc==='part'?`🖨 พิมพ์แล้ว ${pp.n}/${ls.length}`:'ยังไม่พิมพ์'}${pp.t>0?` · ${esc(prnTime(pp.t))}`:''}</span>`:''}</div><div class="sr"><b>${RECV_PRINT_ONLY?pp.n:d}/${ls.length}</b><span>${RECV_PRINT_ONLY?'พิมพ์แล้ว':'รายการ'}</span></div></button></div>`;}).join('')}</div>
+      ${LT?'':`<div class="sseg"><button class="${W.rf!=='all'?'on':''}" data-s="rf:open">ตามแท็บวัน</button><button class="${W.rf==='all'?'on':''}" data-s="rf:all">ทั้งหมด</button></div>`}
+      ${LT||W.rf==='all'?'':`<label class="sscan"><span>เลือกแท็บวัน (วันที่จัดซื้อลงแผน)</span><input type="date" id="wday" value="${sDay()}"></label>
+      <div class="sdays">${(()=>{ const t = dKey(new Date()), ds = poDays(); if (!ds.some(d=>d[0]===t)) ds.unshift([t,0]); return ds.slice(0,10).map(([k,n])=>`<button class="${k===sDay()?'on':''}" data-s="day:${k}">${k===t?'วันนี้ ':''}${esc(dShort(k))} (${n})</button>`).join(''); })()}</div>`}
+      <div class="sbar"><h3 class="sh3">${W.rf==='all'?'PO ทั้งหมดในแผน':LT?'PO จากวันก่อนที่ยังรับไม่ครบ':`PO ในแท็บ ${esc(dFull(sDay()))}`}</h3>${pos.length?`<button class="sball" data-s="tickall">${pos.every(po=>W.pos.has(po))?'ยกเลิกทั้งหมด':'เลือกทั้งหมด'}</button>`:''}</div>
+      ${RECV_PRINT_ONLY && PI0.length ? `<div class="sseg spf">${[['all','ทั้งหมด'],['no','ยังรับไม่ครบ'],['yes','บันทึกรับแล้ว']].map(([k,l])=>`<button class="${(W.pf||'all')===k?'on':''}" data-s="pf:${k}">${l} (${PI0.filter(x=>pfOk(x,k)).length})</button>`).join('')}</div>` : ''}
+      ${pos.length?'':`<p class="sfoot">${RECV_PRINT_ONLY&&PI0.length?'ไม่มี PO ในตัวกรองนี้ กด ทั้งหมด เพื่อดูทุก PO':LT?'ไม่มี PO ค้างรับ':'ไม่มี PO ในแท็บวันนี้ (ถ้าจัดซื้อเพิ่งลงแผน ให้กดปุ่ม Sheet มุมบนขวาเพื่อดึงข้อมูลล่าสุด)'}</p>`}
+      <p class="shint">แตะ PO เพื่อพิมพ์ป้ายและกรอกรับเข้า · ติ๊ก ☐ ด้านซ้ายเพื่อเลือกหลาย PO แล้วพิมพ์ป้ายพร้อมกัน</p>
+      <div class="slist">${PI.map(x=>{const {po,ls}=x, pp=poPrn(x), pc=pp.n>=ls.length?'all':pp.n?'part':'none', nr=nRc(x), sts=ls.map(rcvSt), on=W.pos.has(po), own=ls.some(r=>r.src==='Staff (manual)'), pd=prom(ls);
+        return `<div class="srowx ${on?'on':''} ${po===W.justAdded?'snew':''} p-${pc}"><button class="stick" data-s="tick:${esc(po)}" aria-label="เลือก PO ${esc(po)}">${on?'✓':''}</button><button class="srow" data-s="po:${esc(po)}"><div><b class="mono">PO ${esc(po)}${own?' <span class="sown">เพิ่มเอง</span>':''}${tags(ls)}</b><span>${esc(ls[0].supplier||'')}${pd?` · นัด ${esc(dShort(pd))}`:''}</span><span class="sprn ${pc}">${pc==='all'?'✓ พิมพ์ป้ายครบ':pc==='part'?`🖨 พิมพ์แล้ว ${pp.n}/${ls.length}`:'ยังไม่พิมพ์ป้าย'}${pp.t>0?` · ${esc(prnTime(pp.t))}`:''}</span></div><div class="sr"><b class="${sts.includes('p')?'rbad':sts.includes('a')?'rshort':nr===ls.length?'rfull':''}">${nr}/${ls.length}</b><span>${sts.includes('p')?'มีปัญหา':sts.includes('a')?'รับไม่ครบ':'บันทึกรับ'}</span></div></button></div>`;}).join('')}</div>
       ${W.pos.size?`<div class="sprint">${sBtn('printpos',`พิมพ์ป้าย ${W.pos.size} PO (${M.incomingPlan.filter(r=>W.pos.has(r.po)).length} ป้าย)`,'Download labels PDF for the selected POs','pri')}</div>`:''}</div>`;
   }
   const ls = sPlanLines(W.po);
+  if (W.step===1 && RECV_PRINT_ONLY) return stRcvPO(ls);
   if (W.step===1) {
     const all = ls.every((r,i)=>lineDone(r,i)), allPrinted = !all && ls.every((r,i)=>lineDone(r,i) || isPrinted(r));
     return `<div class="swrap">${sTop('PO '+esc(W.po),esc(ls[0]?.supplier||''),'back')}${stp(1)}
@@ -3038,7 +3146,7 @@ function stFindRes(){
   return `<div class="slist">${out.slice(0,30).map(r=>`<div class="srow"><div><b>${esc(r.d||'-')}</b><span class="mono">${esc(r.it)} · คงเหลือ ${r.oh==null?'-':nf(r.oh)} ${esc(r.u)} <small>(${r.ohSrc})</small></span></div><div class="sr"><b class="mono" ${r.loc?'':'style="color:#b3261e"'}>${esc(r.loc||'ไม่มี Location')}</b><span>ตำแหน่ง</span>${chkTag(r.it, r.cur)}${master(r.it)?`<button type="button" class="btn sm" style="margin-top:8px" data-s="itemqr:${esc(r.it)}">พิมพ์ QR</button>`:""}</div></div>`).join('')}</div>
     <p class="sfoot">${out.length ? (out.length>30?`แสดง 30 จาก ${nf(out.length)} รายการ พิมพ์เพิ่มเพื่อให้แคบลง`:`พบ ${nf(out.length)} รายการ`) : 'ไม่พบรายการ'}${MA.rows?` · Master ${nf(MA.rows.length)} รายการ (${esc(MA.at)})`:' · กำลังโหลด Master...'}</p>`;
 }
-function staffView(){ return !W.flow ? staffHome() : {receive:stReceive, putaway:stPut, issue:stIssue, find:stFind, findqr:stFindQR, scan:stScan, store:stStore, addpo:stAddPO, sreq:()=>window.srStaff ? srStaff() : staffHome(), item:()=>window.srItem ? srItem(W.item) : `<div class="swrap">${sTop('ข้อมูลสินค้า','Stock inquiry')}<p class="sfoot">กำลังโหลด...</p></div>`}[W.flow](); }
+function staffView(){ return !W.flow ? staffHome() : {receive:stReceive, putaway:stPut, issue:stIssue, find:stFind, findqr:stFindQR, scan:stScan, store:stStore, addpo:stAddPO, rplan:()=>`<div class="swrap swide">${sTop('แผนรับเข้า','Receiving plan · ตารางกลาง ดูย้อนหลังได้')}${rplanView('staff')}</div>`, sreq:()=>window.srStaff ? srStaff() : staffHome(), item:()=>window.srItem ? srItem(W.item) : `<div class="swrap">${sTop('ข้อมูลสินค้า','Stock inquiry')}<p class="sfoot">กำลังโหลด...</p></div>`}[W.flow](); }
 
 function sAct(cmd){
   const [c, a] = [cmd.split(':')[0], cmd.slice(cmd.indexOf(':')+1)];
@@ -3053,7 +3161,8 @@ function sAct(cmd){
   else if (c==='pf') { W.pf = a; }
   else if (c==='back' && W.flow==='addpo') { W.flow = 'receive'; W.step = 0; }
   else if (c==='back') { if (W.step>0) { W.step--; W.scan = null; } else sReset(); }
-  else if (c==='po') { W.po = a; W.step = 1; W.poHits = null; if (a!==W.justAdded) W.addedMsg = ''; }
+  else if (c==='po') { W.po = a; W.step = 1; W.poHits = null; W.rc = null; W.rcMsg = ''; if (a!==W.justAdded) W.addedMsg = ''; }
+  else if (c==='rcvsave') { return rcvSave(); }
   else if (c==='hitsclear') { W.poHits = null; }
   else if (c==='apopen') { const po = AP.po.trim(); Object.assign(AP, {po:'', vendor:'', lines:[{item:'',desc:'',qty:1,uom:'EA'}], warn:''}); W.flow = 'receive'; W.po = po; W.step = 1; }
   else if (c==='apforce') { AP.force = true; return apSave(); }
@@ -3155,10 +3264,10 @@ const loginReq = v => { try { if (v === undefined) return localStorage.getItem('
 /* Supervisor screens: only supervisor accounts once login is on (the server checks again for imports) */
 const canSup = () => !loginReq() || AUTH.role === 'supervisor';
 /* Store / Planning logins: staff mode, plus Admin mode limited to the pages in LIM_PAGES (sreq.js "แจ้งปัญหาสต็อก") */
-const LIM_PAGES = ['sreq'];
+const LIM_PAGES = ['sreq', 'rplan'];   /* 22-Dec: + the shared receiving plan page (every login can open it) */
 const limRole = () => loginReq() && (AUTH.role === 'store' || AUTH.role === 'planning' || AUTH.role === 'purchasing');
-/* 22-Dec: a Purchasing login has only the Purchasing page (no staff mode) */
-const limPages = () => AUTH.role === 'purchasing' ? ['purch'] : LIM_PAGES;
+/* 22-Dec: a Purchasing login has only the Purchasing page + the receiving plan page (no staff mode) */
+const limPages = () => AUTH.role === 'purchasing' ? ['purch', 'rplan'] : LIM_PAGES;
 const purOnly = () => loginReq() && AUTH.role === 'purchasing';
 const NET_HINT ='เชื่อมต่อ Google Sheet ไม่ได้ ตรวจอินเทอร์เน็ต แล้วลองใหม่ ถ้ายังไม่ได้ ให้หัวหน้าเช็ก Apps Script: Deploy > Manage deployments ต้องเป็น New version และ Who has access = Anyone';
 function userPill(){
@@ -3577,100 +3686,272 @@ function camDone(text){
   i.dispatchEvent(new KeyboardEvent('keydown', {key:'Enter', bubbles:true}));
 }
 document.addEventListener('click', e=>{ const b = e.target.closest('[data-cam]'); if (!b) return; e.preventDefault(); e.stopPropagation(); camOpen(b.dataset.cam); }, true);
-/* ---------- 22-Dec: Purchasing page (login role "purchasing", English) ----------
-   One list of PO lines kept in the Sheet "Plan" tab and shared with the store:
-   - Upload the SL8 PO Lines export: new / changed / gone lines are shown before anything is saved.
-   - Move a Promise date, change qty, cancel or close a line; add an urgent line by PR number (M69...).
-   - Store status comes from the store's label print (printedAt), SL8 Received from the file.
-   Only plan columns are read from the file: never Item Cost / Extended Cost or any other cost column.
-   Warehouse SRC = Sriracha branch: shown as a tag only. Every change is logged in the Sheet tab POLog. */
-const PUR = { rows:[], q:'', f:'open', up:null, busy:false, edit:'', msg:'' };
-S.tab.purch = 'open';
-const purT0 = () => { const t = new Date(); t.setHours(0,0,0,0); return t; };
-const purDate = r => parseD(r.promise) || parseD(r.due);
-const purRcv = r => { const q = +r.ordered||0, rq = +r.rqty||0; return q>0 && rq>=q; };
-const purOpen = r => !r.status && !purRcv(r);
-const purLate = r => { const d = purDate(r); return purOpen(r) && !r.printedAt && d && d < purT0() ? Math.round((purT0()-d)/864e5) : 0; };
-const purSt = r => {
-  const q = +r.ordered||0, rq = +r.rqty||0;
-  if (r.status==='cancelled') return ['Cancelled','n'];
-  if (r.status==='closed') return ['Closed','g'];
-  if (purRcv(r)) return ['Received in SL8','g'];
-  if (r.printedAt) return [rq ? `Arrived · SL8 ${rq}/${q}` : 'Arrived · not keyed in SL8','b'];
-  const l = purLate(r); if (l) return [`Overdue ${l} d`,'r'];
-  return [rq ? `Part received ${rq}/${q}` : 'Waiting','a'];
-};
-const PUR_F = [['open','Open'],['late','Overdue'],['arrived','Arrived, not in SL8'],['urgent','Urgent PR (M69)'],['src','SRC Sriracha'],['done','Closed / Cancelled'],['all','All']];
-const purF = (r, f) => f==='all' ? true : f==='open' ? purOpen(r) : f==='late' ? purLate(r)>0 : f==='arrived' ? purOpen(r) && !!r.printedAt
-  : f==='urgent' ? /^M69/i.test(r.po) && purOpen(r) : f==='src' ? r.wh==='SRC' && purOpen(r) : !purOpen(r);
-const purIso = v => dKey(parseD(v));
+/* ---------- 22-Dec: Purchasing page + shared receiving plan "แผนรับเข้า" ----------
+   Purchasing types PO lines here instead of the SharePoint file "List receiving plan" (one day tab per day = the day the line was saved).
+   Columns = the file: Line | PO | Item | Item Description | Ordered | U/M | Vendor | Name | Due Date | Promise Date | Remark | Actual Received | QtY | U/M
+   White columns: Purchasing / Admin (Sheet actions poAdd, poEdit, poSet). Yellow columns: the store (poRcv: staff PO page or this table).
+   The SL8 PO Lines upload (purRead / purDiff / poUp) stays as an option. No price or cost column anywhere (not read, not shown, not sent).
+   Warehouse SRC = Sriracha branch: tag only. Every change is logged in the Sheet tab POLog. */
+const PUR = { rows:[], up:null, busy:false, msg:'', form:null, sug:null };
+S.tab.purch = 'entry';
+const purIso = v => dKey(v instanceof Date ? v : parseD(v));
 const purCan = () => !loginReq() || AUTH.role==='purchasing' || AUTH.role==='supervisor';
+const p2 = n => String(n).padStart(2,'0');
+const dShort = v => { const d = v instanceof Date ? v : parseD(v); return d ? p2(d.getDate())+'/'+p2(d.getMonth()+1) : String(v||''); };
+const dFull = v => { const d = v instanceof Date ? v : parseD(v); return d ? p2(d.getDate())+'/'+p2(d.getMonth()+1)+'/'+d.getFullYear() : String(v||''); };
+const isoD = s => s ? fmtD(new Date(s+'T00:00')) : '';
+/* day tab of a line: planDay (set by the Sheet when the line is saved); older lines: the day they were added */
+const rpDay = r => r.planDay || (r.addedAt && !isNaN(Date.parse(r.addedAt)) ? dKey(new Date(r.addedAt)) : '') || purIso(r.promise) || purIso(r.due);
+/* store remark = choice + optional text, kept as "ขาด · กล่องบุบ" in Plan.rcvNote */
+const RCV_OPT = ['ครบ','ขาด','เกิน','เสียหาย','ผิดรุ่น','อื่นๆ'];
+const rcvSplit = n => { const s = String(n||'').trim(), m = /^(ครบ|ขาด|เกิน|เสียหาย|ผิดรุ่น|อื่นๆ)(?:\s*·\s*([\s\S]*))?$/.exec(s); return m ? {k:m[1], t:(m[2]||'').trim()} : {k:s?'อื่นๆ':'', t:s}; };
+const rcvJoin = (k, t) => [k, String(t||'').trim()].filter(Boolean).join(' · ');
+const rcvHas = r => !!(r.rcvAt || r.rcvDate);
+const rcvAuto = (q, o) => q==='' || q==null ? '' : +q < +o ? 'ขาด' : +q > +o ? 'เกิน' : 'ครบ';
+/* row colour: w = not received, g = received in full, a = short, p = problem (over / damaged / wrong model / other), x = cancelled by Purchasing */
+const rcvSt = r => { if (r.status==='cancelled') return 'x'; if (!rcvHas(r)) return 'w';
+  const k = rcvSplit(r.rcvNote).k, q = +r.rcvQty||0, o = +r.ordered||0;
+  if (['เกิน','เสียหาย','ผิดรุ่น','อื่นๆ'].includes(k) || (o && q > o)) return 'p';
+  return q >= o ? 'g' : 'a'; };
+const RCV_ST = {w:'ยังไม่รับ', g:'รับครบ', a:'รับไม่ครบ', p:'มีปัญหา', x:'ยกเลิก'};
+const rpEdited = r => !!(r.updAt && r.addedAt && Date.parse(r.updAt) - Date.parse(r.addedAt) > 6e4);   /* Purchasing changed the line after saving it */
+const rpTags = r => `${/^M69/i.test(r.po)?'<span class="surg">ด่วน PR</span>':''}${String(r.wh||'').toUpperCase()==='SRC'?'<span class="ssrc">SRC ศรีราชา</span>':''}${rpEdited(r)?'<span class="sedt">แก้ไข</span>':''}`;
+const rpRows = () => SY.on ? PUR.rows : M.incomingPlan;
+const rpDays = () => [...new Set(rpRows().map(rpDay).filter(Boolean))].sort().reverse();
+const rpSort = (a,b) => (Date.parse(a.addedAt)||0)-(Date.parse(b.addedAt)||0) || String(a.po).localeCompare(String(b.po)) || (+a.line)-(+b.line);
+const rpWhite = () => SY.on && purCan();
+const rpYellow = () => SY.on && (!loginReq() || ['supervisor','store','staff'].includes(AUTH.role));
+const purId = r => ({po:String(r.po).trim(), line:+r.line||0, item:r.item||'', desc:r.desc||''});
 
-P.purch = () => {
-  const R = PUR.rows, t = S.tab.purch || 'open', cnt = f => R.filter(r=>purF(r,f)).length;
-  const kp = [['Open lines', cnt('open'), 'open', ''], ['Overdue', cnt('late'), 'late', 'r'], ['Arrived, not in SL8', cnt('arrived'), 'arrived', 'b'], ['Urgent PR', cnt('urgent'), 'urgent', 'a'], ['SRC Sriracha', cnt('src'), 'src', 'n']];
-  const warn = !SY.on ? '<div class="note-bar mock"><b>Not connected</b><span>This page needs the Google Sheet connection. Changes cannot be saved.</span></div>'
-    : !purCan() ? '<div class="note-bar mock"><b>View only</b><span>Only Purchasing or Admin accounts can change PO lines.</span></div>' : '';
-  return `${head('Purchasing', 'PO lines shared with the store: upload the SL8 file, move dates, add urgent PR lines', `<button class="btn" data-pur="sync">${SV.dl}Refresh</button>`)}
-  ${warn}${PUR.msg ? `<div class="note-bar"><b>Done</b><span>${esc(PUR.msg)}</span></div>` : ''}
-  <div class="pkps">${kp.map(([l,n,f,c])=>`<button class="pkp ${c}" data-pur="kp:${f}"><b>${n}</b><span>${esc(l)}</span></button>`).join('')}</div>
-  ${tabs('purch', [['open','PO lines', cnt('open')], ['upload','Upload SL8 file'], ['urgent','Add urgent PR']])}
-  ${t==='upload' ? purUpload() : t==='urgent' ? purUrgent() : purList()}`;
-};
-
-function purList(){
-  const q = PUR.q.trim().toLowerCase(), f = PUR.f;
-  const L = PUR.rows.filter(r=>purF(r,f)).filter(r=>!q || [r.po,r.item,r.desc,r.supplier,r.vendor,r.remark].join(' ').toLowerCase().includes(q))
-    .sort((a,b)=>((purDate(a)||Infinity)-(purDate(b)||Infinity)) || String(a.po).localeCompare(String(b.po)) || (+a.line)-(+b.line));
-  const MAX = 300, show = L.slice(0, MAX), can = purCan() && SY.on;
-  const row = r => { const k = planKey(r), [st,c] = purSt(r), ed = PUR.edit===k;
-    return `<tr class="${ed?'pured':''}"><td class="mono">${esc(r.po)}${/^M69/i.test(r.po)?' <span class="chip c-a">Urgent PR</span>':''}${r.wh==='SRC'?' <span class="chip c-n">SRC</span>':''}</td><td class="num">${esc(r.line)}</td>
-      <td>${r.item?`<span class="mono">${esc(r.item)}</span>`:'<span class="d">-</span>'}<div class="pdesc">${esc(r.desc)}</div></td><td>${esc(r.supplier||r.vendor||'')}</td>
-      <td class="num">${esc(r.ordered)} ${esc(r.uom||'')}</td><td>${esc(r.due||'-')}</td><td><b>${esc(r.promise||'-')}</b>${r.updAt?`<div class="d" title="Set on this page: the SL8 file does not overwrite it">web${r.updBy && r.updBy!=='web'?' · '+esc(r.updBy):''}</div>`:''}</td>
-      <td><span class="chip c-${c}">${esc(st)}</span>${r.printedAt?`<div class="d">labels ${esc(prnTime(Date.parse(r.printedAt)||0))}</div>`:''}</td>
-      <td>${esc(r.remark||'')}</td><td>${can?`<button class="btn sm" data-pur="edit:${esc(k)}">${ed?'Close':'Edit'}</button>`:''}</td></tr>
-      ${ed ? `<tr class="pured2"><td colspan="10"><div class="pedit">
-        <label>Promise date<input type="date" id="pe_prom" class="inp" value="${purIso(r.promise)}"></label>
-        <label>Qty ordered<input type="number" id="pe_qty" class="inp" min="0" value="${esc(r.ordered)}"></label>
-        <label class="w">Remark<input id="pe_rem" class="inp" value="${esc(r.remark||'')}" placeholder="e.g. vendor delay"></label>
-        <div class="pea"><button class="btn pri" data-pur="save:${esc(k)}">Save</button>
-        ${r.status ? `<button class="btn" data-pur="st::${esc(k)}">Reopen line</button>` : `<button class="btn" data-pur="st:closed:${esc(k)}">Close line</button><button class="btn" data-pur="st:cancelled:${esc(k)}">Cancel line</button>`}</div>
-      </div></td></tr>` : ''}`; };
-  return panel('PO lines', `${show.length ? `<div class="scroll"><table class="t pur"><thead><tr><th>PO</th><th class="num">Line</th><th>Item</th><th>Vendor</th><th class="num">Qty</th><th>Due</th><th>Promise</th><th>Status</th><th>Remark</th><th></th></tr></thead><tbody>${show.map(row).join('')}</tbody></table></div>`
-      : `<p class="pempty">${PUR.rows.length ? 'No line in this filter.' : 'No PO line yet. Upload the SL8 PO Lines file first.'}</p>`}
-    ${L.length > MAX ? `<p class="pempty">Showing ${MAX} of ${L.length} lines. Search to narrow the list.</p>` : ''}`,
-    {sub:`${L.length} lines`, flush:true, tb:`<div class="tb"><input id="pur_q" class="inp wide" placeholder="Search PO, item, description, vendor" value="${esc(PUR.q)}"><div class="seg">${PUR_F.map(([k,l])=>`<button class="${f===k?'on':''}" data-pur="f:${k}">${esc(l)}</button>`).join('')}</div></div>`});
+/* ===== shared table (page "แผนรับเข้า", Purchasing tab, staff mode) ===== */
+const RP = { day:'', q:'', edit:'', ed:null, busy:false };
+function rplanView(ctx){
+  const days = rpDays(), today = dKey(new Date()), q = RP.q.trim().toLowerCase();
+  if (!RP.day) RP.day = days.includes(today) ? today : (days[0] || today);
+  const L = rpRows().filter(r => q ? [r.po,r.item,r.desc,r.supplier,r.vendor].join(' ').toLowerCase().includes(q) : rpDay(r)===RP.day)
+    .sort((a,b) => q ? (rpDay(a)<rpDay(b) ? 1 : rpDay(a)>rpDay(b) ? -1 : rpSort(a,b)) : rpSort(a,b));
+  const cnt = {w:0,g:0,a:0,p:0,x:0}; L.forEach(r=>cnt[rcvSt(r)]++);
+  const chip = days.slice(0, 12); if (!chip.includes(RP.day)) chip.unshift(RP.day); if (!chip.includes(today)) chip.unshift(today);
+  const W_ = rpWhite(), Y_ = rpYellow(), MAX = 400;
+  let last = '';
+  const body = L.slice(0, MAX).map(r => { let g = '';
+    if (q && rpDay(r)!==last) { last = rpDay(r); g = `<tr class="rpday"><td colspan="17">แท็บ ${esc(dFull(last))}</td></tr>`; }
+    return g + (RP.edit===planKey(r) ? rpEditRow(r, W_, Y_) : rpRow(r, W_, Y_)); }).join('');
+  const bar = `<div class="rpbar"><div class="rpdays">${chip.sort().reverse().map(k=>`<button class="${!q&&k===RP.day?'on':''}" data-rp="day:${k}">${k===today?'วันนี้ ':''}${esc(dShort(k))}</button>`).join('')}</div>
+    <label class="rpdate">วันอื่น <input type="date" id="rp_date" class="inp" value="${esc(RP.day)}"></label>
+    <input id="rp_q" class="inp rpq" placeholder="ค้นหา PO / รหัส / ชื่อ (ทุกวัน)" value="${esc(RP.q)}">
+    <span class="rpdl"><button class="btn sm" data-rp="xl:day">${SV.dl}Excel แท็บนี้</button><button class="btn sm" data-rp="xl:all">${SV.dl}Excel ทุกวัน</button></span></div>
+    <div class="rpleg"><span><i class="s-w"></i>ยังไม่รับ ${cnt.w}</span><span><i class="s-g"></i>รับครบ ${cnt.g}</span><span><i class="s-a"></i>รับไม่ครบ ${cnt.a}</span><span><i class="s-p"></i>มีปัญหา ${cnt.p}</span>${cnt.x?`<span><i class="s-x"></i>ยกเลิก ${cnt.x}</span>`:''}
+    <span class="rpwho">${!SY.on ? 'ยังไม่ได้เชื่อม Google Sheet: ดูได้อย่างเดียว' : W_ && Y_ ? 'แก้ได้ทั้งช่องขาวและช่องเหลือง' : W_ ? 'จัดซื้อ: แก้ได้เฉพาะช่องขาว' : Y_ ? 'สโตร์: แก้ได้เฉพาะช่องเหลือง' : 'ดูอย่างเดียว'}</span></div>`;
+  const tbl = L.length ? `<div class="scroll"><table class="t rpt"><thead><tr><th class="num">Line</th><th>PO</th><th>Item</th><th>Item Description</th><th class="num">Ordered</th><th>U/M</th><th>Vendor</th><th>Name</th><th>Due Date</th><th>Promise Date</th><th>Remark</th>
+      <th class="y">Actual Received</th><th class="y num">QtY</th><th class="y">U/M</th><th class="y">หมายเหตุรับ</th><th>สถานะ</th><th></th></tr></thead><tbody>${body}</tbody></table></div>
+      ${L.length > MAX ? `<p class="pempty">แสดง ${MAX} จาก ${L.length} รายการ พิมพ์ค้นหาเพื่อให้แคบลง</p>` : ''}`
+    : `<p class="pempty">${q ? `ไม่พบ "${esc(RP.q)}"` : `ไม่มีรายการในแท็บ ${esc(dFull(RP.day))}`}</p>`;
+  return panel(q ? `ผลค้นหา "${RP.q}"` : `แท็บ ${dFull(RP.day)}`, tbl, {sub:`${L.length} รายการ`, flush:true, tb:bar, style: ctx==='staff' ? 'margin:0' : ''});
+}
+function rpRow(r, W_, Y_){
+  const st = rcvSt(r), k = planKey(r), can = W_ || (Y_ && st!=='x');
+  return `<tr class="rp-${st}"><td class="num">${esc(r.line)}</td><td class="mono nw">${esc(r.po)}${rpTags(r)}</td><td class="mono nw">${esc(r.item||'')}</td><td class="rpd">${esc(r.desc||'')}</td><td class="num">${esc(r.ordered??'')}</td><td>${esc(r.uom||'')}</td>
+    <td class="mono">${esc(r.vendor||'')}</td><td class="rpn">${esc(r.supplier||'')}</td><td class="nw">${esc(dShort(r.due))}</td><td class="nw">${esc(dShort(r.promise))}</td><td class="rpr">${esc(r.remark||'')}</td>
+    <td class="y nw">${esc(dShort(r.rcvDate))}</td><td class="y num">${esc(r.rcvQty??'')}</td><td class="y">${esc(r.rcvUom||'')}</td><td class="y rpr">${esc(r.rcvNote||'')}${r.rcvBy?`<div class="d">${esc(r.rcvBy)}</div>`:''}</td>
+    <td class="nw"><span class="rpst s-${st}">${RCV_ST[st]}</span></td><td>${can && !RP.busy ? `<button class="btn sm" data-rp="edit:${esc(k)}">แก้</button>` : ''}</td></tr>`;
+}
+function rpEditRow(r, W_, Y_){
+  const e = RP.ed || {}, st = rcvSt(r);
+  const wi = (f, a='', cls='') => W_ ? `<input class="inp rpi ${cls}" data-rpe="${f}" value="${esc(e[f]??'')}" ${a}>` : esc(f==='due'||f==='promise' ? dShort(r[f]) : (r[f]??''));
+  const yi = (f, a='', cls='') => Y_ && st!=='x' ? `<input class="inp rpi ${cls}" data-rpe="${f}" value="${esc(e[f]??'')}" ${a}>` : esc(f==='rcvDate' ? dShort(r[f]) : (r[f]??''));
+  return `<tr class="rped"><td>${wi('line','type="number" min="1" inputmode="numeric"','n')}</td><td>${wi('po','','m')}</td><td>${wi('item','','m')}</td><td>${wi('desc','','w')}</td><td>${wi('ordered','type="number" min="0" inputmode="decimal"','n')}</td><td>${wi('uom','','s')}</td>
+    <td>${wi('vendor','list="purVend"','m')}</td><td>${wi('supplier','list="purName"','w')}</td><td>${wi('due','type="date"')}</td><td>${wi('promise','type="date"')}</td><td>${wi('remark','','w')}</td>
+    <td class="y">${yi('rcvDate','type="date"')}</td><td class="y">${yi('rcvQty','type="number" min="0" inputmode="decimal"','n')}</td><td class="y">${yi('rcvUom','','s')}</td>
+    <td class="y">${Y_ && st!=='x' ? `<select class="inp rpi" data-rpe="rk" id="rpe_rk"><option value=""></option>${RCV_OPT.map(o=>`<option ${o===e.rk?'selected':''}>${o}</option>`).join('')}</select><input class="inp rpi w" data-rpe="rt" value="${esc(e.rt||'')}" placeholder="พิมพ์เพิ่ม">` : esc(r.rcvNote||'')}</td>
+    <td colspan="2" class="nw"><div class="rpea"><button class="btn pri sm ${RP.busy?'dis':''}" data-rp="save" ${RP.busy?'disabled':''}>${RP.busy?'กำลังบันทึก...':'บันทึก'}</button><button class="btn sm" data-rp="cancel">ปิด</button>
+      ${W_ ? (r.status ? `<button class="btn sm" data-rp="st:">เปิดรายการอีกครั้ง</button>` : `<button class="btn sm" data-rp="st:cancelled">ยกเลิกรายการ</button>`) : ''}</div></td></tr>`;
+}
+function rpOpen(k){
+  const r = rpRows().find(x=>planKey(x)===k); if (!r) return;
+  const Y_ = rpYellow(), W_ = rpWhite(), pre = Y_ && !W_ && !rcvHas(r);   /* a store login gets today / the ordered qty / U/M filled in; Admin edits stay empty until typed */
+  const n = rcvSplit(r.rcvNote), q0 = r.rcvQty!=null && r.rcvQty!=='' ? String(r.rcvQty) : pre ? String(r.ordered??'') : '';
+  RP.edit = k; RP.ed = {line:String(r.line??''), po:r.po||'', item:r.item||'', desc:r.desc||'', ordered:String(r.ordered??''), uom:r.uom||'', vendor:r.vendor||'', supplier:r.supplier||'', due:purIso(r.due), promise:purIso(r.promise), remark:r.remark||'',
+    rcvDate: purIso(r.rcvDate) || (pre ? dKey(new Date()) : ''), rcvQty:q0, rcvUom: r.rcvUom || (pre ? r.uom||'' : ''), rk: n.k || (pre ? rcvAuto(q0, r.ordered) : ''), rt:n.t};
+}
+async function rpSave(){
+  const r = rpRows().find(x=>planKey(x)===RP.edit), e = RP.ed; if (!r || !e || RP.busy) return;
+  const W_ = rpWhite(), Y_ = rpYellow() && r.status!=='cancelled', set = {};
+  if (W_) {
+    const nv = {po:e.po.trim().toUpperCase(), line:String(+e.line||''), item:e.item.trim().toUpperCase(), desc:e.desc.trim(), ordered:String(e.ordered).trim(), uom:e.uom.trim().toUpperCase(), vendor:e.vendor.trim(), supplier:e.supplier.trim(), due:isoD(e.due), promise:isoD(e.promise), remark:e.remark.trim()};
+    if (!nv.po || !(+nv.line>0) || !(nv.item||nv.desc)) return toast('ต้องมี PO, Line และ Item หรือ Item Description');
+    if (nv.ordered!=='' && !(+nv.ordered>=0)) return toast('Ordered ต้องเป็นตัวเลข');
+    Object.keys(nv).forEach(k=>{ const dt = k==='due'||k==='promise', old = dt ? purIso(r[k]) : String(r[k]??'').trim(), nw = dt ? e[k] : nv[k]; if (old!==String(nw)) set[k] = nv[k]; });
+  }
+  let rcv = null;
+  if (Y_) {
+    if (e.rk==='อื่นๆ' && !String(e.rt||'').trim()) return toast('พิมพ์รายละเอียดของ "อื่นๆ"');
+    if (String(e.rcvQty).trim()!=='' && !(+e.rcvQty>=0)) return toast('QtY ต้องเป็นตัวเลข');
+    const nr = {rcvDate:isoD(e.rcvDate), rcvQty:String(e.rcvQty).trim()==='' ? '' : String(+e.rcvQty), rcvUom:String(e.rcvUom||'').trim().toUpperCase(), rcvNote:rcvJoin(e.rk, e.rt)};
+    if (nr.rcvQty!=='' && !nr.rcvDate) nr.rcvDate = isoD(dKey(new Date()));
+    if (purIso(r.rcvDate)!==purIso(nr.rcvDate) || String(r.rcvQty??'')!==nr.rcvQty || String(r.rcvUom||'')!==nr.rcvUom || String(r.rcvNote||'')!==nr.rcvNote) rcv = nr;
+  }
+  if (!Object.keys(set).length && !rcv) { RP.edit = ''; RP.ed = null; render(); return; }
+  if (!SY.on) return toast('ยังไม่ได้เชื่อม Google Sheet บันทึกไม่ได้');
+  RP.busy = true; render();
+  try {
+    let id = purId(r);
+    if (Object.keys(set).length) { await sheetPost({action:'poEdit', rows:[{key:id, set}]}); ['po','line','item','desc'].forEach(k=>{ if (set[k]!==undefined) id[k] = k==='line' ? +set[k] : set[k]; }); }
+    if (rcv) { await sheetPost({action:'poRcv', rows:[{...id, ...rcv}]}); rcvApply([{...id, ...rcv}]); }
+    RP.edit = ''; RP.ed = null; await syncNow(); toast(`บันทึก PO ${id.po} Line ${id.line} แล้ว`);
+  } catch(x) { toast(/unknown action/i.test(x.message||'') ? 'Apps Script ยังเป็นโค้ดเก่า: วาง Code.gs ใหม่ แล้ว Deploy > Manage deployments > Edit > New version' : 'บันทึกไม่ได้: ' + (x.message||x)); }
+  finally { RP.busy = false; render(); }
+}
+/* yellow columns saved on this device: show them at once (the Sheet confirms at the next sync) */
+function rcvApply(rows){ const t = new Date().toISOString();
+  rows.forEach(u=>{ [M.incomingPlan, PUR.rows].forEach(L=>{ const p = L.find(x=>planKey(x)===planKey(u)); if (p) Object.assign(p, {rcvDate:u.rcvDate, rcvQty:u.rcvQty, rcvUom:u.rcvUom, rcvNote:u.rcvNote, rcvAt:t, rcvBy:AUTH.user||p.rcvBy||'web'}); }); }); }
+const RP_H = ['Line','PO','Item','Item Description','Ordered','U/M','Vendor','Name','Due Date','Promise Date','Remark','Actual Received','QtY','U/M','Receive Remark','Status'];
+async function rpExcel(all){
+  const days = all ? rpDays().slice().reverse() : [RP.day];
+  if (!days.length || !rpRows().some(r=>days.includes(rpDay(r)))) return toast('ไม่มีรายการให้ดาวน์โหลด');
+  try {
+    const X = await loadXLSX(), wb = X.utils.book_new();
+    days.forEach(d=>{ const L = rpRows().filter(r=>rpDay(r)===d).sort(rpSort); if (!L.length) return;
+      const ws = X.utils.aoa_to_sheet([RP_H, ...L.map(r=>[+r.line||'', String(r.po), r.item||'', r.desc||'', r.ordered===''||r.ordered==null ? '' : +r.ordered, r.uom||'', r.vendor||'', r.supplier||'', dFull(r.due), dFull(r.promise), r.remark||'',
+        dFull(r.rcvDate), r.rcvQty===''||r.rcvQty==null ? '' : +r.rcvQty, r.rcvUom||'', r.rcvNote||'', RCV_ST[rcvSt(r)]])]);
+      ws['!cols'] = [5,12,16,42,8,6,8,30,11,11,24,13,7,6,24,10].map(w=>({wch:w}));
+      X.utils.book_append_sheet(wb, ws, d.split('-').reverse().join('-')); });
+    X.writeFile(wb, `Receiving-plan-${all ? 'all-days' : RP.day}.xlsx`);
+  } catch(e) { toast('ดาวน์โหลดไม่ได้: ' + (e.message||e)); }
+}
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-rp]'); if (!el) return;
+  const s = el.dataset.rp, i = s.indexOf(':'), c = i<0 ? s : s.slice(0,i), a = i<0 ? '' : s.slice(i+1);
+  if (c==='day') { RP.day = a; RP.q = ''; RP.edit = ''; }
+  else if (c==='edit') { if (RP.edit===a) { RP.edit = ''; RP.ed = null; } else rpOpen(a); }
+  else if (c==='cancel') { RP.edit = ''; RP.ed = null; }
+  else if (c==='save') { rpSave(); return; }
+  else if (c==='xl') { rpExcel(a==='all'); return; }
+  else if (c==='st') { const r = rpRows().find(x=>planKey(x)===RP.edit); if (!r) return;
+    if (a && !confirm(`ยกเลิก PO ${r.po} Line ${r.line}? สโตร์จะไม่เห็นรายการนี้ในหน้ารับเข้า`)) return;
+    RP.edit = ''; RP.ed = null; purPost({action:'poSet', rows:[{...purId(r), status:a}]}, ()=>`PO ${r.po} line ${r.line}: ${a ? 'cancelled' : 'reopened'}.`); return; }
+  else return;
+  render();
+});
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.dataset && t.dataset.rpe && RP.ed) { const f = t.dataset.rpe; RP.ed[f] = t.value;
+    if (f==='rcvQty' && ['','ครบ','ขาด','เกิน'].includes(RP.ed.rk)) { const r = rpRows().find(x=>planKey(x)===RP.edit); if (r) { RP.ed.rk = rcvAuto(t.value, r.ordered); const sl = document.getElementById('rpe_rk'); if (sl) sl.value = RP.ed.rk; } }
+    return; }
+  if (t.id==='rp_q') { RP.q = t.value; RP.edit = ''; clearTimeout(RP.qt); RP.qt = setTimeout(()=>{ render(); const i = document.getElementById('rp_q'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 300); }
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset && t.dataset.rpe && RP.ed) { RP.ed[t.dataset.rpe] = t.value; return; }
+  if (t.id==='rp_date' && t.value) { RP.day = t.value; RP.q = ''; RP.edit = ''; render(); }
+});
+P.rplan = () => `${head('แผนรับเข้า', 'Receiving plan · ตารางเดียวกับไฟล์ List receiving plan แยกแท็บตามวันที่จัดซื้อลงแผน · จัดซื้อแก้ช่องขาว สโตร์แก้ช่องเหลือง', `<button class="btn" data-pur="sync">${SV.dl}Refresh</button>`)}${purLists()}${rplanView('page')}`;
+/* vendor code / name lists for the inputs (from lines already in the plan) */
+function purLists(){
+  const m = new Map(); PUR.rows.forEach(r=>{ const v = String(r.vendor||'').trim(), n = String(r.supplier||'').trim(); if (v && n) m.set(v, n); });
+  return `<datalist id="purVend">${[...m].map(([v,n])=>`<option value="${esc(v)}">${esc(n)}</option>`).join('')}</datalist><datalist id="purName">${[...new Set(m.values())].map(n=>`<option value="${esc(n)}"></option>`).join('')}</datalist>`;
 }
 
+/* ===== Purchasing page ===== */
+P.purch = () => {
+  const t = ['entry','plan','upload'].includes(S.tab.purch) ? S.tab.purch : (S.tab.purch = 'entry');
+  const warn = !SY.on ? '<div class="note-bar mock"><b>Not connected</b><span>This page needs the Google Sheet connection. Changes cannot be saved.</span></div>'
+    : !purCan() ? '<div class="note-bar mock"><b>View only</b><span>Only Purchasing or Admin accounts can change PO lines.</span></div>' : '';
+  return `${head('Purchasing', 'Type PO lines here instead of the receiving plan Excel file. Each save goes to today\'s day tab; the store fills the yellow columns.', `<button class="btn" data-pur="sync">${SV.dl}Refresh</button>`)}
+  ${warn}${PUR.msg ? `<div class="note-bar"><b>Done</b><span>${esc(PUR.msg)}</span></div>` : ''}${purLists()}
+  ${tabs('purch', [['entry','Enter PO lines'], ['plan','Receiving plan (by day)'], ['upload','Upload SL8 file (option)']])}
+  ${t==='upload' ? purUpload() : t==='plan' ? rplanView('purch') : purEntry()}`;
+};
+const PF_KEYS = ['po','line','item','desc','ordered','uom','vendor','supplier','due','promise','remark'];
+const purBlank = p => ({po:p?p.po:'', line:'', item:'', desc:'', ordered:'', uom:'', vendor:p?p.vendor:'', supplier:p?p.supplier:'', due:p?p.due:'', promise:p?p.promise:'', remark:'', auto:{}});
+const purForm = () => PUR.form || (PUR.form = [purBlank(), purBlank(), purBlank()]);
+const pfUsed = f => ['item','desc','ordered','remark'].some(k=>String(f[k]).trim());
+/* next Line of each PO: after the lines already in the plan and the rows above in the form */
+function purLines(){
+  const top = {}; PUR.rows.forEach(r=>{ const p = String(r.po).trim().toUpperCase(); top[p] = Math.max(top[p]||0, +r.line||0); });
+  return purForm().map(f=>{ const p = f.po.trim().toUpperCase(); if (!p) return '';
+    if (+f.line>0) { top[p] = Math.max(top[p]||0, +f.line); return +f.line; }
+    const n = (top[p]||0) + 1; if (pfUsed(f)) top[p] = n; return n; });
+}
+function purEntry(){
+  const F = purForm(), ln = purLines(), can = purCan() && SY.on, today = dKey(new Date());
+  const inp = (i, f, cls='', a='') => `<input class="inp pfi ${cls}" data-pf="${i}:${f}" value="${esc(F[i][f])}" ${a} autocomplete="off">`;
+  const rows = F.map((f,i)=>`<tr><td>${inp(i,'line','pfl','inputmode="numeric" placeholder="'+(ln[i]||'')+'"')}</td><td>${inp(i,'po','mono','placeholder="PO / PR no."')}</td>
+    <td>${inp(i,'item','mono','placeholder="type part of code"')}</td><td class="wd">${inp(i,'desc','','placeholder="or type the name"')}</td><td>${inp(i,'ordered','pfn','type="number" min="0" inputmode="decimal"')}</td><td>${inp(i,'uom','pfs')}</td>
+    <td>${inp(i,'vendor','mono','list="purVend"')}</td><td class="wn">${inp(i,'supplier','','list="purName"')}</td><td>${inp(i,'due','','type="date"')}</td><td>${inp(i,'promise','','type="date"')}</td><td class="wn">${inp(i,'remark')}</td>
+    <td><button class="btn sm" data-pur="frm:${i}" title="Remove this row" aria-label="Remove row ${i+1}">✕</button></td></tr>`).join('');
+  return panel(`New PO lines → tab ${dShort(today)}`, `<div class="scroll"><table class="t pfe"><thead><tr><th>Line</th><th>PO</th><th>Item</th><th>Item Description</th><th>Ordered</th><th>U/M</th><th>Vendor</th><th>Name</th><th>Due Date</th><th>Promise Date</th><th>Remark</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="pea" style="padding:10px 12px"><button class="btn" data-pur="fadd">+ Add row</button><button class="btn pri ${can&&!PUR.busy?'':'dis'}" data-pur="fsave" ${can&&!PUR.busy?'':'disabled'}>${PUR.busy?'Saving...':'Save to plan'}</button><button class="btn" data-pur="fclear">Clear form</button></div>
+    <p class="d" style="padding:0 12px 12px">Line is numbered for you (next free line of that PO). Item: type part of the code or the name, then pick from the list: description and U/M fill in. Vendor: type the code, the name fills in from lines saved before.
+    A PO starting with M69 shows as "ด่วน PR" for the store. Saved lines go to today's tab; to change a saved line use the tab "Receiving plan (by day)".</p>`, {flush:true});
+}
+function itemHits(q, byName){
+  q = String(q||'').trim().toLowerCase(); if (q.length < 2) return [];
+  loadMA();
+  const words = q.split(/\s+/), out = [], seen = new Set();
+  const ok = (c, d) => byName ? words.every(w=>d.toLowerCase().includes(w)) : c.toLowerCase().includes(q) || words.every(w=>(c+' '+d).toLowerCase().includes(w));
+  const add = (c, d, u) => { const k = String(c).trim().toLowerCase(); if (!k || seen.has(k)) return; seen.add(k); out.push({c:String(c).trim(), d:d||'', u:u||''}); };
+  if (IM.rows) for (const r of IM.rows) { if (ok(r[0], r[1]||'')) add(r[0], r[1], r[2]); if (out.length >= 300) break; }
+  if (MA.rows) for (const r of MA.rows) { if (out.length >= 300) break; if (ok(r.it, r.d||'')) add(r.it, r.d, r.u); }
+  const rk = h => { const c = h.c.toLowerCase(); return c===q ? 0 : c.startsWith(q) ? 1 : h.d.toLowerCase().startsWith(q) ? 2 : 3; };
+  return out.sort((a,b)=>rk(a)-rk(b) || a.c.localeCompare(b.c)).slice(0, 10);
+}
+const pfEl = (i, f) => document.querySelector(`[data-pf="${i}:${f}"]`);
+const pfSet = (i, f, v) => { PUR.form[i][f] = v; const el = pfEl(i, f); if (el) el.value = v; };
+const pfLines = () => { const ln = purLines(); ln.forEach((n,i)=>{ const el = pfEl(i, 'line'); if (el) el.placeholder = n || ''; }); };
+function sugBox(){ let b = document.getElementById('psug'); if (!b) { b = document.createElement('div'); b.id = 'psug'; b.className = 'psug'; b.hidden = true; document.body.appendChild(b); } return b; }
+function sugHide(){ const b = document.getElementById('psug'); if (b) b.hidden = true; PUR.sug = null; }
+function sugShow(el, i, byName){
+  const hits = itemHits(el.value, byName), b = sugBox();
+  if (!hits.length) { b.innerHTML = MA.rows || String(el.value).trim().length < 2 ? '' : '<div class="psl">Loading item master...</div>'; b.hidden = !b.innerHTML; PUR.sug = null; if (!b.hidden) sugPlace(b, el); return; }
+  PUR.sug = {i, hits, at:0};
+  b.innerHTML = hits.map((h,j)=>`<button type="button" data-psug="${j}" class="${j===0?'on':''}"><b class="mono">${esc(h.c)}</b> <span>${esc(h.d)}</span> <i>${esc(h.u)}</i></button>`).join('');
+  b.hidden = false; sugPlace(b, el);
+}
+function sugPlace(b, el){ const r = el.getBoundingClientRect(); b.style.left = Math.max(4, Math.min(r.left + scrollX, scrollX + innerWidth - 330)) + 'px'; b.style.top = (r.bottom + scrollY + 2) + 'px'; b.style.minWidth = Math.min(Math.max(r.width, 320), innerWidth - 8) + 'px'; }
+function sugPick(j){
+  const s = PUR.sug; if (!s || !s.hits[j]) return; const h = s.hits[j], f = PUR.form[s.i];
+  pfSet(s.i, 'item', h.c); pfSet(s.i, 'desc', h.d); f.auto.desc = true;
+  if (h.u && (!f.uom || f.auto.uom)) { pfSet(s.i, 'uom', String(h.u).toUpperCase()); f.auto.uom = true; }
+  sugHide(); pfLines(); const q = pfEl(s.i, 'ordered'); if (q) q.focus();
+}
+document.addEventListener('mousedown', e => { const b = e.target.closest('[data-psug]'); if (!b) return; e.preventDefault(); sugPick(+b.dataset.psug); });
+document.addEventListener('keydown', e => {
+  if (!e.target.dataset || !e.target.dataset.pf || !PUR.sug) return; const s = PUR.sug, b = document.getElementById('psug');
+  if (e.key==='ArrowDown' || e.key==='ArrowUp') { e.preventDefault(); s.at = (s.at + (e.key==='ArrowDown' ? 1 : s.hits.length-1)) % s.hits.length; b.querySelectorAll('button').forEach((x,j)=>x.classList.toggle('on', j===s.at)); }
+  else if (e.key==='Enter') { e.preventDefault(); sugPick(s.at); }
+  else if (e.key==='Escape') sugHide();
+});
+document.addEventListener('focusout', e => { if (e.target.dataset && e.target.dataset.pf) setTimeout(()=>{ const a = document.activeElement; if (!a || !a.dataset || !a.dataset.pf) sugHide(); }, 150); });
+document.addEventListener('input', e => {
+  const t = e.target; if (!t.dataset || !t.dataset.pf || !PUR.form) return;
+  const [si, f] = t.dataset.pf.split(':'), i = +si, row = PUR.form[i]; if (!row) return;
+  row[f] = t.value; if (row.auto) row.auto[f] = false;
+  if (f==='po' || f==='line') pfLines();
+  if (f==='item' || f==='desc') { sugShow(t, i, f==='desc'); pfLines();
+    if (f==='item') { const m = master(t.value); if (m && (!row.desc || row.auto.desc)) { pfSet(i, 'desc', m[1]||''); row.auto.desc = true; if (m[2] && (!row.uom || row.auto.uom)) { pfSet(i, 'uom', String(m[2]).toUpperCase()); row.auto.uom = true; } } } }
+  if (f==='vendor') { const v = t.value.trim().toLowerCase(), hit = v && [...PUR.rows].reverse().find(r=>String(r.vendor||'').trim().toLowerCase()===v && r.supplier);
+    if (hit && (!row.supplier || row.auto.supplier)) { pfSet(i, 'supplier', hit.supplier); row.auto.supplier = true; } }
+  if (f==='supplier') { const n = t.value.trim().toLowerCase(), hit = n && [...PUR.rows].reverse().find(r=>String(r.supplier||'').trim().toLowerCase()===n && r.vendor);
+    if (hit && (!row.vendor || row.auto.vendor)) { pfSet(i, 'vendor', hit.vendor); row.auto.vendor = true; } }
+});
+
+/* SL8 PO Lines upload (option, kept from round 1) */
 function purUpload(){
   const u = PUR.up, can = purCan() && SY.on;
   const pick = `<label class="btn pri">${SV.up}Choose SL8 PO Lines file (.xlsx)<input type="file" id="pur_file" accept=".xlsx,.xls" hidden></label>
-    <p class="d">SL8 > Purchase Order Lines > Export to Excel. Only PO, Line, Item, Description, Vendor, Qty, U/M, Due, Promise, Warehouse and Received are read. Cost columns are skipped.</p>`;
-  if (!u) return panel('Upload SL8 PO Lines file', pick);
+    <p class="d">SL8 > Purchase Order Lines > Export to Excel. Only PO, Line, Item, Description, Vendor, Qty, U/M, Due, Promise, Warehouse and Received are read. Cost columns are skipped. New lines go to today's tab.</p>`;
+  if (!u) return panel('Upload SL8 PO Lines file (option)', pick);
   const li = (a, f) => a.length ? `<ul class="plist">${a.slice(0,40).map(f).join('')}${a.length>40?`<li class="d">... and ${a.length-40} more</li>`:''}</ul>` : '<p class="d">None</p>';
   const nm = r => `<b class="mono">${esc(r.po)}</b> L${esc(r.line)} ${esc(r.item||'')} <span class="d">${esc(r.desc||'')}</span>`;
   return panel(`Check before saving: ${u.file}`, `<div class="pupd">
     <p>${u.rows.length} lines in the file${u.skip ? ` (${u.skip} lines with a finished status left out)` : ''} · SRC Sriracha ${u.rows.filter(r=>r.wh==='SRC').length} lines</p>
-    <div class="pg3"><div><h4>New lines <span class="chip c-b">${u.add.length}</span></h4>${li(u.add, r=>`<li>${nm(r)} · ${esc(r.ordered)} ${esc(r.uom)} · promise ${esc(r.promise||r.due||'-')}</li>`)}</div>
+    <div class="pg3"><div><h4>New lines <span class="chip c-b">${u.add.length}</span></h4>${li(u.add, r=>`<li>${nm(r)} · ${esc(r.ordered)} ${esc(r.uom)} · promise ${esc(dShort(r.promise||r.due)||'-')}</li>`)}</div>
     <div><h4>Changed <span class="chip c-a">${u.chg.length}</span></h4>${li(u.chg, x=>`<li>${nm(x.r)} · ${x.d.map(esc).join(', ')}</li>`)}</div>
     <div><h4>Not in this file <span class="chip c-n">${u.gone.length}</span></h4>${li(u.gone, r=>`<li>${nm(r)}</li>`)}
       ${u.gone.length ? `<label class="pchk"><input type="checkbox" id="pur_close" ${u.close?'checked':''}> Mark these ${u.gone.length} lines as closed (received or closed in SL8). Urgent PR lines are never closed here.</label>` : ''}</div></div>
-    <p class="d">Promise dates moved on this page are kept: the file does not overwrite them.</p>
+    <p class="d">Lines typed or changed on this page are kept: the file does not overwrite their Promise date.</p>
     <div class="pea"><button class="btn pri ${can&&!PUR.busy?'':'dis'}" data-pur="upsave" ${can&&!PUR.busy?'':'disabled'}>${PUR.busy?'Saving...':'Save to Sheet'}</button><button class="btn" data-pur="upcancel">Cancel</button></div></div>`);
-}
-
-function purUrgent(){
-  const can = purCan() && SY.on;
-  const f = (id, l, a='') => `<label>${l}<input id="${id}" class="inp" ${a}></label>`;
-  const open = PUR.rows.filter(r=>/^M69/i.test(r.po) && purOpen(r));
-  return panel('Add urgent line by PR number', `<div class="pform">
-      ${f('u_pr','PR number','placeholder="M690001682" class="inp mono"')}${f('u_line','Line','type="number" min="1" value="1"')}
-      ${f('u_item','Item code','placeholder="leave empty if no code"')}${f('u_desc','Description','')}
-      ${f('u_qty','Qty','type="number" min="0"')}${f('u_uom','U/M','placeholder="EA"')}
-      ${f('u_name','Vendor name','')}${f('u_prom','Promise date','type="date"')}${f('u_rem','Remark','')}
-    </div><div class="pea"><button class="btn pri ${can?'':'dis'}" data-pur="uadd" ${can?'':'disabled'}>Add line</button></div>
-    <p class="d">The store sees it in the PO list with an "ด่วน PR" tag and can print labels. When the real PO comes in the SL8 file, close this line.</p>`)
-    + panel('Open urgent PR lines', open.length ? `<ul class="plist">${open.map(r=>`<li><b class="mono">${esc(r.po)}</b> L${esc(r.line)} ${esc(r.item||'')} ${esc(r.desc||'')} · ${esc(r.ordered)} ${esc(r.uom||'')} · promise ${esc(r.promise||'-')} · ${esc(purSt(r)[0])}</li>`).join('')}</ul>` : '<p class="d">None</p>', {style:'margin-top:14px'});
 }
 
 /* SL8 PO Lines export -> plan rows (only the named columns) */
@@ -3697,8 +3978,8 @@ function purDiff(u){
   u.rows.forEach(r=>{ const k = planKey(r); seen.add(k); const p = have.get(k); if (!p) { u.add.push(r); return; }
     const d = [];
     if (+p.ordered !== +r.ordered) d.push(`qty ${p.ordered} → ${r.ordered}`);
-    if (!p.updAt && r.promise && purIso(p.promise)!==purIso(r.promise)) d.push(`promise ${p.promise||'-'} → ${r.promise}`);
-    if (r.due && purIso(p.due)!==purIso(r.due)) d.push(`due ${p.due||'-'} → ${r.due}`);
+    if (!p.updAt && r.promise && purIso(p.promise)!==purIso(r.promise)) d.push(`promise ${dShort(p.promise)||'-'} → ${dShort(r.promise)}`);
+    if (r.due && purIso(p.due)!==purIso(r.due)) d.push(`due ${dShort(p.due)||'-'} → ${dShort(r.due)}`);
     if ((+p.rqty||0) !== r.rqty) d.push(`SL8 received ${+p.rqty||0} → ${r.rqty}`);
     if ((p.wh||'') !== r.wh && r.wh) d.push(`warehouse ${r.wh}`);
     if (p.status==='closed') d.push('back in SL8: reopen');
@@ -3709,44 +3990,39 @@ function purDiff(u){
 async function purPost(body, okMsg){
   if (!SY.on) return toast('Not connected to Google Sheet');
   PUR.busy = true; render();
-  try { const j = await sheetPost(body); PUR.msg = okMsg(j); PUR.edit = ''; await syncNow(true); return j; }
+  try { const j = await sheetPost(body); PUR.msg = okMsg(j); await syncNow(); return j; }
   catch(e) { toast(/unknown action/i.test(e.message||'') ? 'The Apps Script is an old version: paste the new Code.gs, then Deploy > Manage deployments > Edit > New version' : 'Could not save: ' + (e.message||e)); }
   finally { PUR.busy = false; render(); }
 }
-const purFind = k => PUR.rows.find(r=>planKey(r)===k);
-const purId = r => ({po:String(r.po).trim(), line:+r.line||0, item:r.item||'', desc:r.desc||''});
 
 document.addEventListener('click', async e => {
   const el = e.target.closest('[data-pur]'); if (!el) return;
   const [c, ...rest] = el.dataset.pur.split(':'), a = rest.join(':');
   if (c==='sync') { syncNow(true); return; }
-  if (c==='kp') { S.tab.purch = 'open'; PUR.f = a; }
-  else if (c==='f') PUR.f = a;
-  else if (c==='edit') PUR.edit = PUR.edit===a ? '' : a;
   else if (c==='upcancel') PUR.up = null;
-  else if (c==='save') { const r = purFind(a); if (!r) return;
-    const v = id => (document.getElementById(id)||{}).value || '', pd = v('pe_prom'), q = v('pe_qty');
-    if (q!=='' && !(+q>=0)) return toast('Qty must be a number');
-    const row = {...purId(r), remark: v('pe_rem').trim()};
-    if (pd && pd!==purIso(r.promise)) row.promise = fmtD(new Date(pd+'T00:00'));
-    if (q!=='' && +q!==+r.ordered) row.ordered = +q;
-    if (row.promise===undefined && row.ordered===undefined && row.remark===String(r.remark||'')) { PUR.edit = ''; render(); return; }
-    await purPost({action:'poSet', rows:[row]}, j=>`PO ${r.po} line ${r.line} updated. The store sees the new date at its next refresh.`); return; }
-  else if (c==='st') { const [st, ...kk] = a.split(':'), r = purFind(kk.join(':')); if (!r) return;
-    if (st && !confirm(`${st==='cancelled'?'Cancel':'Close'} PO ${r.po} line ${r.line}?${st==='cancelled'?' The store will not see it any more.':''}`)) return;
-    await purPost({action:'poSet', rows:[{...purId(r), status:st}]}, ()=>`PO ${r.po} line ${r.line}: ${st || 'reopened'}.`); return; }
+  else if (c==='fadd') { const F = purForm(); F.push(purBlank(F[F.length-1])); }
+  else if (c==='frm') { const F = purForm(); F.splice(+a, 1); if (!F.length) F.push(purBlank()); }
+  else if (c==='fclear') { if (PUR.form && PUR.form.some(pfUsed) && !confirm('Clear every row of the form?')) return; PUR.form = null; }
+  else if (c==='fsave') { if (PUR.busy) return;
+    const F = purForm(), use = F.map((f,i)=>({f,i})).filter(x=>pfUsed(x.f));
+    if (!use.length) return toast('Type at least one line (Item or Description and Ordered)');
+    for (const {f,i} of use) { const n = `Row ${i+1}: `;
+      if (!f.po.trim()) return toast(n + 'enter the PO number');
+      if (!f.item.trim() && !f.desc.trim()) return toast(n + 'enter an Item or a Description');
+      if (!(+f.ordered > 0)) return toast(n + 'Ordered must be more than 0');
+      if (f.line!=='' && !(+f.line > 0)) return toast(n + 'Line must be a number'); }
+    const rows = use.map(({f})=>({po:f.po.trim().toUpperCase(), line:+f.line||0, item:f.item.trim().toUpperCase(), desc:f.desc.trim(), ordered:+f.ordered, uom:f.uom.trim().toUpperCase(),
+      vendor:f.vendor.trim(), supplier:f.supplier.trim(), due:isoD(f.due), promise:isoD(f.promise), remark:f.remark.trim()}));
+    const dup = rows.filter(r=>r.line && PUR.rows.some(x=>planKey(x)===planKey(r)));
+    if (dup.length) return toast(`Already in the plan: ${dup.map(r=>r.po+' line '+r.line).join(', ')}. Leave Line empty to use the next line.`);
+    sugHide();
+    const j = await purPost({action:'poAdd', rows}, j=>`Saved ${j.added||0} line(s) to the ${dShort(new Date())} tab.${j.skipped && j.skipped.length ? ' Already in the plan (not saved): ' + j.skipped.join(', ') + '.' : ''}`);
+    if (j) PUR.form = null; render(); return; }
   else if (c==='upsave') { const u = PUR.up; if (!u || PUR.busy) return;
     const cl = document.getElementById('pur_close'); u.close = !!(cl && cl.checked);
     if (u.close && !confirm(`Close ${u.gone.length} lines that are not in this file?`)) return;
     const j = await purPost({action:'poUp', file:u.file, closeMissing:u.close, rows:u.rows}, j=>`${u.file}: ${j.added||0} new, ${j.updated||0} changed, ${j.closed||0} closed.`);
     if (j) PUR.up = null; render(); return; }
-  else if (c==='uadd') { const v = id => ((document.getElementById(id)||{}).value || '').trim();
-    const pr = v('u_pr').toUpperCase(), desc = v('u_desc'), item = v('u_item').toUpperCase();
-    if (!pr) return toast('Enter the PR number'); if (!item && !desc) return toast('Enter an item code or a description');
-    if (!/^M69/.test(pr) && !confirm(`${pr} does not start with M69. Add it anyway?`)) return;
-    const pd = v('u_prom'), row = {po:pr, line:+v('u_line')||1, item, desc: desc || (master(item)||[])[1] || '', ordered:+v('u_qty')||0, uom:v('u_uom').toUpperCase(), supplier:v('u_name'), promise: pd ? fmtD(new Date(pd+'T00:00')) : '', due: pd ? fmtD(new Date(pd+'T00:00')) : '', remark:v('u_rem')};
-    if (PUR.rows.some(r=>planKey(r)===planKey(row))) return toast('This PR line is already in the list');
-    await purPost({action:'poAdd', rows:[row]}, j=>j.added ? `${pr} line ${row.line} added. The store sees it with an "ด่วน PR" tag.` : 'Nothing added (already in the list).'); return; }
   else return;
   PUR.msg = ''; render();
 });
@@ -3756,12 +4032,10 @@ document.addEventListener('change', async e => {
   catch(x) { toast('Could not read the file: ' + (x.message||x)); }
   render();
 });
-document.addEventListener('input', e => {
-  if (e.target.id!=='pur_q') return; PUR.q = e.target.value;
-  clearTimeout(PUR.qt); PUR.qt = setTimeout(()=>{ render(); const i = document.getElementById('pur_q'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 250);
-});
 IC.purch = '<path d="M3 4h2l2.5 11h11L21 7H6.5"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/>';
+IC.rplan = '<path d="M4 4h16v16H4zM4 9h16M4 14h16M10 4v16"/>';
 NAV[0].items.push(['purch','Purchasing']); GROUP.purch = NAV[0].g; TITLE.purch = 'Purchasing';
+NAV[0].items.splice(2, 0, ['rplan','แผนรับเข้า']); GROUP.rplan = NAV[0].g; TITLE.rplan = 'แผนรับเข้า';
 /* plan updates the Sheet could not take yet (old Apps Script): kept on this device, sent again at the next sync */
 const PUPD = (()=>{ try { return JSON.parse(localStorage.getItem('dss-pupd')||'[]'); } catch(e) { return []; } })();
 const pupdSave = () => { try { localStorage.setItem('dss-pupd', JSON.stringify(PUPD)); } catch(e) {} };
@@ -3777,7 +4051,7 @@ function applySheetPlan(rows){
   rows = (rows||[]).filter(x=>x.status!=='cancelled').map(x=>x.status==='closed' && !(+x.rqty>=+x.ordered) ? {...x, rqty:x.ordered} : x);
   const del = new Set(PEND.filter(p=>p.kind==='delPlan').flatMap(p=>p.rows.map(x=>String(x.po).trim())));
   const pend = PEND.filter(p=>p.kind==='addPlan').flatMap(p=>p.rows);
-  const sig = () => M.incomingPlan.map(r=>planKey(r)+'@'+(r.promise||'')+'@'+(r.due||'')+'@'+r.ordered+'@'+(r.status||'')+'@'+(r.printedAt||'')+'@'+(r.rqty||'')).join(',') + '#' + PUR.rows.length;
+  const sig = () => M.incomingPlan.map(r=>planKey(r)+'@'+(r.promise||'')+'@'+(r.due||'')+'@'+r.ordered+'@'+(r.status||'')+'@'+(r.printedAt||'')+'@'+(r.rqty||'')+'@'+(r.rcvAt||'')+'@'+(r.rcvQty??'')+'@'+(r.rcvNote||'')+'@'+(r.planDay||'')+'@'+(r.updAt||'')).join(',') + '#' + PUR.rows.map(r=>planKey(r)+(r.status||'')+(r.updAt||'')+(r.rcvAt||'')).join(',');
   const before = sig();
   M.incomingPlan.length = 0;
   addPlan((rows||[]).map(x=>({...x, src: x.src || 'Sheet'})).filter(x=>!del.has(String(x.po).trim())), null, true);
@@ -3785,6 +4059,8 @@ function applySheetPlan(rows){
   /* date / qty updates not yet on the Sheet (still queued, or the Apps Script is an old version): apply them again so a refresh does not undo them */
   const ups = [...PEND.filter(p=>p.kind==='updPlan').flatMap(p=>p.rows), ...PUPD];
   ups.forEach(u=>{ const p = M.incomingPlan.find(x=>planKey(x)===planKey(u)); if (p) { if (u.promise) p.promise = u.promise; if (u.due) p.due = u.due; if (+u.ordered) { p.ordered = +u.ordered; p.plan = +u.ordered; } p.remark = u.remark || p.remark; } });
+  /* 22-Dec: yellow columns saved by the store but not yet on the Sheet (queued): keep showing them */
+  const rcv = PEND.filter(p=>p.kind==='poRcv').flatMap(p=>p.rows); if (rcv.length) rcvApply(rcv);
   if (PUPD.length) { const left = PUPD.filter(u=>{ const r = (rows||[]).find(x=>planKey(x)===planKey(u)); return !r || dKey(parseD(r.promise))!==dKey(parseD(u.promise)) || +r.ordered!==+u.ordered; }); if (left.length!==PUPD.length) { PUPD.length = 0; PUPD.push(...left); pupdSave(); } }
   return before !== sig();
 }
@@ -4206,7 +4482,7 @@ function renderNav(){
 }
 function render(){
   queueMicrotask(sw3dPlace);   /* 3D tab iframe follows the new page */
-  if (purOnly()) { S.mode = 'full'; S.page = 'purch'; }
+  if (purOnly()) { S.mode = 'full'; if (!limPages().includes(S.page)) S.page = 'purch'; }
   if (S.mode!=='staff' && !canSup() && !(limRole() && limPages().includes(S.page))) S.mode = 'staff';
   document.body.classList.toggle('staff', S.mode==='staff');
   $('#mFull').hidden = !canSup() && !limRole(); $('#mStaff').hidden = purOnly();
