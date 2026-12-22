@@ -1131,6 +1131,36 @@ const zoneOf = l => { l = String(l||''); const m = /NUT\s*,?\s*BOLT\s*NO\s*\.?\s
 /* type from the description; order matters ("SPRING WASHER" before "WASHER", "BOLT ... NUT F/M" is a bolt) */
 const TYPES = [[/SPRING\s*WASHER/i,'แหวนสปริง'],[/WASHER/i,'แหวน'],[/SCREW/i,'สกรู'],[/BOLT|\bHH\b|SOCKET|TAPER\s*HEAD|FLAT\s*HEAD/i,'โบลท์'],[/NUT/i,'นัท'],[/STUD|ALL\s*THREAD/i,'สตัด / เกลียวตลอด']];
 const typeOf = d => { const t = TYPES.find(x=>x[0].test(d||'')); return t ? t[1] : 'อื่นๆ'; };
+/* ---------- ชื่อไทย: made from the English name, or typed by the user (kept on this device) ----------
+   type + head + size * length + thread + grade, e.g. "M10-1.5 HH BOLT x 50 LG SS HALF THREAD" -> "โบลท์ HH M10*50 เกลียวครึ่ง",
+   "M16-2.0 HH BOLTx55mm LG G8.8" -> "โบลท์ HH M16*55 G8.8", "1/4-20 NC NYLOCK NUT" -> "นัทล็อค 1/4-20".
+   Only fasteners (nut / bolt / washer / screw / stud ...): FST- items and other items with the same kind of name.
+   No rule = no Thai name (the label keeps the English one). */
+const TH_TYPES = [[/BOLT\s*\+\s*NUT/i,'ชุดโบลท์+นัท+แหวน'],[/SPRIN\w*\s*WASHER|WASHER\s*SPRIN|LOCK\s*WASHER/i,'แหวนสปริง'],[/FENDER\s*WASHER/i,'แหวนบานใหญ่'],[/WASHER/i,'แหวน'],
+  [/NYLOCK|NYLON\s*(INSERT|LOCK)|NY-?LOCK|LOCK\s*NUT/i,'นัทล็อค'],[/FLANGE\s*NUT/i,'นัทติดจาน'],[/WING\s*NUT/i,'นัทหูเสือ'],[/NUT/i,'นัท'],
+  [/SELF\s*-?\s*TAPP|TEK\s*SCREW|SELF\s*-?\s*DRILL/i,'สกรูเกลียวปล่อย'],[/SOCKET|ALLEN/i,'โบลท์หัวจม'],[/FLAT\s*HEAD|FLATHEAD|COUNTERSUNK|CSK/i,'สกรูหัวเรียบ'],[/TAPER\s*HEAD/i,'โบลท์ Taper'],[/SCREW/i,'สกรู'],[/U\s*-?\s*BOLT/i,'ยูโบลท์'],[/(BOLT|\bHH\b|HEX\s*HEAD)/i,'โบลท์'],
+  [/ALL\s*THREAD|THREAD(ED)?\s*ROD/i,'สตัดเกลียวตลอด'],[/STUD/i,'สตัด'],[/RIVET/i,'รีเวท']];
+function thAuto(d){
+  d = String(d||''); const t = TH_TYPES.find(x=>x[0].test(d)); if (!t) return '';
+  /* only what matters to pick it: head (HH / Taper), size * length, full / half thread, grade. No material. */
+  const head = t[1]==='โบลท์' && /\bHH|HEX\s*HEAD/i.test(d) ? ' HH' : '';
+  const thr = /โบลท์|สกรู/.test(t[1]) ? (/HALF/i.test(d) ? 'เกลียวครึ่ง' : /ALL\s*THREAD|FULL\s*THREAD|เกลียวตลอด/i.test(d) ? 'เกลียวตลอด' : '') : '';
+  /* size: metric M10 (M16x2.0, M12-1.75 ...) or inch 1/4-20, 5/16, 1/2 */
+  const m = /\bM\s?(\d{1,2}(?:\.\d)?)(?!\d)/i.exec(d), inch = m ? null : /(?:^|[\s(#])(#?\d{1,2}\/\d{1,2}(?:-\d{1,2})?|#\d{1,2}(?:-\d{1,2})?)(?![\d\/])/.exec(d);
+  const size = m ? 'M' + m[1] : inch ? inch[1] : '';
+  /* length: "x 50", "50mm LG", "130LG", "100mm LONG", "80 mm"; a thread pitch (x1.75, x 1.00) is not a length */
+  let len = '';
+  if (inch) { const L = /[xX×]\s*(\d+-\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?)\s*"/.exec(d); if (L) len = L[1]; }
+  if (!len && size) { const rest = d.slice((m || inch).index + (m || inch)[0].length);
+    const L = /(\d{1,4}(?:\.\d+)?)\s*(?:MM\.?)?\s*(?:LG|LONG)/i.exec(rest) || [...rest.matchAll(/[xX×]\s*(\d{1,4}(?:\.\d+)?)/g)].find(x=>+x[1] >= 4) || /(\d{2,4})\s*MM\b/i.exec(rest);
+    if (L && +L[1] >= 4) len = L[1]; }
+  /* grade: 8.8 / 10.9 / 12.9 (G8.8, GRADE 8.8, (8.8), Gr12.9), stainless A2-70 / A4-80 */
+  const g = /(?:^|[^\d.])(8\.8|10\.9|12\.9)(?![\d])/.exec(d), ga = /\bA[24]-[78]0\b/i.exec(d);
+  const grade = g ? 'G' + g[1] : ga ? ga[0].toUpperCase() : '';
+  return [t[1] + head, size + (len ? '*' + len : ''), thr, grade].filter(Boolean).join(' ');
+}const thMine = (()=>{ try { return JSON.parse(localStorage.getItem('dss-swth')||'{}') || {}; } catch(e) { return {}; } })();
+const thOf = (code, d) => { const k = String(code).toUpperCase(); return Object.prototype.hasOwnProperty.call(thMine, k) ? thMine[k] : thAuto(d); };
+const thSet = (code, v) => { const k = String(code).toUpperCase(); v = String(v||'').trim(); if (v) thMine[k] = v; else delete thMine[k]; try { localStorage.setItem('dss-swth', JSON.stringify(thMine)); } catch(e) {} };
 function swRows(){
   const MA = window.DSS.MA, IM = IMv(); if (!MA || !MA.rows || !IM.rows) return null;
   const seen = new Map();
@@ -1144,12 +1174,12 @@ function swRows(){
   return [...seen.values()].filter(r=>SW.zone==='all' || r.zones.has(SW.zone)).map(r=>{
     const i = info(r.item) || [r.item, r.cd||'', r.cu||'', false], c = ccOf(r.item), z = [...r.zones].sort((a,b)=>order.indexOf(a)-order.indexOf(b));
     const desc = i[1] || r.cd || '', uom = i[2] || r.cu || '';
-    return {item:i[0], desc, uom, type:typeOf(desc), loc:locAll(r.item), zone:z.join(', '), zl:zoneLbl(z.join(', ')), z0:order.indexOf(z[0]), c, url:itemUrl(i[0])};
+    return {item:i[0], desc, th:thOf(i[0], desc), uom, type:typeOf(desc), loc:locAll(r.item), zone:z.join(', '), zl:zoneLbl(z.join(', ')), z0:order.indexOf(z[0]), c, url:itemUrl(i[0])};
   }).sort((a,b)=>a.z0-b.z0 || a.loc.localeCompare(b.loc) || a.item.localeCompare(b.item));
 }
 /* ช่องค้นหา: every word must be found in code / description / type / location / zone (case does not matter) */
 const swFind = rows => { const w = SW.q.trim().toLowerCase().split(/\s+/).filter(Boolean); if (!w.length) return rows;
-  return rows.filter(r=>{ const s = [r.item, r.desc, r.type, r.loc, r.zl, r.uom].join(' ').toLowerCase(); return w.every(x=>s.includes(x)); }); };
+  return rows.filter(r=>{ const s = [r.item, r.desc, r.th, r.type, r.loc, r.zl, r.uom].join(' ').toLowerCase(); return w.every(x=>s.includes(x)); }); };
 const qrSvg = t => { const q = window.qrcode(0, 'M'); q.addData(t); q.make(); return q.createSvgTag({cellSize:3, margin:0, scalable:true}); };
 /* label 3.5 x 14 cm: code (largest) > name; QR right. No location on the label (the QR page shows it) */
 /* colour of the text side of the label (the QR side stays white for scanning); white text on dark colours, black on light ones; remembered on this device */
@@ -1160,9 +1190,12 @@ const swSetColor = c => { if (!/^#[0-9a-f]{6}$/i.test(c||'')) return; SW.color =
   document.querySelectorAll('.swlab').forEach(l=>{ l.style.setProperty('--sc', SW.color); l.style.setProperty('--tc', swTc(SW.color)); });
   document.querySelectorAll('[data-sw^="col:"]').forEach(b=>b.classList.toggle('on', b.dataset.sw.slice(4).toUpperCase()===SW.color));
   const cu = document.getElementById('swcol'); if (cu) { cu.value = SW.color.toLowerCase(); cu.parentNode.classList.toggle('on', !SW_COLORS.some(x=>x[0]===SW.color)); } };
-/* the name is the biggest text after the code: smaller only when it is long, at most 2 lines */
-const swDescCls = d => { const n = String(d||'').length; return n <= 24 ? '' : n <= 34 ? ' m' : n <= 50 ? ' s' : ' xs'; };
-const swLabel = r => `<div class="swlab" style="--sc:${SW.color};--tc:${swTc(SW.color)}"><div class="swtx"><div class="swtop"><b class="swc${String(r.item).length > 13 ? ' long' : ''}">${esc(r.item)}</b>${r.uom?`<span class="swu">${esc(r.uom)}</span>`:''}</div><span class="swd${swDescCls(r.desc)}">${esc(r.desc)}</span></div><div class="swqr">${typeof window.qrcode==='function' ? qrSvg(r.url) : ''}</div></div>`;
+/* the name is the biggest text (staff read the name; the code is for matching papers): smaller only when it is long (2 lines, a long one 3), always bigger than the code */
+const swDescCls = d => { const n = String(d||'').length; return n <= 20 ? '' : n <= 30 ? ' m' : n <= 46 ? ' s' : ' xs'; };
+/* ชื่อบนป้าย: en = English (as before), th = Thai, both = Thai big + English small. An item without a Thai name keeps the English one. */
+SW.nm = (()=>{ try { const v = localStorage.getItem('dss-swnm'); return ['en','th','both'].includes(v) ? v : 'en'; } catch(e) { return 'en'; } })();
+const swLabel = r => { const th = SW.nm!=='en' && r.th, main = th ? r.th : (r.desc || r.item), sub = th && SW.nm==='both' && r.desc ? r.desc : '';
+  return `<div class="swlab" style="--sc:${SW.color};--tc:${swTc(SW.color)}"><div class="swtx"><span class="swd${r.desc || th ? swDescCls(main) : ' m'}${sub?' two':''}">${esc(main)}</span>${sub?`<span class="swe">${esc(sub)}</span>`:''}<div class="swbot"><b class="swc">${esc(r.item)}</b>${r.uom?`<span class="swu">${esc(r.uom)}</span>`:''}</div></div><div class="swqr">${typeof window.qrcode==='function' ? qrSvg(r.url) : ''}</div></div>`; };
 window.swPage = () => {
   loadMaster(); loadAll();
   const title = 'ป้าย QR สินค้า (นำร่อง: รหัส FST- ที่ Nut Bolt No.8 / No.9, S01 / S02 / S03 และวัสดุสิ้นเปลือง)';
@@ -1173,7 +1206,7 @@ window.swPage = () => {
   const acts = `<button class="btn sm pri" data-sw="xl">ดาวน์โหลด Excel ทำป้าย</button><button class="btn sm" data-sw="a4">พิมพ์ทดสอบบน A4</button>`;
   const srch = `<div class="swsrch"><input id="swq" class="srin" type="search" value="${esc(SW.q)}" placeholder="ค้นหา รหัส / ชื่อ / ตำแหน่ง เช่น 0147 หรือ NYLOCK" autocomplete="off" enterkeyhint="search">${SW.q?'<button type="button" class="btn sm" data-sw="clr" aria-label="ล้างคำค้น">✕</button>':''}</div>`;
   const custom = !SW_COLORS.some(x=>x[0]===SW.color);
-  const cols = `<div class="swcols"><span class="d">สีป้าย</span>${SW_COLORS.map(([c,n])=>`<button type="button" class="swsw ${SW.color===c?'on':''}" data-sw="col:${c}" title="${n}" aria-label="สี${n}" style="--c:${c}"></button>`).join('')}<label class="swsw swcu ${custom?'on':''}" title="เลือกสีเอง"><input type="color" id="swcol" value="${SW.color.toLowerCase()}" aria-label="เลือกสีเอง"></label><span class="d swcoln">สีเข้มใช้ตัวขาว สีอ่อนใช้ตัวดำ · QR อยู่บนพื้นขาวเสมอ · เครื่องพิมพ์ความร้อน (ขาวดำ) จะออกเป็นพื้นดำตัวขาว</span></div>`;
+  const cols = `<div class="swcols"><span class="d">สีป้าย</span>${SW_COLORS.map(([c,n])=>`<button type="button" class="swsw ${SW.color===c?'on':''}" data-sw="col:${c}" title="${n}" aria-label="สี${n}" style="--c:${c}"></button>`).join('')}<label class="swsw swcu ${custom?'on':''}" title="เลือกสีเอง"><input type="color" id="swcol" value="${SW.color.toLowerCase()}" aria-label="เลือกสีเอง"></label><span class="swnm"><span class="d">ชื่อบนป้าย</span><span class="seg">${[['en','อังกฤษ'],['th','ไทย'],['both','ไทย + อังกฤษ']].map(([k,l])=>`<button type="button" class="${SW.nm===k?'on':''}" data-sw="nm:${k}">${l}</button>`).join('')}</span></span><span class="d swcoln">สีเข้มใช้ตัวขาว สีอ่อนใช้ตัวดำ · QR อยู่บนพื้นขาวเสมอ · เครื่องพิมพ์ความร้อน (ขาวดำ) จะออกเป็นพื้นดำตัวขาว</span></div>`;
   return panel(title, `<div class="swbar">${seg}<span style="flex:1"></span>${acts}</div>` + srch + cols + `<div id="swres">${swRes(z)}</div>`, {flush:false});
 };
 /* preview + table + foot for the zone tab and the search words (redrawn alone while typing, so the box keeps focus) */
@@ -1181,15 +1214,15 @@ function swRes(z){
   const rows = swFind(z), nMM = rows.filter(r=>r.c && r.c.avg).length, types = {}; rows.forEach(r=>types[r.type] = (types[r.type]||0) + 1);
   const found = SW.q.trim() ? `<p class="swfound">พบ <b>${nf(rows.length)}</b> จาก ${nf(z.length)} รายการ · Excel และพิมพ์ A4 ใช้เฉพาะรายการที่ค้นเจอ</p>` : '';
   const prev = rows.length ? `<div class="swprev"><span class="d">ตัวอย่างป้าย ขนาด 3.5 × 14 ซม. (พิมพ์ A4 ได้แผ่นละ 7 ป้าย ตั้งค่าพิมพ์ Scale 100%)</span><div class="swscroll">${swLabel(rows[0])}</div></div>` : '';
-  const tb = rows.length ? `<div class="srtw"><table class="t swt"><thead><tr><th>ที่เก็บ</th><th>รหัส</th><th>ชื่อ</th><th>ประเภท</th><th>หน่วย</th><th>ตำแหน่ง</th><th class="n">Min</th><th class="n">Max</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.zl)}</td><td class="mono srtcode">${esc(r.item)}</td><td>${esc(r.desc||'-')}</td><td>${esc(r.type)}</td><td>${esc(r.uom||'')}</td><td class="d">${esc(r.loc)}</td><td class="n mono">${r.c&&r.c.avg?f1(r.c.min):'<span class="d">-</span>'}</td><td class="n mono">${r.c&&r.c.avg?f1(r.c.max):'<span class="d">-</span>'}</td><td class="nw"><a class="btn sm" href="#item=${encodeURIComponent(r.item)}">เปิดหน้า</a>${matchMedia('(max-width:700px)').matches ? '' : ` <button type="button" class="btn sm" data-sw="3d:${esc(r.item)}">3D</button>`}</td></tr>`).join('')}</tbody></table></div>` : '<p class="d" style="padding:12px 0">' + (SW.q.trim() ? 'ไม่พบรายการที่ตรงกับคำค้น' : 'ไม่พบสินค้าที่ตำแหน่งนี้') + '</p>';
+  const tb = rows.length ? `<div class="srtw"><table class="t swt"><thead><tr><th>ที่เก็บ</th><th>รหัส</th><th>ชื่อ</th><th>ชื่อไทย</th><th>ประเภท</th><th>หน่วย</th><th>ตำแหน่ง</th><th class="n">Min</th><th class="n">Max</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.zl)}</td><td class="mono srtcode">${esc(r.item)}</td><td>${esc(r.desc||'-')}</td><td class="nw">${r.th?esc(r.th):'<span class="d">-</span>'} <button type="button" class="swth" data-sw="th:${esc(r.item)}" title="แก้ชื่อไทย" aria-label="แก้ชื่อไทย ${esc(r.item)}">✎</button></td><td>${esc(r.type)}</td><td>${esc(r.uom||'')}</td><td class="d">${esc(r.loc)}</td><td class="n mono">${r.c&&r.c.avg?f1(r.c.min):'<span class="d">-</span>'}</td><td class="n mono">${r.c&&r.c.avg?f1(r.c.max):'<span class="d">-</span>'}</td><td class="nw"><a class="btn sm" href="#item=${encodeURIComponent(r.item)}">เปิดหน้า</a>${matchMedia('(max-width:700px)').matches ? '' : ` <button type="button" class="btn sm" data-sw="3d:${esc(r.item)}">3D</button>`}</td></tr>`).join('')}</tbody></table></div>` : '<p class="d" style="padding:12px 0">' + (SW.q.trim() ? 'ไม่พบรายการที่ตรงกับคำค้น' : 'ไม่พบสินค้าที่ตำแหน่งนี้') + '</p>';
   const foot = `<p class="d" style="font-size:12px;margin-top:8px">${nf(rows.length)} รายการ (${Object.entries(types).map(([k,n])=>`${esc(k)} ${n}`).join(' · ')}) · มี Min / Max ${nf(nMM)} รายการ (ที่เหลือยังไม่มีข้อมูลยอดใช้) · QR = ลิงก์ไปหน้าข้อมูลสินค้าของรหัสนั้น สแกนด้วยกล้องมือถือหรือปุ่มสแกนในระบบก็ได้ ต้องเข้าสู่ระบบก่อนเห็นยอด · Excel มีคอลัมน์ QR Link ให้โปรแกรมพิมพ์ป้ายสร้าง QR เอง</p>`;
   return found + prev + tb + (rows.length ? foot : '');
 }
 function swExcel(){
   const z = swRows(), rows = z ? swFind(z) : null; if (!rows || !rows.length) return toast('ไม่มีรายการ');
-  const aoa = [['Zone','Item','Description','Type','U/M','Location','Min (ระบบ)','Max (ระบบ)','QR Link','สี']]
-    .concat(rows.map(r=>[r.zl, r.item, r.desc, r.type, r.uom, r.loc, r.c && r.c.avg ? Math.round(r.c.min*10)/10 : '', r.c && r.c.avg ? Math.round(r.c.max*10)/10 : '', r.url, SW.color]));
-  loadXLSX().then(()=>{ const ws = XLSX.utils.aoa_to_sheet(aoa); ws['!cols'] = [{wch:12},{wch:12},{wch:40},{wch:14},{wch:6},{wch:28},{wch:10},{wch:10},{wch:60},{wch:9}];
+  const aoa = [['Zone','Item','Description','Type','U/M','Location','Min (ระบบ)','Max (ระบบ)','QR Link','สี','ชื่อไทย','ชื่อบนป้าย']]
+    .concat(rows.map(r=>[r.zl, r.item, r.desc, r.type, r.uom, r.loc, r.c && r.c.avg ? Math.round(r.c.min*10)/10 : '', r.c && r.c.avg ? Math.round(r.c.max*10)/10 : '', r.url, SW.color, r.th, SW.nm==='en' || !r.th ? r.desc : r.th]));
+  loadXLSX().then(()=>{ const ws = XLSX.utils.aoa_to_sheet(aoa); ws['!cols'] = [{wch:12},{wch:12},{wch:40},{wch:14},{wch:6},{wch:28},{wch:10},{wch:10},{wch:60},{wch:9},{wch:24},{wch:40}];
     const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Labels'); XLSX.writeFile(wb, `ป้าย-QR-${SW.zone==='all'?'ทั้งหมด':SW.zone==='CON'?'สิ้นเปลือง':SW.zone}${SW.q.trim()?'-ค้นหา':''}-${dKey(new Date())}.xlsx`); }).catch(e=>toast(e.message||String(e)));
 }
 function swA4(){
@@ -1204,6 +1237,8 @@ function swA4(){
 }
 document.addEventListener('click', e=>{ const b = e.target.closest('[data-sw]'); if (!b || b.disabled) return; e.preventDefault();
   const c = b.dataset.sw.split(':')[0], a = b.dataset.sw.slice(c.length + 1);
+  if (c==='nm') { SW.nm = a; try { localStorage.setItem('dss-swnm', a); } catch(e) {} render(); return; }
+  if (c==='th') { const r = (swRows()||[]).find(x=>x.item===a); const v = prompt('ชื่อไทยของ ' + a + (r && r.desc ? '\n' + r.desc : '') + '\n\nเว้นว่าง = ให้ระบบตั้งให้', r ? r.th : ''); if (v===null) return; thSet(a, v); render(); toast(v.trim() ? 'บันทึกชื่อไทยแล้ว (ในเครื่องนี้)' : 'ใช้ชื่อที่ระบบตั้งให้'); return; }
   if (c==='col') swSetColor(a); else if (c==='zone') { SW.zone = a; render(); } else if (c==='clr') { SW.q = ''; render(); setTimeout(()=>{ const i = document.getElementById('swq'); if (i) i.focus(); }, 0); } else if (c==='xl') swExcel(); else if (c==='a4') swA4(); else if (c==='3d' && window.sw3dShow) sw3dShow(a); });
 document.addEventListener('input', e=>{ if (e.target.id==='swcol') return swSetColor(e.target.value); if (e.target.id!=='swq') return; SW.q = e.target.value;
   const box = document.getElementById('swres'), z = swRows(); if (box && z) box.innerHTML = swRes(z);
@@ -1339,6 +1374,8 @@ details summary{cursor:pointer;color:var(--bl);font-weight:600;font-size:13px;ma
 .iqgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0 8px}.iqv{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}.iqv span{font-size:12px;color:var(--mut)}.iqv b{font-size:22px}.iqv.bad{border-color:#e7a29b;background:#fdf1f0}.iqv.bad b{color:var(--r)}
 .iqst{font-size:14px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}.iq .sbtn.pri{margin-top:12px}
 @media(max-width:520px){.iqgrid{grid-template-columns:1fr 1fr}}
+.swe{font:600 9pt/1.15 "IBM Plex Sans",Tahoma,sans-serif;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:-1mm}.swd.two{-webkit-line-clamp:2;max-height:2.3em}
+.swnm{display:inline-flex;align-items:center;gap:6px;margin-left:8px}.swnm .seg button{padding:4px 10px;font-size:13px}.swth{border:0;background:none;cursor:pointer;color:var(--mut);font-size:14px;padding:0 4px}.swth:hover{color:var(--ink)}
 .swcols{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px}.swcols>.d{font-size:13px}.swcoln{font-size:12px!important}.swsw{width:28px;height:28px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #c9d1dc;background:var(--c,#fff);cursor:pointer;padding:0;position:relative;overflow:hidden;flex:none}.swsw.on{box-shadow:0 0 0 2.5px var(--ink,#0f1b2d)}.swcu{background:conic-gradient(#e53935,#fdd835,#43a047,#1e88e5,#8e24aa,#e53935)}.swcu input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0}
 .swsrch{display:flex;gap:8px;align-items:center;margin:0 0 10px}.swsrch .srin{flex:1;max-width:480px;margin:0}.swfound{font-size:13px;margin:0 0 8px;color:var(--mut)}.swfound b{color:var(--ink)}
 .swbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}.swt{min-width:760px}.swt th.n,.swt td.n{text-align:right}
@@ -1346,9 +1383,9 @@ details summary{cursor:pointer;color:var(--bl);font-weight:600;font-size:13px;ma
 .swprev .swscroll{overflow-x:auto;max-width:100%;padding-bottom:2px}
 /* item label 140 x 35 mm (3.5 x 14 cm): black bar left, code on top with a rule under it, then the name; QR on the right behind a thin line */
 .swlab{--sc:#000;--tc:#fff;width:140mm;height:35mm;box-sizing:border-box;border:.35mm solid #000;border-left:2mm solid var(--sc);-webkit-print-color-adjust:exact;print-color-adjust:exact;border-radius:2mm;display:flex;align-items:stretch;background:#fff;color:#000;overflow:hidden;break-inside:avoid;page-break-inside:avoid}
-.swtx{flex:1;min-width:0;background:var(--sc);color:var(--tc);padding:2.4mm 4mm 2.6mm;display:flex;flex-direction:column;justify-content:center;gap:2mm}.swtop{display:flex;align-items:center;gap:3mm;border-bottom:.6mm solid var(--tc);padding-bottom:1.4mm}
-.swc{font:800 24pt/1 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:-.4pt;white-space:nowrap}.swc.long{font-size:19pt}.swu{margin-left:auto;border:.35mm solid var(--tc);border-radius:1mm;padding:.6mm 1.6mm;font:700 9pt/1 "IBM Plex Sans","IBM Plex Sans Thai","Noto Sans Thai",Tahoma,sans-serif;white-space:nowrap}
-.swd{font:700 16pt/1.15 "IBM Plex Sans","IBM Plex Sans Thai","Noto Sans Thai",Tahoma,sans-serif;max-height:2.3em;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}.swd.m{font-size:14pt}.swd.s{font-size:12pt}.swd.xs{font-size:10.5pt}.swlc{font:500 8pt/1.1 "IBM Plex Sans","IBM Plex Sans Thai","Noto Sans Thai",Tahoma,sans-serif;color:#333;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.swlc b{font-weight:700;color:#000}
+.swtx{flex:1;min-width:0;background:var(--sc);color:var(--tc);padding:2.4mm 4mm 2.6mm;display:flex;flex-direction:column;justify-content:center;gap:2mm}.swbot{display:flex;align-items:center;gap:3mm;border-top:.6mm solid var(--tc);padding-top:1.6mm}
+.swc{font:800 11pt/1 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:-.4pt;white-space:nowrap}.swu{margin-left:auto;border:.35mm solid var(--tc);border-radius:1mm;padding:.6mm 1.6mm;font:700 9pt/1 "IBM Plex Sans","IBM Plex Sans Thai","Noto Sans Thai",Tahoma,sans-serif;white-space:nowrap}
+.swd{font:700 20pt/1.12 "IBM Plex Sans","IBM Plex Sans Thai","Noto Sans Thai",Tahoma,sans-serif;max-height:2.3em;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}.swd.m{font-size:17pt}.swd.s,.swd.xs{-webkit-line-clamp:3;max-height:3.4em;font-size:15pt}.swd.xs{font-size:13pt}.swlc{font:500 8pt/1.1 "IBM Plex Sans","IBM Plex Sans Thai","Noto Sans Thai",Tahoma,sans-serif;color:#333;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.swlc b{font-weight:700;color:#000}
 .swqr{width:35mm;flex:none;background:#fff;border-left:.35mm solid #000;display:flex;align-items:center;justify-content:center}.swqr svg{width:29mm;height:29mm;display:block}
 #rqPrint .swa4{display:grid;grid-template-columns:140mm;gap:2.5mm;padding:4mm 0;justify-content:center}
 `;
