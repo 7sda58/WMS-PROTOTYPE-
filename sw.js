@@ -4,7 +4,7 @@
    - Google Sheet / Apps Script / any other site not listed below: not touched at all (no cache).
    - Fonts and the QR / PDF / Excel libraries from the CDN: cached copy first, refreshed in the background.
    Change SW_VER only when this file changes. For normal updates change version.json (and the meta in index.html). */
-const SW_VER = 'sw-20261222b';
+const SW_VER = 'sw-20261222c';
 const SHELL = ['./', 'index.html', 'sreq.js', 'tlabel.js', 'find.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 const CDN = ['cdn.jsdelivr.net', 'cdnjs.cloudflare.com', 'unpkg.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 
@@ -27,6 +27,17 @@ self.addEventListener('fetch', e => {
   }
   if (CDN.includes(url.hostname)) { e.respondWith(cdnFirst(req)); return; }
   /* everything else (script.google.com, googleusercontent.com, login pages ...) goes to the network as usual */
+});
+
+/* 22-Dec notifications: tap one = bring the open app to the front and show the page it is about */
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const d = e.notification.data || {};
+  e.waitUntil(self.clients.matchAll({type: 'window', includeUncontrolled: true}).then(cs => {
+    const c = cs.find(x => new URL(x.url).origin === location.origin);
+    if (c) { if (d.k) c.postMessage({nt: d.k, q: d.q || ''}); return c.focus(); }
+    return self.clients.openWindow('./#staff');
+  }));
 });
 
 async function netFirst(req){

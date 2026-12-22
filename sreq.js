@@ -91,6 +91,7 @@ async function srLoad(manual){
     if (Array.isArray(j.pts)) SR.pts = j.pts;          /* an older Code.gs sends no pts: keep what we have */
     const pend = SR.rows.filter(r=>r._pend && !(j.reqs||[]).some(x=>x.id===r.id));
     SR.rows = (j.reqs||[]).concat(pend); SR.at = Date.now(); cacheSave();
+    if (window.DSS.ntCheck) window.DSS.ntCheck();   /* new problems -> notification (index.html) */
     if (before !== JSON.stringify([SR.rows, SR.ih, SR.prs, SR.pts])) CC.key = '';
     navBadge();
     if (before !== JSON.stringify([SR.rows, SR.ih, SR.prs, SR.pts]) || manual) redraw();
@@ -1402,4 +1403,5 @@ else if (S.mode==='staff' && W.flow==='item') render();                /* #item=
 else if (S.mode!=='staff' && S.page==='smartwh') render();
 else if (location.hash==='#ask') { go('staff', false); W.flow = 'sreq'; render(); }
 render();
+window.DSS.sr = { SR, srLoad, kindTh };   /* 22-Dec: index.html notifications read the problem list */
 })();
