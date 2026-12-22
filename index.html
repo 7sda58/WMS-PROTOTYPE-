@@ -4,6 +4,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="config.js?v=20261208c"></script>
 <meta charset="utf-8">
+<!-- APP VERSION: when you upload new files, change this AND version.json to the same new value (phones then show "มีเวอร์ชันใหม่") -->
+<meta name="app-version" content="20261222p">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#14284b">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Digital Stock">
 <title>Digital Stock System</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -798,6 +807,21 @@ tr.pured td{background:#f3f7fd}tr.pured2 td{background:#f3f7fd;border-top:0}
 .ssrc,.surg,.sedt,.stnew{display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;border-radius:8px;margin-left:4px;vertical-align:middle}
 .ssrc{background:#e7e9ee;color:#475266}.surg{background:#fde8d4;color:#b4530a}
 @media (max-width:980px){.pg3{grid-template-columns:1fr}}
+/* 22-Dec PWA + staff bottom bar */
+.stabbar{display:none}
+@media (max-width:980px){
+  body.staff .stabbar{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;z-index:30;background:#fff;border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom));box-shadow:0 -2px 8px rgba(20,40,75,.06)}
+  body.staff .content{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+  .swide-only{display:none}
+  body.staff .toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+}
+.stab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:56px;border:0;background:none;color:var(--mut);font:600 12px inherit;font-family:inherit;text-decoration:none;cursor:pointer;border-radius:10px}
+.stab svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8}
+.stab.on{color:var(--navy);background:#e7eefb}
+.slinks{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.slinks .slink{margin:0;color:var(--navy);text-decoration:none;font-size:14px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:8px 14px}
+#updbar{position:fixed;left:50%;transform:translateX(-50%);top:calc(8px + env(safe-area-inset-top));z-index:60;border:1px solid #e8c770;background:#fdf1d8;color:#7a4a00;font:700 15px inherit;font-family:inherit;padding:12px 18px;border-radius:12px;box-shadow:0 4px 14px rgba(20,40,75,.18);cursor:pointer;max-width:calc(100% - 24px);white-space:nowrap}
+body.appm .modeseg{display:none}
 </style>
 
 <div class="app">
@@ -857,6 +881,21 @@ const NAV = [
 ];
 const GROUP = {}; const TITLE = {};
 NAV.forEach(n => n.items.forEach(i => { GROUP[i[0]] = n.g; TITLE[i[0]] = i[1]; }));
+/* 22-Dec menu: NAV stays the list every file adds pages to (sreq.js / tlabel.js use NAV[0]);
+   the sidebar is drawn from MENU (6 groups). A page not in MENU is hidden from the menu, its page still opens by #link.
+   MLABEL = the name shown in the menu and the page title bar. */
+const MENU = [
+  {g:'หน้าแรก',         ids:['overview']},
+  {g:'รับเข้า',           ids:['rplan','poprint','tsrc']},
+  {g:'คลัง',             ids:['putaway','slotting','smartwh']},
+  {g:'วัสดุสิ้นเปลือง',     ids:['issuing','cctl','sreq']},
+  {g:'จัดซื้อ',           ids:['purch']},
+  {g:'ตั้งค่า',           ids:['data','users']}
+];
+const MLABEL = { overview:'ภาพรวมวันนี้', rplan:'แผนรับเข้า', poprint:'พิมพ์ป้าย PO', tsrc:'Transfer SRC', putaway:'จัดเก็บ', slotting:'ตำแหน่ง / Slotting', smartwh:'Smart Warehouse',
+  issuing:'เบิก', cctl:'ควบคุมสต็อก', sreq:'แจ้งปัญหาสต็อก', purch:'จัดซื้อ', data:'นำเข้าไฟล์', users:'ผู้ใช้' };
+const mGroup = id => (MENU.find(m=>m.ids.includes(id)) || {}).g || GROUP[id] || '';
+const mTitle = id => MLABEL[id] || TITLE[id] || id;
 
 /* ---------- UI state (presentation only) ---------- */
 const S = { rv:{f:'open', st:'', view:'box', open:''}, pw:{f:'7'}, rxq:'', mode:'full', page:'overview', slf:'', tab:{receiving:'plan', putaway:'waiting', slotting:'overview', issuing:'form', inventory:'compare', data:'datasets'},
@@ -1935,7 +1974,7 @@ async function rqPubKey(renew){
   finally { RQP.busy = false; render(); }
 }
 function rqPubBar(){
-  const head = `<div class="rqjobbar"><span>ผู้เบิกสแกน QR แล้วกรอกใบเบิกเองบนมือถือ ไม่ต้องล็อกอิน ใบที่ส่งมาจะขึ้นในรายการด้านล่าง</span><span class="sp"></span><button class="btn sm" data-rq="${RQP.show?'pubhide':'pubshow'}" ${RQP.busy?'disabled':''}>${SV.qr}${RQP.show?'ซ่อน QR':'QR สำหรับผู้เบิก'}</button></div>`;
+  const head = `<div class="rqjobbar"><span>ผู้เบิกสแกน QR แล้วกรอกใบเบิกเองบนมือถือ ไม่ต้องล็อกอิน ใบที่ส่งมาจะขึ้นในรายการด้านล่าง</span><span class="sp"></span>${canSup() ? `<button class="btn sm" data-rq="${RQP.show?'pubhide':'pubshow'}" ${RQP.busy?'disabled':''}>${SV.qr}${RQP.show?'ซ่อน QR':'QR สำหรับผู้เบิก'}</button>` : ''}</div>`;   /* 22-Dec: the requester QR key is Admin-only on the server */
   if (!RQP.show || !RQP.key) return head;
   const url = rqFormUrl(RQP.key);
   return head + panel('QR สำหรับผู้เบิก', `<div class="rqpub"><div class="rqpubqr">${rqQR(url, 44)}</div><div>
@@ -2797,15 +2836,21 @@ function staffHome(){
   const Q_ = (attr, c, ic, th, sub, hot, cl='') => `<${attr.startsWith('href')?'a':'button'} class="sq${cl}" ${attr} style="--c:${c}"><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg><span><b>${th}</b>${sub?`<small${hot?' class="hot"':''}>${sub}</small>`:''}</span></${attr.startsWith('href')?'a':'button'}>`;
   if (RECV_PRINT_ONLY) {   /* receiving = print and stick PO labels only: hide scan-receive, scan count and backlog (they come back when RECV_PRINT_ONLY = false) */
     const today = [...new Set(pl.map(r=>r.po))].map(poInfo).filter(x=>x.on(tdKey).n>0), nNot = today.filter(x=>!x.ls.every(rcvHas)).length;
-    return `<div class="swrap"><div class="shead"><span>เลือกงานที่ต้องการ</span><button class="sqr" data-s="go:findqr" title="พิมพ์ QR ค้นหาไอเทม และ QR เก็บของ ไปแปะตามจุด"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM18 18h3v3h-3z"/></svg>พิมพ์ QR</button></div>
-  <div class="shome n4">
-  <button class="sq big" data-s="go:receive" style="--c:#1f8a4c"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M7 14h10v7H7z"/></svg><span><b>รับเข้า PO</b><small>${today.length ? `แท็บวันนี้ ${today.length} PO · ${nNot ? `ยังบันทึกรับไม่ครบ ${nNot} PO` : 'บันทึกรับครบแล้ว'}` : 'ไม่มี PO ในแท็บวันนี้'}</small></span><span class="go">เลือก PO ›</span></button>
-  ${Q_('href="find.html?from=app"', '#0f6b6b', '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/>', 'ค้นหาไอเทม', 'รหัส ชื่อ ตำแหน่ง')}
-  ${Q_('data-s="go:store"', '#6a3fb5', '<path d="M3 21V9l9-6 9 6v12"/><path d="M7 21v-8h10v8M7 17h10"/>', 'จัดเก็บ', nWait ? `รอเก็บ ${nWait} กล่อง` : 'ไม่มีกล่องรอเก็บ')}
-  ${Q_('data-s="go:rplan"', '#1f56b8', IC.rplan, 'แผนรับเข้า', 'ตารางกลาง ดูย้อนหลัง')}
-  ${Q_('data-s="go:sreq"', '#c2410c', '<path d="M4 10v4h3l6 4V6L7 10z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/>', 'แจ้งปัญหาสต็อก', window.srOpenCount && srOpenCount() ? `ที่ฉันแจ้งค้าง ${srOpenCount()} รายการ` : 'ของหมด / ยอดไม่ตรง / หาไม่เจอ')}
+    /* 22-Dec home: 2 big buttons = today's work (พิมพ์ป้าย PO, จัดเก็บ). ค้นหา / สแกน / แจ้งปัญหา are in the bottom bar on phones (sTabBar);
+       on wide screens (no bottom bar) they stay as small buttons under the big ones. */
+    const inst = !isApp() && (PWA.ask || /iphone|ipad|android/i.test(navigator.userAgent));
+    return `<div class="swrap"><div class="shead"><span>งานวันนี้</span>${inst?`<button class="sqr" data-s="install" title="ติดตั้ง Digital Stock เป็นแอปบนหน้าจอ">📲 ติดตั้งแอป</button>`:''}</div>
+  <div class="shome">
+  <button class="sq big" data-s="go:receive" style="--c:#1f8a4c"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M7 14h10v7H7z"/></svg><span><b>พิมพ์ป้าย PO</b><small>${today.length ? `วันนี้ ${today.length} PO · ${nNot ? `ยังบันทึกรับไม่ครบ ${nNot} PO` : 'บันทึกรับครบแล้ว'}` : 'ไม่มี PO ในแท็บวันนี้'}</small></span><span class="go">เลือก PO ›</span></button>
+  <button class="sq big" data-s="go:store" style="--c:#1f56b8"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V9l9-6 9 6v12"/><path d="M7 21v-8h10v8M7 17h10"/></svg><span><b>จัดเก็บ</b><small>${nWait ? `รอเก็บ ${nWait} กล่อง` : 'ไม่มีกล่องรอเก็บ'}</small></span><span class="go">สแกนเก็บ ›</span></button>
   </div>
-  <p class="sfoot">ฝ่ายรับ: เลือก PO → พิมพ์ป้าย แปะที่กล่อง → กรอกช่องเหลือง (วันรับจริง จำนวน หน่วย หมายเหตุ) → บันทึก · ทุกเครื่องและจัดซื้อเห็นในหน้าแผนรับเข้า</p></div>`;
+  <div class="shome swide-only">
+  ${Q_('href="find.html?from=app"', '#0f6b6b', '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/>', 'ค้นหาไอเทม', 'รหัส ชื่อ ตำแหน่ง')}
+  ${Q_('data-s="go:scan"', '#b4530a', '<path d="M3 7V3h4M17 3h4v4M21 17v4h-4M7 21H3v-4M7 12h10"/>', 'สแกนป้าย', 'ดูสถานะกล่อง')}
+  ${Q_('data-s="go:sreq"', '#c0352b', '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/>', 'แจ้งปัญหาสต็อก', window.srOpenCount && srOpenCount() ? `ที่ฉันแจ้งค้าง ${srOpenCount()} รายการ` : 'ของหมด / ยอดไม่ตรง / หาไม่เจอ')}
+  </div>
+  <div class="slinks"><button class="slink" data-s="go:rplan">📋 แผนรับเข้า (ตารางกลาง)</button><button class="slink" data-s="go:findqr">🖨 พิมพ์ QR ติดจุด</button>${window.srOpenCount && srOpenCount() ? `<button class="slink" data-s="go:sreq">⚠ ที่ฉันแจ้งค้าง ${srOpenCount()} รายการ</button>` : ''}</div>
+  <p class="sfoot">พิมพ์ป้าย PO: เลือก PO → พิมพ์ป้าย แปะที่กล่อง → กรอกช่องเหลือง → บันทึก · ทุกเครื่องและจัดซื้อเห็นในหน้าแผนรับเข้า</p></div>`;
   }
   return `<div class="swrap"><div class="shead"><span>เลือกงานที่ต้องการ</span><button class="sqr" data-s="go:findqr" title="พิมพ์ QR ค้นหาไอเทม และ QR เก็บของ ไปแปะตามจุด"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM18 18h3v3h-3z"/></svg>พิมพ์ QR</button></div>
   <div class="shome">
@@ -2886,7 +2931,7 @@ function stReceive(){
     const PI0 = sPOs(), PI = RECV_PRINT_ONLY ? PI0.filter(x=>pfOk(x, W.pf||'all')) : PI0, pos = PI.map(x=>x.po), LT = W.rf==='late';
     const tags = ls => `${ls.every(r=>!isPrinted(r) && !rcvHas(r))?'<span class="stnew">ใหม่</span>':''}${ls.some(rpEdited)?'<span class="sedt">แก้ไข</span>':''}${/^M69/i.test(ls[0].po)?'<span class="surg">ด่วน PR</span>':''}${ls.some(r=>String(r.wh||'').toUpperCase()==='SRC')?'<span class="ssrc">SRC ศรีราชา</span>':''}`;
     const prom = ls => ls.map(r=>parseD(r.promise)||parseD(r.due)).filter(Boolean).sort((a,b)=>a-b)[0];
-    return `<div class="swrap">${LT?sTop('ค้างรับ','POs from earlier days'):(RECV_PRINT_ONLY?sTop('รับเข้า PO','พิมพ์ป้าย + กรอกช่องเหลือง'):sTop('รับของเข้า','Receive goods'))}${stp(0)}
+    return `<div class="swrap">${LT?sTop('ค้างรับ','POs from earlier days'):(RECV_PRINT_ONLY?sTop('พิมพ์ป้าย PO','เลือก PO → พิมพ์ป้าย → กรอกช่องเหลือง → บันทึก'):sTop('รับของเข้า','Receive goods'))}${stp(0)}
       <label class="sscan"><span>สแกนหรือพิมพ์เลข PO (พิมพ์บางส่วน หรือชื่อผู้ขายก็ได้)</span><span class="camrow"><input id="wpo" class="mono" inputmode="numeric" placeholder="เช่น 26902590"><button type="button" class="scam" data-cam="wpo" aria-label="สแกนด้วยกล้อง">📷</button></span></label>
       ${W.poHits?`<div class="shits"><b>${W.poHits.list.length?`ผลค้นหา "${esc(W.poHits.q)}" (${W.poHits.list.length} PO) แตะเพื่อเปิด`:`ไม่พบ "${esc(W.poHits.q)}" ลองพิมพ์ 4 ตัวท้ายของเลข PO หรือชื่อผู้ขาย`}</b>${W.poHits.list.map(po=>{const x=poInfo(po);return `<button class="srow" data-s="po:${esc(po)}"><div><b class="mono">PO ${esc(po)}</b><span>${esc(x.ls[0].supplier||'')} · ${esc(x.ls[0].desc||'')} · แท็บ ${esc(dShort(rpDay(x.ls[0])))}</span></div><div class="sr"><b>${nRc(x)}/${x.ls.length}</b><span>บันทึกรับ</span></div></button>`;}).join('')}<button class="sclear" data-s="hitsclear">ล้างผลค้นหา</button></div>`:''}
       ${sBtn('go:addpo','+ เพิ่ม PO ที่ไม่มีในแผน','Add a PO that is not in the plan')}
@@ -3156,7 +3201,9 @@ function stFindRes(){
   return `<div class="slist">${out.slice(0,30).map(r=>`<div class="srow"><div><b>${esc(r.d||'-')}</b><span class="mono">${esc(r.it)} · คงเหลือ ${r.oh==null?'-':nf(r.oh)} ${esc(r.u)} <small>(${r.ohSrc})</small></span></div><div class="sr"><b class="mono" ${r.loc?'':'style="color:#b3261e"'}>${esc(r.loc||'ไม่มี Location')}</b><span>ตำแหน่ง</span>${chkTag(r.it, r.cur)}${master(r.it)?`<button type="button" class="btn sm" style="margin-top:8px" data-s="itemqr:${esc(r.it)}">พิมพ์ QR</button>`:""}</div></div>`).join('')}</div>
     <p class="sfoot">${out.length ? (out.length>30?`แสดง 30 จาก ${nf(out.length)} รายการ พิมพ์เพิ่มเพื่อให้แคบลง`:`พบ ${nf(out.length)} รายการ`) : 'ไม่พบรายการ'}${MA.rows?` · Master ${nf(MA.rows.length)} รายการ (${esc(MA.at)})`:' · กำลังโหลด Master...'}</p>`;
 }
-function staffView(){ return !W.flow ? staffHome() : {receive:stReceive, putaway:stPut, issue:stIssue, find:stFind, findqr:stFindQR, scan:stScan, store:stStore, addpo:stAddPO, rplan:()=>`<div class="swrap swide">${sTop('แผนรับเข้า','Receiving plan · ตารางกลาง ดูย้อนหลังได้')}${rplanView('staff')}</div>`, sreq:()=>window.srStaff ? srStaff() : staffHome(), item:()=>window.srItem ? srItem(W.item) : `<div class="swrap">${sTop('ข้อมูลสินค้า','Stock inquiry')}<p class="sfoot">กำลังโหลด...</p></div>`}[W.flow](); }
+function staffView(){
+  if (purOnly() && appPhone()) return `<div class="swrap"><div class="sok" style="background:#e7eefb;color:#1f4e9c;border-color:#b9cdf3">บัญชีจัดซื้อใช้งานบนคอม · เปิด Digital Stock ในเบราว์เซอร์ของคอมเพื่อใช้หน้าจัดซื้อและแผนรับเข้า</div></div>`;
+  return !W.flow ? staffHome() : {receive:stReceive, putaway:stPut, issue:stIssue, find:stFind, findqr:stFindQR, scan:stScan, store:stStore, addpo:stAddPO, rplan:()=>`<div class="swrap swide">${sTop('แผนรับเข้า','Receiving plan · ตารางกลาง ดูย้อนหลังได้')}${rplanView('staff')}</div>`, sreq:()=>window.srStaff ? srStaff() : staffHome(), item:()=>window.srItem ? srItem(W.item) : `<div class="swrap">${sTop('ข้อมูลสินค้า','Stock inquiry')}<p class="sfoot">กำลังโหลด...</p></div>`}[W.flow](); }
 
 function sAct(cmd){
   const [c, a] = [cmd.split(':')[0], cmd.slice(cmd.indexOf(':')+1)];
@@ -3180,6 +3227,7 @@ function sAct(cmd){
   else if (c==='st') { SC.status = a; render(); return; }
   else if (c==='scsave') { return scanSave(); }
   else if (c==='xlout') { return excelOut(); }
+  else if (c==='install') { return appInstall(); }
   else if (c==='tick') { W.pos.has(a) ? W.pos.delete(a) : W.pos.add(a); render(); return; }
   else if (c==='rf') { W.rf = a; render(); return; }
   else if (c==='day') { W.day = a; W.pos.clear(); render(); return; }
@@ -3274,7 +3322,7 @@ const loginReq = v => { try { if (v === undefined) return localStorage.getItem('
 /* Supervisor screens: only supervisor accounts once login is on (the server checks again for imports) */
 const canSup = () => !loginReq() || AUTH.role === 'supervisor';
 /* Store / Planning logins: staff mode, plus Admin mode limited to the pages in LIM_PAGES (sreq.js "แจ้งปัญหาสต็อก") */
-const LIM_PAGES = ['sreq', 'rplan'];   /* 22-Dec: + the shared receiving plan page (every login can open it) */
+const LIM_PAGES = ['sreq', 'cctl', 'issuing', 'rplan'];   /* 22-Dec menu: Store / Planning = group วัสดุสิ้นเปลือง + แผนรับเข้า (Admin-only buttons inside stay hidden by canSup) */
 const limRole = () => loginReq() && (AUTH.role === 'store' || AUTH.role === 'planning' || AUTH.role === 'purchasing');
 /* 22-Dec: a Purchasing login has only the Purchasing page + the receiving plan page (no staff mode) */
 const limPages = () => AUTH.role === 'purchasing' ? ['purch', 'rplan'] : LIM_PAGES;
@@ -4063,6 +4111,45 @@ IC.purch = '<path d="M3 4h2l2.5 11h11L21 7H6.5"/><circle cx="9" cy="19" r="1.5"/
 IC.rplan = '<path d="M4 4h16v16H4zM4 9h16M4 14h16M10 4v16"/>';
 NAV[0].items.push(['purch','Purchasing']); GROUP.purch = NAV[0].g; TITLE.purch = 'Purchasing';
 NAV[0].items.splice(2, 0, ['rplan','แผนรับเข้า']); GROUP.rplan = NAV[0].g; TITLE.rplan = 'แผนรับเข้า';
+/* 22-Dec: menu ตั้งค่า > ผู้ใช้ = read-only help (who sees what, how to add a user in the Sheet) + install-app QR poster. No server call, no passwords here. */
+IC.poprint = IC.receiving;
+IC.users = '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.5c2.6.2 4.6 1.9 5.3 5"/>';
+TITLE.users = 'ผู้ใช้'; GROUP.users = 'ตั้งค่า'; TITLE.poprint = 'พิมพ์ป้าย PO';
+const installUrl = () => APP_URL.replace(/[#?].*$/, '') + '#staff';
+P.users = () => {
+  const who = AUTH && AUTH.user ? `${esc(AUTH.user)} · ${esc({supervisor:'Admin', store:'Store', planning:'Planning', purchasing:'จัดซื้อ', staff:'สตาฟ'}[AUTH.role] || AUTH.role || '-')}` : (loginReq() ? 'ยังไม่ได้เข้าสู่ระบบ' : 'ยังไม่เปิดระบบล็อกอิน (แท็บ Users ว่าง)');
+  const roles = [['Admin','supervisor','ทุกหมวด ทุกหน้า','คอม + มือถือ (มือถือเห็นหน้าสตาฟ)'],['จัดซื้อ','purchasing','จัดซื้อ + แผนรับเข้า','คอม'],['Store','store','วัสดุสิ้นเปลือง (เบิก ควบคุมสต็อก แจ้งปัญหา) + แผนรับเข้า + หน้าสตาฟ','คอม + มือถือ'],['Planning','planning','วัสดุสิ้นเปลือง + แผนรับเข้า + หน้าสตาฟ','คอม + มือถือ'],['สตาฟ','staff','หน้าแอปสตาฟอย่างเดียว','มือถือ']];
+  return head('ผู้ใช้', 'ใครเห็นเมนูไหน วิธีเพิ่มผู้ใช้ และ QR ติดตั้งแอปสำหรับพนักงานใหม่', `<button class="btn pri" data-uq="pdf">${SV.dl}ดาวน์โหลด QR ติดตั้งแอป (PDF)</button>`) +
+  `<div class="ovgrid"><div class="panel" style="padding:14px 16px"><div class="d">เข้าสู่ระบบอยู่</div><b style="font-size:18px">${who}</b></div></div>` +
+  panel('สิทธิ์ของแต่ละบทบาท', table([{h:'บทบาท',f:r=>`<b>${r[0]}</b>`},{h:'ค่าในช่อง role',f:r=>`<span class="mono">${r[1]}</span>`},{h:'เห็นอะไร',f:r=>esc(r[2])},{h:'ใช้บน',f:r=>esc(r[3]),c:'nw'}], roles), {flush:true}) +
+  panel('เพิ่มหรือปิดผู้ใช้', `<ol style="margin:0;padding-left:20px;line-height:1.9">
+    <li>เปิด Google Sheet ของระบบ แท็บ <b>Users</b></li>
+    <li>เพิ่ม 1 แถว: <span class="mono">user</span> (ชื่อเข้าใช้) · <span class="mono">pass</span> (รหัสผ่าน) · <span class="mono">role</span> (ค่าจากตารางด้านบน) · <span class="mono">active</span> (TRUE)</li>
+    <li>ปิดการใช้งาน: เปลี่ยน <span class="mono">active</span> เป็น FALSE (ไม่ต้องลบแถว)</li>
+    <li>ผู้ใช้กด ⟳ หรือเปิดแอปใหม่ แล้วเข้าสู่ระบบด้วยชื่อใหม่</li></ol>
+    <p class="d" style="margin:10px 0 0">หน้านี้อ่านอย่างเดียว ไม่แสดงรหัสผ่าน และไม่ส่งข้อมูลไปที่ Sheet</p>`) +
+  panel('QR ติดตั้งแอปสำหรับพนักงานใหม่', `<div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap"><div style="width:150px;height:150px">${qr(installUrl())}</div>
+    <div style="line-height:1.8"><div class="mono" style="font-size:12px;word-break:break-all">${esc(installUrl())}</div>
+    <div><b>Android (Chrome):</b> สแกน QR → แตะ ⋮ → ติดตั้งแอป (หรือปุ่ม 📲 ติดตั้งแอป ในหน้าแรก)</div>
+    <div><b>iPhone (Safari):</b> สแกน QR → เปิดใน Safari → แตะปุ่มแชร์ → เพิ่มไปยังหน้าจอโฮม</div></div></div>`);
+};
+async function installPoster(){
+  const W_ = 1240, H_ = 1754, cv = document.createElement('canvas'); cv.width = W_; cv.height = H_; const g = cv.getContext('2d');
+  try { await document.fonts.load('700 40px "IBM Plex Sans Thai"'); } catch(e) {}
+  const F = (w, s) => `${w} ${s}px "IBM Plex Sans Thai","IBM Plex Sans",sans-serif`;
+  g.fillStyle = '#fff'; g.fillRect(0, 0, W_, H_); g.fillStyle = '#14284b'; g.fillRect(0, 0, W_, 190);
+  g.fillStyle = '#fff'; g.font = F(700, 64); g.textAlign = 'center'; g.fillText('ติดตั้งแอป Digital Stock', W_/2, 120);
+  g.fillStyle = '#141d2b'; g.font = F(500, 36); g.fillText('สแกน QR นี้ด้วยกล้องมือถือ', W_/2, 280);
+  const m = qrMatrix(installUrl()), side = 620, x0 = (W_-side)/2, y0 = 320;
+  if (m) { const c = side / (m.n + 2); g.fillStyle = '#111'; for (let y=0; y<m.n; y++) for (let x=0; x<m.n; x++) if (m.dark(y,x)) g.fillRect(x0 + (x+1)*c, y0 + (y+1)*c, Math.ceil(c), Math.ceil(c)); }
+  g.font = F(400, 24); g.fillStyle = '#5a6577'; g.fillText(installUrl(), W_/2, y0 + side + 50);
+  const box = (y, h, t, L) => { g.strokeStyle = '#dde2ea'; g.lineWidth = 3; g.strokeRect(110, y, W_-220, h); g.textAlign = 'left'; g.fillStyle = '#14284b'; g.font = F(700, 40); g.fillText(t, 150, y + 62); g.fillStyle = '#141d2b'; g.font = F(400, 32); L.forEach((s, i) => g.fillText(s, 150, y + 120 + i*52)); g.textAlign = 'center'; };
+  box(1040, 300, 'Android (Chrome)', ['1. สแกน QR แล้วเปิดใน Chrome', '2. แตะปุ่ม "ติดตั้งแอป" ในหน้าแรก หรือเมนู ⋮ → ติดตั้งแอป', '3. เปิดแอปจากไอคอน Digital Stock บนหน้าจอ']);
+  box(1370, 300, 'iPhone (Safari)', ['1. สแกน QR แล้วเปิดใน Safari', '2. แตะปุ่มแชร์ (สี่เหลี่ยมมีลูกศรขึ้น)', '3. เลือก "เพิ่มไปยังหน้าจอโฮม" → เพิ่ม']);
+  g.fillStyle = '#5a6577'; g.font = F(400, 26); g.fillText('เปิดแอปแล้วเข้าหน้าพนักงานทันที · ถ้ามีแถบ "มีเวอร์ชันใหม่" ให้แตะเพื่ออัปเดต', W_/2, 1720);
+  const J = await loadPDF(), doc = new J({unit:'mm', format:'a4'}); doc.addImage(cv.toDataURL('image/jpeg', 0.9), 'JPEG', 0, 0, 210, 297);  const dl = await getDL(); await dl.save({filename:'QR-ติดตั้งแอป-Digital-Stock.pdf', data: doc.output('blob')});
+}
+document.addEventListener('click', e=>{ const b = e.target.closest('[data-uq]'); if (!b) return; installPoster().catch(err=>toast('ทำ PDF ไม่สำเร็จ: ' + err.message)); });
 /* plan updates the Sheet could not take yet (old Apps Script): kept on this device, sent again at the next sync */
 const PUPD = (()=>{ try { return JSON.parse(localStorage.getItem('dss-pupd')||'[]'); } catch(e) { return []; } })();
 const pupdSave = () => { try { localStorage.setItem('dss-pupd', JSON.stringify(PUPD)); } catch(e) {} };
@@ -4503,22 +4590,29 @@ function pgAnim(){
   v.classList.remove('pgin'); void v.offsetWidth; v.classList.add('pgin');
 }
 $('#view').addEventListener('animationend', e=>{ if (e.target.id==='view') e.target.classList.remove('pgin'); });
+/* 22-Dec: sidebar = MENU groups; each role sees only its groups (Admin all, Purchasing: จัดซื้อ + แผนรับเข้า, Store / Planning: วัสดุสิ้นเปลือง + แผนรับเข้า).
+   Badges (numbers) still come from the NAV item arrays that sreq.js updates. */
 function renderNav(){
-  const lim = !canSup() && limRole(), nav = lim ? NAV.map(n=>({...n, items:n.items.filter(i=>limPages().includes(i[0]))})).filter(n=>n.items.length) : NAV;
-  $('#nav').innerHTML = nav.map(n=>`<div class="grp">${n.g}</div><div class="${n.demo?'navdemo':''}">${n.items.map(([id,l,b,w])=>`<button class="ni ${S.page===id?'on':''}" data-go="${id}" title="${esc(l)}"><svg viewBox="0 0 24 24">${IC[id]||IC.dashboard}</svg><span class="nl">${esc(l)}</span>${b?`<span class="bd ${w||''}">${b}</span>`:''}</button>`).join('')}</div>`).join('');
+  const lim = !canSup() && limRole(), item = id => NAV.flatMap(n=>n.items).find(i=>i[0]===id);
+  const ok = id => (P[id] || id==='poprint') && (!lim || limPages().includes(id));
+  const nav = MENU.map(m=>({g:m.g, ids:m.ids.filter(ok)})).filter(m=>m.ids.length);
+  $('#nav').innerHTML = nav.map(m=>`<div class="grp">${m.g}</div><div>${m.ids.map(id=>{ const it = item(id) || [], b = it[2], w = it[3], l = mTitle(id);
+    return `<button class="ni ${S.page===id?'on':''}" data-go="${id}" title="${esc(l)}"><svg viewBox="0 0 24 24">${IC[id]||IC.dashboard}</svg><span class="nl">${esc(l)}</span>${b?`<span class="bd ${w||''}">${b}</span>`:''}</button>`; }).join('')}</div>`).join('');
 }
 function render(){
   queueMicrotask(sw3dPlace);   /* 3D tab iframe follows the new page */
   queueMicrotask(rpFit);       /* แผนรับเข้า table box fits the screen */
   if (purOnly()) { S.mode = 'full'; if (!limPages().includes(S.page)) S.page = 'purch'; }
   if (S.mode!=='staff' && !canSup() && !(limRole() && limPages().includes(S.page))) S.mode = 'staff';
+  if (appPhone()) S.mode = 'staff';   /* installed app on a phone: staff screens only (Admin is for computers) */
   document.body.classList.toggle('staff', S.mode==='staff');
-  $('#mFull').hidden = !canSup() && !limRole(); $('#mStaff').hidden = purOnly();
+  document.body.classList.toggle('appm', appPhone());
+  $('#mFull').hidden = !canSup() && !limRole(); $('#mStaff').hidden = purOnly() && !appPhone();
   $('#mStaff').classList.toggle('on', S.mode==='staff'); $('#mFull').classList.toggle('on', S.mode!=='staff');
-  if (S.mode==='staff') { $('#crumb').textContent = 'โหมดพนักงาน / Staff mode'; $('#ptitle').textContent = 'Digital Stock'; $('#view').innerHTML = staffView(); pgAnim(); if (ro) { ro.disconnect(); ro = null; } return; }
+  if (S.mode==='staff') { $('#crumb').textContent = 'โหมดพนักงาน / Staff mode'; $('#ptitle').textContent = 'Digital Stock'; $('#view').innerHTML = staffView() + sTabBar(); pgAnim(); if (ro) { ro.disconnect(); ro = null; } return; }
   renderNav(); navPill(true);
-  $('#crumb').textContent = GROUP[S.page]==='ใช้งานจริง' ? 'Digital Stock' : GROUP[S.page];
-  $('#ptitle').textContent = TITLE[S.page];
+  $('#crumb').textContent = mGroup(S.page) || 'Digital Stock';
+  $('#ptitle').textContent = mTitle(S.page);
   $('#view').innerHTML = P[S.page](); pgAnim();
   rxFilter();
   if (ro) { ro.disconnect(); ro = null; }
@@ -4529,6 +4623,9 @@ function go(p, scroll=true){
   if (p==='store') { S.mode = 'staff'; sReset(); W.flow = 'store'; render(); return; }   /* own link for putting boxes on the shelf */
   if (/^item=./i.test(p)) { S.mode = 'staff'; sReset(); W.flow = 'item'; W.item = decodeURIComponent(p.slice(5)).trim().toUpperCase(); render(); if (scroll) window.scrollTo(0,0); return; }   /* QR on an item label: Stock Inquiry page (sreq.js) */
   if (/^rq-RQ\d{6}-\d+$/i.test(p)) { RQS.open = p.slice(3).toUpperCase(); S.tab.issuing = 'key'; p = 'issuing'; }   /* QR on a printed request form */
+  if (p && !P[p] && p!=='staff' && document.readyState==='loading') { addEventListener('DOMContentLoaded', ()=>go(p, scroll), {once:true}); return; }   /* pages from sreq.js / tlabel.js (#cctl, #tsrc ...) exist only after those files load */
+  if (p==='poprint') { S.mode = 'staff'; sAct('go:receive'); closeMenu(); if (scroll) window.scrollTo(0,0); return; }   /* menu "พิมพ์ป้าย PO" = the store's PO page (print -> yellow fields -> save) */
+  if (p!=='staff' && appPhone()) { toast('โหมด Admin ใช้บนคอม'); p = 'staff'; }   /* installed app on a phone */
   if (p!=='staff' && !canSup()) { if (limRole()) { if (!limPages().includes(p)) p = limPages()[0]; } else { toast('โหมด Admin ใช้ได้เฉพาะบัญชี Admin'); p = 'staff'; } }   /* Store / Planning: only their pages */
   if (p==='staff') { S.mode = 'staff'; render(); if (location.hash!=='#staff') history.replaceState(null,'','#staff'); return; }
   if (!P[p]) p = 'overview';
@@ -4655,11 +4752,55 @@ $('#mCancel').addEventListener('click', ()=>{ $('#modal').hidden = true; });
 $('#modal').addEventListener('click', e=>{ if (e.target.id==='modal') $('#modal').hidden = true; });
 document.addEventListener('keydown', e=>{ if (e.key==='Escape') { $('#modal').hidden = true; $('#pvModal').hidden = true; } });
 $('#blogo').src = $('#tlogo').src = LOGO_COLOR;
+/* ---------- 22-Dec PWA: installed app, offline shell, "มีเวอร์ชันใหม่" bar ---------- */
+function isApp(){ return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true || /[?&]app=1\b/.test(location.search); }
+function appPhone(){ return isApp() && (matchMedia('(max-width:980px)').matches || matchMedia('(pointer:coarse)').matches); }
+const APP_VER = (document.querySelector('meta[name="app-version"]') || {}).content || '';
+const PWA = { reg:null, newVer:'', ask:null };
+function updBar(){
+  let b = document.getElementById('updbar');
+  if (!PWA.newVer) { if (b) b.remove(); return; }
+  if (!b) { b = document.createElement('button'); b.id = 'updbar'; b.type = 'button'; document.body.appendChild(b);
+    b.addEventListener('click', async ()=>{ b.textContent = 'กำลังอัปเดต...';
+      try { if (PWA.reg) { await PWA.reg.update(); if (PWA.reg.waiting) PWA.reg.waiting.postMessage('SKIP_WAITING'); } } catch(e) {}
+      setTimeout(()=>location.reload(), 400); }); }
+  b.textContent = '🔄 มีเวอร์ชันใหม่ แตะเพื่ออัปเดต';
+}
+async function verCheck(){
+  if (!navigator.onLine) return;
+  try { const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'}); if (!r.ok) return; const j = await r.json();
+    if (j && j.v && APP_VER && j.v !== APP_VER) { PWA.newVer = j.v; updBar(); } } catch(e) {}
+}
+if ('serviceWorker' in navigator && /^https:|^http:\/\/(127\.0\.0\.1|localhost)/.test(location.href)) {
+  navigator.serviceWorker.register('sw.js', {updateViaCache:'none'}).then(reg=>{ PWA.reg = reg;
+    reg.addEventListener('updatefound', ()=>{ const nw = reg.installing; if (nw) nw.addEventListener('statechange', ()=>{ if (nw.state==='installed' && navigator.serviceWorker.controller) { PWA.newVer = PWA.newVer || 'sw'; updBar(); } }); });
+  }).catch(()=>{});
+}
+verCheck();
+document.addEventListener('visibilitychange', ()=>{ if (document.visibilityState==='visible') { verCheck(); if (PWA.reg) PWA.reg.update().catch(()=>{}); } });
+setInterval(verCheck, 10*60e3);
+addEventListener('online', verCheck);
+addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); PWA.ask = e; if (S.mode==='staff' && !W.flow) render(); });
+addEventListener('appinstalled', ()=>{ PWA.ask = null; toast('ติดตั้งแอปแล้ว เปิดจากไอคอน Digital Stock บนหน้าจอ'); });
+async function appInstall(){
+  if (PWA.ask) { PWA.ask.prompt(); try { await PWA.ask.userChoice; } catch(e) {} PWA.ask = null; render(); return; }
+  toast(/iphone|ipad/i.test(navigator.userAgent) ? 'iPhone: เปิดใน Safari → แตะปุ่มแชร์ → เพิ่มไปยังหน้าจอโฮม' : 'Android: แตะเมนู ⋮ ของ Chrome → ติดตั้งแอป');
+}
+/* bottom tab bar of the staff screens (phones only, CSS hides it on wide screens) */
+function sTabBar(){
+  const f = W.flow, on = k => (k==='home' ? !f : f===k) ? ' on' : '';
+  const T = (attr, k, ic, l) => `<${attr.startsWith('href')?'a':'button'} class="stab${on(k)}" ${attr}><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg><span>${l}</span></${attr.startsWith('href')?'a':'button'}>`;
+  return `<nav class="stabbar" aria-label="เมนูพนักงาน">
+    ${T('data-s="home"', 'home', '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>', 'หน้าแรก')}
+    ${T('href="find.html?from=app"', 'find', '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/>', 'ค้นหา')}
+    ${T('data-s="go:scan"', 'scan', '<path d="M3 7V3h4M17 3h4v4M21 17v4h-4M7 21H3v-4M7 12h10"/>', 'สแกน')}
+    ${T('data-s="go:sreq"', 'sreq', '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/>', 'แจ้งปัญหา')}</nav>`;
+}
 go(location.hash.slice(1) || 'staff', false);
 loadItems();
 try { const ad = SY.on ? [] : JSON.parse(localStorage.getItem('dss-addedplan')||'[]'); if (Array.isArray(ad) && ad.length) { const k = new Set(M.incomingPlan.map(planKey)); ad.forEach(r=>{ if (!k.has(planKey(r))) M.incomingPlan.push(r); }); render(); } } catch(e) {}
 window.DSS = { S, W, P, NAV, GROUP, TITLE, IC, SY, AUTH, esc, sTop, nf, master, newId, head, panel, dKey, AuthError, sheetGet, sheetPost, IM, MA, loadMA };   /* for add-on files such as sreq.js */
 }
 </script>
-<script src="sreq.js?v=20261222a"></script>
+<script src="sreq.js?v=20261222p"></script>
 <script src="tlabel.js?v=20261222a"></script>

@@ -983,7 +983,8 @@ window.srOverview = () => {
 };
 P.cctl = () => {
   const all = ccRows(), n = s => all.filter(r=>r.st===s).length, nReq = all.filter(r=>r.req).length, IM = window.DSS.IM;
-  const acts = `<button class="btn sm" data-sr="reload">รีเฟรช</button><button class="btn sm" data-cc="xl">ดาวน์โหลด Excel</button><label class="btn sm" style="cursor:pointer">นำเข้าไฟล์ Consumable<input id="ccxl" type="file" accept=".xlsx,.xls" hidden></label>${prBtn()}`;
+  /* 22-Dec: Store / Planning now open this page too; the two imports are Admin-only on the server (srItems / srPR), so only Admin sees them */
+  const acts = `<button class="btn sm" data-sr="reload">รีเฟรช</button><button class="btn sm" data-cc="xl">ดาวน์โหลด Excel</button>${myRole()==='supervisor' ? `<label class="btn sm" style="cursor:pointer">นำเข้าไฟล์ Consumable<input id="ccxl" type="file" accept=".xlsx,.xls" hidden></label>${prBtn()}` : ''}`;
   const h = head('ควบคุมวัสดุสิ้นเปลือง', 'Min / Max คำนวณจากยอดใช้รายเดือน (ตัดเดือนผิดปกติ) · สั่งให้พอใช้ช่วงรอของ + อีก 30 วัน · On Hand / Ordered จาก SL8', acts);
   const warn = !SY.on ? '<div class="srbar bad">ยังไม่ได้เชื่อม Google Sheet</div>' : SR.err ? `<div class="srbar bad">${esc(SR.err)}</div>` : all.length && !all.some(r=>r.has) ? '<div class="srbar">ยังไม่มียอดใช้รายเดือน ให้นำเข้าไฟล์ Consumable อีกครั้ง (ไฟล์ต้องมีแท็บ Data)</div>' : '';
   const fset = (k, v) => CC.f[k] && CC.f[k].size===1 && CC.f[k].has(v), stv = CC.f.st && CC.f.st.size===1 ? [...CC.f.st][0] : '';
