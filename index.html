@@ -5,7 +5,7 @@
 <script src="config.js?v=20261208c"></script>
 <meta charset="utf-8">
 <!-- APP VERSION: when you upload new files, change this AND version.json to the same new value (phones then show "มีเวอร์ชันใหม่") -->
-<meta name="app-version" content="20261223j">
+<meta name="app-version" content="20261223k">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#14284b">
 <link rel="icon" href="icon-192.png">
@@ -822,7 +822,7 @@ table.rpt td.rploc.lg{color:#16653a;font-weight:600}table.rpt td.rploc.lg .mono{
 table.rpt td.rploc .one,table.rpt td.rploc .one .mono{display:inline;white-space:nowrap}
 .mtbox{width:min(980px,100%)}
 .upcard{background:#fff;border:1px solid var(--line,#e3e7ee);border-radius:12px;padding:14px 16px;margin-bottom:16px}.uph{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:10px}.uph b{font-size:16px}.uph span{font-size:12.5px;color:#6b7280}
-.upg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}.upi.paste{border:2px solid #14284b;background:#f3f6fc}.sdate{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;margin:4px 0 10px}.sdate label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600}.sdate input{font-size:17px;padding:8px 10px;border:1px solid #cfd6e2;border-radius:10px;min-height:46px}.sdate .sclear{margin:0}.upi.paste textarea{height:auto;min-height:58px;resize:vertical;font-size:12px}.upi.paste .btn{align-self:flex-start}.upi.hand{border:1px solid #c9d3e6;background:#f8faff}.upi .n svg{width:16px;height:16px;vertical-align:-3px;margin-right:6px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.upg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}.upi.paste{border:2px solid #14284b;background:#f3f6fc}.scarry{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:8px;margin-left:6px;vertical-align:middle;background:#fde7d3;color:#9a4a00;white-space:nowrap;font-family:inherit}.sh3.scarh{color:#9a4a00}.sdate{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;margin:4px 0 10px}.sdate label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600}.sdate input{font-size:17px;padding:8px 10px;border:1px solid #cfd6e2;border-radius:10px;min-height:46px}.sdate .sclear{margin:0}.upi.paste textarea{height:auto;min-height:58px;resize:vertical;font-size:12px}.upi.paste .btn{align-self:flex-start}.upi.hand{border:1px solid #c9d3e6;background:#f8faff}.upi .n svg{width:16px;height:16px;vertical-align:-3px;margin-right:6px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .lmbox{width:min(900px,100%)}.upb{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.upb .btn{margin-top:0}.lmtop{display:grid;grid-template-columns:220px 1fr;gap:12px;margin-bottom:12px}.lmtop label{display:flex;flex-direction:column;gap:4px;font-size:13px}.lmtop label>span{font-weight:600}.lmtop small{color:#6b7280}.lmpaste textarea{height:auto;min-height:84px;resize:vertical}.lmpaste .btn{align-self:flex-start}
 .lmscroll{max-height:42vh;overflow:auto;border:1px solid #e3e7ee;border-radius:8px}.lmt thead th{position:sticky;top:0;background:#f4f6fa;z-index:1}.lmn{color:#9aa1ab;font-size:12px;padding-top:12px!important}.lmx{padding:0 8px}.lmempty{color:#6b7280;font-size:13px;margin:6px 0}.mact .btn svg,.upb .btn svg{width:15px;height:15px}@media(max-width:700px){.lmtop{grid-template-columns:1fr}}.lmtip{margin:0 0 10px;font-size:13px;color:#4b5563}.lmt{width:100%;border-collapse:collapse}.lmt th{text-align:left;font-size:12.5px;color:#6b7280;padding:4px 6px}.lmt td{padding:4px 6px;vertical-align:top}.lmt .inp{width:100%}.lminfo{font-size:12.5px;line-height:1.4;padding-top:9px!important}.lmh{color:#6b7280}.lmbad{color:#b3261e}.lmmsg{min-height:18px;margin-top:8px;color:#b3261e;font-size:13px}.upi{display:flex;flex-direction:column;gap:4px;border:1px solid #e3e7ee;border-radius:10px;padding:12px;background:#fafbfd}.upi .n{font-weight:600}.upi .n small{font-weight:400;color:#6b7280}.upi .d{font-size:12.5px;color:#4b5563}.upi .s{font-size:12px;color:#6b7280;flex:1}.upi .btn{align-self:flex-start;margin-top:6px}
 .upi.ok{border-color:#b7e1c6;background:#f2fbf5}.upi.ok .s{color:#1f7a45}.upi.due{border-color:#f0c36d;background:#fff8e8}.upi.due .s{color:#9a5b00;font-weight:600}
@@ -2993,20 +2993,30 @@ function rlPOs(){
   return [...new Set(M.incomingPlan.map(r=>r.po))].map(poInfo).filter(x=>x.ls.length).sort((a,b)=>mine(b)-mine(a) || String(b.po).localeCompare(String(a.po), undefined, {numeric:true}));
 }
 function stPOList(){
-  /* 23-Dec: one calendar (day tab = the day Purchasing saved the lines; default today). The search box still finds a PO of any day. */
-  const L = rmOf()==='lbl', all = rlPOs(), list = W.lall ? all : all.filter(x=>x.on(sDay()).n>0);
+  /* 23-Dec: one calendar = the day the goods are due (default today). A line moved on because it did not come (carry-over) counts on its new day;
+     otherwise Promise Date, then Due Date, then the day Purchasing saved it. Carried POs of the day are listed first. The search box still finds any day. */
+  const L = rmOf()==='lbl', all = rlPOs(), D = sDay();
+  const isCar = r => !!r.carryFrom && rpMoves(r).length > 0;
+  const arr = r => isCar(r) ? rpDay(r) : (purIso(r.promise) || purIso(r.due) || rpDay(r));
+  const dLs = x => x.ls.filter(r=>arr(r)===D), carOf = x => dLs(x).filter(isCar);
+  const list = W.lall ? all : all.filter(x=>dLs(x).length), carL = W.lall ? [] : list.filter(x=>carOf(x).length), dueL = W.lall ? list : list.filter(x=>!carOf(x).length);
   const tags = ls => `${ls.some(rpEdited)?'<span class="sedt">แก้ไข</span>':''}${/^M69/i.test(ls[0].po)?'<span class="surg">ด่วน PR</span>':''}${ls.some(r=>String(r.wh||'').toUpperCase()==='SRC')?'<span class="ssrc">SRC ศรีราชา</span>':''}`;
-  const row = x => { const {po, ls} = x, pp = poPrn(x), pc = pp.n>=ls.length?'all':pp.n?'part':'none', nr = poRcvN(x), sts = ls.map(rcvSt), on = W.pos.has(po), own = ls.some(r=>r.src==='Staff (manual)'), dy = poTop(x);
+  const row = (x, inDay) => { const {po, ls} = x, pp = poPrn(x), pc = pp.n>=ls.length?'all':pp.n?'part':'none', nr = poRcvN(x), sts = ls.map(rcvSt), on = W.pos.has(po), own = ls.some(r=>r.src==='Staff (manual)');
+    const cl = inDay ? carOf(x) : [], ad = ls.map(arr).filter(Boolean).sort(), dy = inDay ? D : (ad.find(d=>d>=dKey(new Date())) || ad[ad.length-1] || '');
+    /* carried: the first day it was due (carryFrom); left = ordered - received on earlier days - received today */
+    const ord = cl.reduce((s,r)=>s+(+r.ordered||0),0), got = cl.reduce((s,r)=>s+rpPrev(r)+(+r.rcvQty||0),0), left = Math.max(ord-got,0), from = cl.map(r=>dKey(parseD(r.carryFrom))||r.carryFrom).filter(Boolean).sort()[0] || '';
+    const sub = cl.length ? (!left ? 'รับครบแล้ว' : got>0 ? `เหลือรับ ${nf(left)} จาก ${nf(ord)}` : 'ยังไม่มาเลย') : dy ? `นัด ${esc(dShort(dy))}` : '';
     const right = L ? `<div class="sr"><b>${pp.n}/${ls.length}</b><span>${pc==='all'?'พิมพ์ครบ':pc==='part'?'พิมพ์แล้ว':'ยังไม่พิมพ์'}</span></div>`
       : `<div class="sr"><b class="${sts.includes('p')?'rbad':sts.includes('a')?'rshort':nr===ls.length?'rfull':''}">${nr}/${ls.length}</b><span>${sts.includes('p')?'มีปัญหา':sts.includes('a')?'รับไม่ครบ':'รับแล้ว'}</span></div>`;
-    return `<div class="srowx ${L&&on?'on':''} ${po===W.justAdded?'snew':''} ${L?'p-'+pc:''}">${L?`<button class="stick" data-s="tick:${esc(po)}" aria-label="เลือก PO ${esc(po)}">${on?'✓':''}</button>`:''}<button class="srow" data-s="po:${esc(po)}"><div><b class="mono">PO ${esc(po)}${own?' <span class="sown">เพิ่มเอง</span>':''}${tags(ls)}</b><span>${esc(ls[0].supplier||'')}${dy?` · แท็บ ${esc(dShort(dy))}`:''} · ${ls.length} รายการ</span>${L&&pp.t>0?`<span class="sprn ${pc}">พิมพ์ล่าสุด ${esc(prnTime(pp.t))}</span>`:''}</div>${right}</button></div>`; };
+    return `<div class="srowx ${L&&on?'on':''} ${po===W.justAdded?'snew':''} ${L?'p-'+pc:''}">${L?`<button class="stick" data-s="tick:${esc(po)}" aria-label="เลือก PO ${esc(po)}">${on?'✓':''}</button>`:''}<button class="srow" data-s="po:${esc(po)}"><div><b class="mono">PO ${esc(po)}${own?' <span class="sown">เพิ่มเอง</span>':''}${cl.length&&from?` <span class="scarry">ยกมาจาก ${esc(dShort(from))}</span>`:''}${tags(ls)}</b><span>${esc(ls[0].supplier||'')}${sub?` · ${sub}`:''} · ${ls.length} รายการ</span>${L&&pp.t>0?`<span class="sprn ${pc}">พิมพ์ล่าสุด ${esc(prnTime(pp.t))}</span>`:''}</div>${right}</button></div>`; };
   return `<div class="swrap">${sTop(L?'พิมพ์ป้าย':'รับเข้า', L?'สแกนเลข PO แล้วพิมพ์ป้ายแปะกล่อง':'สแกนเลข PO แล้วกรอกจำนวนที่รับจริง')}
     <label class="sscan"><span>สแกนหรือพิมพ์เลข PO (พิมพ์บางส่วน หรือชื่อผู้ขายก็ได้)</span><span class="camrow"><input id="wpo" class="mono" inputmode="numeric" placeholder="เช่น 26902590" autocomplete="off"><button type="button" class="scam" data-cam="wpo" aria-label="สแกนด้วยกล้อง">📷</button></span></label>
     ${W.poHits?`<div class="shits"><b>${W.poHits.list.length?`ผลค้นหา "${esc(W.poHits.q)}" (${W.poHits.list.length} PO) แตะเพื่อเปิด`:`ไม่พบ PO "${esc(W.poHits.q)}" ในแผน`}</b>${W.poHits.list.length?`<div class="slist">${W.poHits.list.map(po=>row(poInfo(po))).join('')}</div>`:''}${/^[A-Za-z]?\d{5,}$/.test(W.poHits.q)?sBtn('addpoq:'+esc(W.poHits.q),`+ เพิ่ม PO ${esc(W.poHits.q)}`,'ของมาแต่ไม่มีในแผน: ใส่รายการเองได้',W.poHits.list.length?'':'pri'):''}<button class="sclear" data-s="hitsclear">ล้างผลค้นหา</button></div>`:''}
-    <div class="sdate"><label><span>วันที่ (วันที่จัดซื้อลงแผน)</span><input type="date" id="wday" value="${W.lall?'':sDay()}" aria-label="เลือกวันที่"></label>${W.lall?'':`<button class="sclear" data-s="lall">ดูทุกวัน</button>`}</div>
-    <h3 class="sh3">${W.lall?'PO ทุกวัน':`PO วันที่ ${esc(dFull(sDay()))}`} (${list.length})</h3>
-    <div class="slist">${list.map(row).join('')}</div>
-    ${list.length?'':all.length?`<p class="sfoot">วันนี้ไม่มี PO ในแผน · เลือกวันอื่นจากปฏิทิน หรือสแกน/พิมพ์เลข PO ด้านบน</p>`:`<p class="sfoot">ยังไม่มี PO ในแผน (ถ้าจัดซื้อเพิ่งลงแผน ให้กดปุ่ม Sheet มุมบนขวาเพื่อดึงข้อมูลล่าสุด)</p>`}
+    <div class="sdate"><label><span>วันที่ของจะมา</span><input type="date" id="wday" value="${W.lall?'':sDay()}" aria-label="เลือกวันที่"></label>${W.lall?'':`<button class="sclear" data-s="lall">ดูทุกวัน</button>`}</div>
+    ${carL.length?`<h3 class="sh3 scarh">ยกมาจากวันก่อน (${carL.length})</h3><div class="slist">${carL.map(x=>row(x,1)).join('')}</div>`:''}
+    <h3 class="sh3">${W.lall?'PO ทุกวัน':D===dKey(new Date())?'นัดวันนี้':`นัดวันที่ ${esc(dFull(D))}`} (${dueL.length})</h3>
+    <div class="slist">${dueL.map(x=>row(x,!W.lall)).join('')}</div>
+    ${list.length?'':all.length?`<p class="sfoot">วันนี้ไม่มี PO นัดส่ง · เลือกวันอื่นจากปฏิทิน หรือสแกน/พิมพ์เลข PO ด้านบน</p>`:`<p class="sfoot">ยังไม่มี PO ในแผน (ถ้าจัดซื้อเพิ่งลงแผน ให้กดปุ่ม Sheet มุมบนขวาเพื่อดึงข้อมูลล่าสุด)</p>`}
     ${L&&list.length?`<p class="shint">ติ๊ก ☐ ด้านซ้ายเพื่อเลือกหลาย PO แล้วพิมพ์พร้อมกัน</p>`:''}
     ${L&&W.pos.size?`<div class="sprint">${sBtn('printpos',`พิมพ์ป้าย ${W.pos.size} PO (${M.incomingPlan.filter(r=>W.pos.has(r.po)).length} ป้าย)`,'ดาวน์โหลด PDF ป้ายของ PO ที่เลือก','pri')}</div>`:''}
     ${sBtn('go:addpo','+ เพิ่ม PO ที่ไม่มีในแผน','ของมาแต่จัดซื้อยังไม่ได้ลงแผน')}</div>`;
