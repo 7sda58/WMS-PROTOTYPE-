@@ -47,7 +47,7 @@ const cacheSave = () => { try { localStorage.setItem('dss-sr', JSON.stringify({i
    An item shows a green "PR M69... · เปิด d/m" while the PR waits, then "PO ..." once SL8 converted it.
    Gone once SL8 On Hand shows Ordered > 0 (the server keeps that as done), after 30 days, or past the PO due date. */
 const ordOf = code => { const m = master(code); return m && m[7] !== 'Master' ? +m[4] || 0 : 0; };
-function prOf(code){
+function prOf(code){ return null;   /* 23-Dec: PR lines (file / paste) are no longer used anywhere: only the "เปิด PR แล้ว" button (srPT) and SL8 Ordered. Old PRLines rows stay in the Sheet. */
   const K = String(code||'').toUpperCase(); if (!K || ordOf(code) > 0) return null;
   const ls = SR.prs.filter(x=>String(x[2]).toUpperCase()===K); if (!ls.length) return null;
   const open = ls.filter(x=>!/^converted$/i.test(x[5])), pick = (open.length ? open : ls).slice().sort((a,b)=>String(b[1]).localeCompare(String(a[1])))[0];
@@ -506,7 +506,7 @@ async function prImport(file){
 /* 23-Dec: PR lines copied straight from the SL8 grid (tab separated text with the header row), pasted in Admin > ข้อมูล.
    Same columns and same rule as the file: only Requisition, Line, Date, Item, Status, PO, Ordered, U/M, Due Date are read.
    Returns null when the text has no Requisition + Item header (then the page tries the other kinds). */
-window.prPaste = async lines => {
+window.prPaste = async lines => { return null;   /* 23-Dec: PR import removed (see prOf) */
   const a = lines.map(l=>l.split('\t'));
   let rows = null;
   for (let h = 0; h < Math.min(10, a.length) && !rows; h++) {
@@ -525,14 +525,15 @@ window.prPaste = async lines => {
   catch(e) { if (!(e instanceof AuthError)) toast('บันทึก PR ไม่สำเร็จ: ' + (e.message||e)); return 'err'; }
 };
 /* called by the daily import (แผนรับเข้า + OH) after On Hand is saved: imports the file's PR sheet when it has one */
-window.srPrAuto = async file => {
+window.srPrAuto = async file => { return '';   /* 23-Dec: PR import removed (see prOf) */
   if (!SY.on || SR.srv === false) return '';
   await loadXLSX(); const rows = prRows(XLSX.read(await file.arrayBuffer(), {type:'array', cellDates:true}));
   return rows && rows.length ? await prPost(rows, file.name) : '';
 };
 document.addEventListener('change', e=>{ if ((e.target.id==='srxl' || e.target.id==='ccxl') && e.target.files[0]) { srImport(e.target.files[0]); e.target.value=''; }
   if (e.target.id==='prxl' && e.target.files[0]) { prImport(e.target.files[0]); e.target.value=''; } });
-const prBtn = () => `<label class="btn sm" style="cursor:pointer" title="ไฟล์ PurchaseOrderRequisitionLinesExport จาก SL8 วันละครั้ง">นำเข้าไฟล์ PR<input id="prxl" type="file" accept=".xlsx,.xls" hidden></label>`;
+const prBtn = () => '';   /* 23-Dec: PR import removed (see prOf) */
+const prBtnOld = () => `<label class="btn sm" style="cursor:pointer" title="ไฟล์ PurchaseOrderRequisitionLinesExport จาก SL8 วันละครั้ง">นำเข้าไฟล์ PR<input id="prxl" type="file" accept=".xlsx,.xls" hidden></label>`;
 const prSrc = () => SR.prAt ? `PR จากไฟล์ ${esc(SR.prFile||'')} (${fmtT(SR.prAt)})` : 'ยังไม่ได้นำเข้าไฟล์ PR';
 
 /* ---------- Planning page: Planning records stock problems itself (for the report), sets the cause, closes with what was done.
