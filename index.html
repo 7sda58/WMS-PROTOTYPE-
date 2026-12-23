@@ -5,7 +5,7 @@
 <script src="config.js?v=20261208c"></script>
 <meta charset="utf-8">
 <!-- APP VERSION: when you upload new files, change this AND version.json to the same new value (phones then show "มีเวอร์ชันใหม่") -->
-<meta name="app-version" content="20261223d">
+<meta name="app-version" content="20261223e">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#14284b">
 <link rel="icon" href="icon-192.png">
@@ -820,7 +820,11 @@ table.rpt td.rpd{max-width:118px;min-width:96px}table.rpt td.rpn{max-width:88px}
 table.rpt td.rploc{max-width:96px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 table.rpt td.rploc.lg{color:#16653a;font-weight:600}table.rpt td.rploc.lg .mono{font-weight:700}table.rpt td.rploc.ly{color:#8a5a00;font-weight:600}table.rpt td.rploc.ln{color:#9aa3b0}
 table.rpt td.rploc .one,table.rpt td.rploc .one .mono{display:inline;white-space:nowrap}
-.mtbox{width:min(980px,100%)}.mtsum{margin-bottom:10px}.mtwrap{max-height:56vh;overflow:auto;border:1px solid var(--line,#e3e7ee);border-radius:8px}
+.mtbox{width:min(980px,100%)}
+.upcard{background:#fff;border:1px solid var(--line,#e3e7ee);border-radius:12px;padding:14px 16px;margin-bottom:16px}.uph{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:10px}.uph b{font-size:16px}.uph span{font-size:12.5px;color:#6b7280}
+.upg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.upi{display:flex;flex-direction:column;gap:4px;border:1px solid #e3e7ee;border-radius:10px;padding:12px;background:#fafbfd}.upi .n{font-weight:600}.upi .n small{font-weight:400;color:#6b7280}.upi .d{font-size:12.5px;color:#4b5563}.upi .s{font-size:12px;color:#6b7280;flex:1}.upi .btn{align-self:flex-start;margin-top:6px}
+.upi.ok{border-color:#b7e1c6;background:#f2fbf5}.upi.ok .s{color:#1f7a45}.upi.due{border-color:#f0c36d;background:#fff8e8}.upi.due .s{color:#9a5b00;font-weight:600}
+@media(max-width:900px){.upg{grid-template-columns:1fr}}.zlist{margin:-4px 0 12px;font-size:12.5px}.zlist summary{cursor:pointer;color:var(--blue)}.zlist div{margin-top:6px;line-height:1.7;color:#374151}.kvrow .v.sm{font-size:13px;font-weight:500}.mtsum{margin-bottom:10px}.mtwrap{max-height:56vh;overflow:auto;border:1px solid var(--line,#e3e7ee);border-radius:8px}
 .mtt{width:100%;border-collapse:collapse;font-size:13px}.mtt th{position:sticky;top:0;background:#f4f6fa;text-align:left;padding:6px 8px;z-index:1}.mtt td{padding:6px 8px;border-top:1px solid #eef1f5;vertical-align:top}
 .mtt td.ds{max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mtt .old{color:#6b7280}.mtt tr.off td{opacity:.5}.mtt tr.dis td{color:#9aa1ab;background:#fafafa}.mtt .why{font-size:11.5px;color:#b3261e}.mtnote{margin-top:8px;font-size:12px;color:#6b7280}.mtnone{padding:12px 0}
 table.rpt td.rploc.lg .one::before,table.rpt td.rploc.ly::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;vertical-align:1px;background:#1f8a4c}table.rpt td.rploc.ly::before{background:#e0a400}
@@ -2731,7 +2735,7 @@ P.data = () => {
     let right = '';
     if (S.ds==='item') {
       right = panel('รายการสินค้า (Item Master)', `<div class="kvrow" style="margin-bottom:12px"><div><div class="l">ไฟล์ล่าสุด</div><div class="v">${esc(IM.meta?IM.meta.file:im.file)}</div></div><div><div class="l">อัปล่าสุด</div><div class="v">${IM.meta&&IM.meta.at?esc(new Date(IM.meta.at).toLocaleString('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})):'04-Dec-2026'}</div></div><div><div class="l">ทั้งหมด</div><div class="v">${nf(recs('item'))}</div></div><div><div class="l">มีของ (On Hand &gt; 0)</div><div class="v">${nf(IM.rows?IM.rows.filter(r=>r[3]>0).length:im.withStock)}</div></div><div><div class="l">กำลังสั่ง</div><div class="v">${nf(IM.rows?IM.rows.filter(r=>r[4]>0).length:im.onOrder)}</div></div></div>
-        <div class="note-bar" style="margin:0"><b>หมายเหตุ</b><span>อัปไฟล์รายวันเพื่ออัปเดต On Hand และจำนวนที่กำลังสั่ง ระบบไม่อ่านราคา (Unit Cost) · ตำแหน่งมาจาก Data.xlsx (08-Dec-2026) ช่องว่าง = ยังไม่มีตำแหน่ง · แก้ตำแหน่งได้ที่ ตำแหน่งจัดเก็บ > นำเข้า Excel</span></div>`, {r:`<label class="btn pri sm" style="cursor:pointer">${SV.up}Import ไฟล์รายวัน (แผนรับเข้า + OH)<input type="file" id="sl8in" accept=".xls,.xlsx,.csv" hidden></label><button class="btn sm" data-add="item">+ เพิ่มสินค้า</button>`}) +
+        <div class="note-bar" style="margin:0"><b>หมายเหตุ</b><span>อัปไฟล์รายวันเพื่ออัปเดต On Hand และจำนวนที่กำลังสั่ง ระบบไม่อ่านราคา (Unit Cost) · ตำแหน่งมาจาก Data.xlsx (08-Dec-2026) ช่องว่าง = ยังไม่มีตำแหน่ง · อัปไฟล์ทั้งหมดใช้ปุ่มในกล่อง "อัปไฟล์จาก SL8" ด้านบน</span></div>`, {r:`<button class="btn sm" data-add="item">+ เพิ่มสินค้า</button>`}) +
       panel('ตรวจข้อมูล', `<div class="vsum"><div class="c-g"><div class="l">แถวในไฟล์</div><div class="v">${nf(im.rowsInFile)}</div></div><div class="c-a"><div class="l">แถวซ้ำที่ตัดออก</div><div class="v">${nf(im.dupExtraRows)}</div></div><div class="c-g"><div class="l">สินค้าที่เก็บไว้</div><div class="v">${nf(im.unique)}</div></div></div>
         <ul class="issues"><li>รหัสสินค้าซ้ำ ${im.dupItems} รหัส ระบบเก็บแถวแรกไว้ ไม่รวมกัน</li><li>ในนั้น ${im.exactDupRows} รหัสซ้ำทุกช่อง อีก ${im.dupItems-im.exactDupRows} รหัส On Hand ไม่เท่ากัน อาจอยู่หลายคลังใน SL8 ควรตรวจ</li></ul>
         <details style="margin-top:8px"><summary style="cursor:pointer;font-size:12.5px;color:var(--blue)">ดูรหัสที่ซ้ำ (${im.dupItems})</summary>${table([{h:'Item Number',f:r=>`<span class="mono">${esc(r[0])}</span>`},{h:'Description',f:r=>esc(r[2])},{h:'Unit',f:r=>esc(r[3])},{h:'On Hand per row',c:'num',f:r=>r[1].map(nf).join(' / ')},{h:'Kept',c:'num',f:r=>nf(r[1][0])}], window.ITEM_DUPS)}</details>`, {style:'margin-top:14px'}) +
@@ -2742,15 +2746,16 @@ P.data = () => {
         <div id="imTable">${IM.rows?imTable():imLoading()}</div></section>`;
     } else if (S.ds==='loc') {
       const zones = IM.locs ? [...new Set(IM.locs.map(l=>l.zone))].sort() : [];
-      right = panel('ตำแหน่งจัดเก็บ (Location)', `<div class="kvrow" style="margin-bottom:12px"><div><div class="l">ที่มา</div><div class="v">Data.xlsx (ข้อมูลจริง) + Sheet</div></div><div><div class="l">ตำแหน่งทั้งหมด</div><div class="v">${IM.locs?nf(IM.locs.length):'-'}</div></div><div><div class="l">โซน</div><div class="v">${zones.join(', ')||'-'}</div></div><div><div class="l">รูปแบบ</div><div class="v mono">Zone-Rack-Level</div></div></div>
-        <div class="note-bar" style="margin:0"><b>หมายเหตุ</b><span>ตำแหน่งจริง สินค้าที่เป็น #N/A ในไฟล์ยังไม่มีตำแหน่ง จะขึ้นว่า "ไม่มี Location" · อัปเดตโดยกด นำเข้า Excel แล้วเลือกไฟล์ที่มีคอลัมน์ Item และ Loc (ชีต "Master data") · การนำเข้าเพิ่มและแก้เท่านั้น ไม่ลบแถว และช่องว่างหรือ "STOCK" จะไม่ทับตำแหน่งจริง · มีสรุปให้ดูก่อนบันทึก</span></div>`, {r:`<button class="btn pri sm" data-add="loc">+ เพิ่มตำแหน่ง</button><label class="btn sm" style="cursor:pointer">${SV.up}นำเข้า Excel<input type="file" id="locin" accept=".xls,.xlsx,.csv" hidden></label><label class="btn sm" style="cursor:pointer" title="ไฟล์ Material Transactions export จาก SL8 (.txt) · ใช้เฉพาะแถว MT Stock Move To">${SV.up}อัปเดตโลจาก SL8<input type="file" id="mtin" accept=".txt,.tsv,text/plain" hidden></label>`}) +
+      right = panel('ตำแหน่งจัดเก็บ (Location)', `<div class="kvrow" style="margin-bottom:12px"><div><div class="l">ตำแหน่งทั้งหมด</div><div class="v">${IM.locs?nf(IM.locs.length):'-'}</div></div><div><div class="l">โซน</div><div class="v">${nf(zones.length)} โซน</div></div><div><div class="l">ที่มา</div><div class="v sm">Data.xlsx + Sheet</div></div></div>
+         ${zones.length?`<details class="zlist"><summary>ดูรายชื่อโซนทั้งหมด (${zones.length})</summary><div class="mono">${zones.map(esc).join(' · ')}</div></details>`:''}
+        <div class="note-bar" style="margin:0"><b>อัปเดตโล</b><span>ใช้ปุ่ม 2 หรือ 3 ในกล่อง "อัปไฟล์จาก SL8" ด้านบน · ไอเทมที่ยังไม่มีโลจะขึ้นว่า "ไม่มี Location"</span></div>`, {r:`<button class="btn sm" data-add="loc">+ เพิ่มตำแหน่ง</button>`}) +
       `<section class="panel" style="margin-top:14px"><div class="ph"><h3>รายการตำแหน่ง</h3><span class="sub">${IM.changes?`${IM.changes} รายการที่แก้ในรอบนี้ ยังไม่บันทึกถาวร`:'ค้นหา กรอง เพิ่ม หรือแก้ไข'}</span></div>
         <div class="tb"><input class="inp wide mono" id="locq" value="${esc(IM.lq)}" placeholder="ค้นหาตำแหน่ง"><select class="inp" id="loczone">${['All',...zones].map(z=>`<option ${z===IM.lzone?'selected':''} value="${z}">${z==='All'?'ทุกโซน':'โซน '+z}</option>`).join('')}</select></div>
         <div id="locTable">${IM.locs?locTable():imLoading()}</div></section>`;
     } else if (S.ds==='plan') {
       const pl = M.incomingPlan;
       right = panel('แผนรับเข้า', `<div class="kvrow" style="margin-bottom:12px"><div><div class="l">ที่มา</div><div class="v">ฝ่ายจัดซื้อ อัปเดตทุกวัน (ชีต "แผนรับเข้า")</div></div><div><div class="l">รายการทั้งหมด</div><div class="v">${pl.length}</div></div><div><div class="l">จำนวน PO</div><div class="v">${new Set(pl.map(r=>r.po)).size}</div></div><div><div class="l">ไม่มีรหัสไอเทม</div><div class="v">${pl.filter(r=>!r.item).length}</div></div></div>
-        <div class="note-bar" style="margin:0"><b>อัปทุกวัน</b><span>ใช้ปุ่ม นำเข้าไฟล์รายวัน ด้านบน (แผนรับเข้า + On Hand ในไฟล์เดียว) รายการที่มีอยู่แล้ว (PO + Line + Item เดียวกัน) จะข้าม เพิ่มเฉพาะรายการใหม่</span></div>`, {r:`<button class="btn pri sm" data-add="planImport">${SV.up}เพิ่มแผนรับเข้า (Excel)</button><button class="btn sm" data-add="plan">+ เพิ่มรายการ</button>`}) +
+        <div class="note-bar" style="margin:0"><b>อัปทุกวัน</b><span>ใช้ปุ่ม 1 นำเข้าไฟล์รายวัน ในกล่อง "อัปไฟล์จาก SL8" ด้านบน (แผนรับเข้า + On Hand ในไฟล์เดียว) รายการที่มีอยู่แล้ว (PO + Line + Item เดียวกัน) จะข้าม เพิ่มเฉพาะรายการใหม่</span></div>`, {r:`<button class="btn pri sm" data-add="planImport">${SV.up}เพิ่มแผนรับเข้า (Excel)</button><button class="btn sm" data-add="plan">+ เพิ่มรายการ</button>`}) +
       panel('ตัวอย่างข้อมูล', table([{h:'Line',k:'line',c:'num'},{h:'PO',f:r=>`<span class="mono">${esc(r.po)}</span>`},{h:'Item',f:itemCell},{h:'ชื่อสินค้า',k:'desc'},{h:'สั่ง',k:'ordered',c:'num'},{h:'หน่วย',k:'uom'},{h:'ผู้ขาย',k:'supplier'},{h:'ครบกำหนด',k:'due',c:'nw'},{h:'วันนัดส่ง',k:'promise',c:'nw'},{h:'ที่มา',f:r=>`${esc(r.src)}${r.flag?` <span class="chip c-b">${esc(r.flag)}</span>`:''}`}], pl), {style:'margin-top:14px', flush:true});
     } else {
       const d = M.datasets.find(x=>x.id===S.ds);
@@ -2761,7 +2766,18 @@ P.data = () => {
         {style:'margin-top:14px', flush:true, sub:`Showing ${d.rows.length} of ${d.records.toLocaleString()} (mock)`, tb:tb(`${search('Search in '+d.name)}${sel(['All rows','Valid only','Warnings','Errors'])}`)});
     }
     const upAt = SY.itemsAt || (IM.meta && IM.meta.at) || '', upToday = !!upAt && dKey(new Date(upAt))===dKey(new Date());
-    const daily = `<div class="daily ${upToday?'':'due'}"><div><b>${upToday?'✓ อัปไฟล์รายวันแล้ว':'ยังไม่ได้อัปไฟล์รายวันวันนี้'}</b><span>ไฟล์รายวัน = แผนรับเข้า + On Hand (ไฟล์เดียว) · อัปล่าสุด ${upAt?esc(tShow(Date.parse(upAt))):'-'}${IM.meta&&IM.meta.file?' · '+esc(IM.meta.file):''}</span></div><label class="btn pri" style="cursor:pointer">${SV.up}นำเข้าไฟล์รายวัน<input type="file" id="dailyin" accept=".xls,.xlsx,.csv" hidden></label></div>`;
+    /* 23-Dec: every file upload of this page in one card (was spread over the banner and each panel) */
+    const daily = `<section class="upcard"><div class="uph"><b>อัปไฟล์จาก SL8</b><span>เลือกปุ่มตามไฟล์ที่มี · มีหน้าให้ตรวจก่อนบันทึกทุกครั้ง · ไม่มีการลบข้อมูล</span></div><div class="upg">
+      <div class="upi ${upToday?'ok':'due'}"><div class="n">1 · ไฟล์รายวัน <small>(ทำทุกวัน)</small></div><div class="d">แผนรับเข้า + On Hand ในไฟล์เดียว (.xlsx)</div>
+        <div class="s">${upToday?'✓ วันนี้อัปแล้ว':'⚠ วันนี้ยังไม่ได้อัป'} · ล่าสุด ${upAt?esc(tShow(Date.parse(upAt))):'-'}</div>
+        <label class="btn pri" style="cursor:pointer">${SV.up}นำเข้าไฟล์รายวัน<input type="file" id="dailyin" accept=".xls,.xlsx,.csv" hidden></label></div>
+      <div class="upi"><div class="n">2 · ย้ายโลเคชั่น</div><div class="d">Material Transactions จาก SL8 (.txt) · ใช้เฉพาะแถว Stock Move To</div>
+        <div class="s">ได้โลล่าสุดของไอเทมที่ย้าย</div>
+        <label class="btn pri" style="cursor:pointer">${SV.up}อัปเดตโลจาก SL8<input type="file" id="mtin" accept=".txt,.tsv,text/plain" hidden></label></div>
+      <div class="upi"><div class="n">3 · ตำแหน่งจาก Excel</div><div class="d">ไฟล์ที่มีคอลัมน์ Item และ Loc (.xlsx)</div>
+        <div class="s">ช่องว่างหรือ STOCK ไม่ทับโลจริง</div>
+        <label class="btn" style="cursor:pointer">${SV.up}นำเข้าตำแหน่ง (Excel)<input type="file" id="locin" accept=".xls,.xlsx,.csv" hidden></label></div>
+    </div></section>`;
     body = daily + `<div class="g g12"><div class="col">${nav}</div><div class="col" style="gap:0">${right}</div></div>` + mockNote('รายการสินค้า ตำแหน่ง และแผนรับเข้าเป็นข้อมูลจริง ชุดอื่นยังเป็นข้อมูลตัวอย่าง');
   }
   if (t==='history') body = panel('ประวัติการนำเข้า', table([{h:'เวลา',k:'time',c:'nw'},{h:'ชุดข้อมูล',k:'ds'},{h:'ไฟล์',f:r=>`<span class="mono">${esc(r.file)}</span>`},{h:'ชนิด',k:'fmt'},{h:'แถว',c:'num',f:r=>r.rows.toLocaleString()},{h:'ผลตรวจ',f:r=>chip(r.res)},{h:'นำเข้าโดย',k:'by'}], M.importHistory),
