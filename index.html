@@ -5,7 +5,7 @@
 <script src="config.js?v=20261208c"></script>
 <meta charset="utf-8">
 <!-- APP VERSION: when you upload new files, change this AND version.json to the same new value (phones then show "มีเวอร์ชันใหม่") -->
-<meta name="app-version" content="20261223a">
+<meta name="app-version" content="20261223d">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#14284b">
 <link rel="icon" href="icon-192.png">
@@ -815,6 +815,19 @@ tr.rped td{background:#eef4ff;vertical-align:top;white-space:normal}tr.rped .rpi
 select.rpi+.rpi{margin-top:4px}
 /* 22-Dec v4: Purchasing's Remark stands out (orange cell, 2 lines, tap = all); description / name a little narrower so the table still fits */
 table.rpt td.rpd{max-width:150px;min-width:120px}table.rpt td.rpn{max-width:110px}
+/* 23-Dec location column (green = has a location, yellow = new item, - = no item code); description / name narrower so the table still fits */
+table.rpt td.rpd{max-width:118px;min-width:96px}table.rpt td.rpn{max-width:88px}
+table.rpt td.rploc{max-width:96px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+table.rpt td.rploc.lg{color:#16653a;font-weight:600}table.rpt td.rploc.lg .mono{font-weight:700}table.rpt td.rploc.ly{color:#8a5a00;font-weight:600}table.rpt td.rploc.ln{color:#9aa3b0}
+table.rpt td.rploc .one,table.rpt td.rploc .one .mono{display:inline;white-space:nowrap}
+.mtbox{width:min(980px,100%)}.mtsum{margin-bottom:10px}.mtwrap{max-height:56vh;overflow:auto;border:1px solid var(--line,#e3e7ee);border-radius:8px}
+.mtt{width:100%;border-collapse:collapse;font-size:13px}.mtt th{position:sticky;top:0;background:#f4f6fa;text-align:left;padding:6px 8px;z-index:1}.mtt td{padding:6px 8px;border-top:1px solid #eef1f5;vertical-align:top}
+.mtt td.ds{max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mtt .old{color:#6b7280}.mtt tr.off td{opacity:.5}.mtt tr.dis td{color:#9aa1ab;background:#fafafa}.mtt .why{font-size:11.5px;color:#b3261e}.mtnote{margin-top:8px;font-size:12px;color:#6b7280}.mtnone{padding:12px 0}
+table.rpt td.rploc.lg .one::before,table.rpt td.rploc.ly::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;vertical-align:1px;background:#1f8a4c}table.rpt td.rploc.ly::before{background:#e0a400}
+table.rpt td.rploc .all{display:none}table.rpt td.rploc.full .all{display:block}table.rpt td.rploc.full .one{display:none}
+i.lc-g,i.lc-y{border-radius:50%}i.lc-g{background:#1f8a4c}i.lc-y{background:#e0a400}
+.rpsep{width:1px;align-self:stretch;background:#d5dbe5;margin:0 2px}.rpf.dis{color:#9aa3b0;cursor:default}
+.pfloc{display:block;font-size:11px;font-weight:600;margin-top:2px;white-space:nowrap}.pfloc .lg{color:#16653a}.pfloc .ly{color:#8a5a00}
 table.rpt td.rprm{min-width:115px;max-width:150px;white-space:normal}
 table.rpt tbody tr td.rprm.has{background:#fff0dc;box-shadow:inset 3px 0 0 #e07b16;color:#4a2600;font-weight:600;line-height:1.35}
 table.rpt td.rprm.has>div{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -2730,7 +2743,7 @@ P.data = () => {
     } else if (S.ds==='loc') {
       const zones = IM.locs ? [...new Set(IM.locs.map(l=>l.zone))].sort() : [];
       right = panel('ตำแหน่งจัดเก็บ (Location)', `<div class="kvrow" style="margin-bottom:12px"><div><div class="l">ที่มา</div><div class="v">Data.xlsx (ข้อมูลจริง) + Sheet</div></div><div><div class="l">ตำแหน่งทั้งหมด</div><div class="v">${IM.locs?nf(IM.locs.length):'-'}</div></div><div><div class="l">โซน</div><div class="v">${zones.join(', ')||'-'}</div></div><div><div class="l">รูปแบบ</div><div class="v mono">Zone-Rack-Level</div></div></div>
-        <div class="note-bar" style="margin:0"><b>หมายเหตุ</b><span>ตำแหน่งจริง สินค้าที่เป็น #N/A ในไฟล์ยังไม่มีตำแหน่ง จะขึ้นว่า "ไม่มี Location" · อัปเดตโดยกด นำเข้า Excel แล้วเลือกไฟล์ที่มีคอลัมน์ Item และ Loc (ชีต "Master data") · การนำเข้าเพิ่มและแก้เท่านั้น ไม่ลบแถว และช่องว่างหรือ "STOCK" จะไม่ทับตำแหน่งจริง · มีสรุปให้ดูก่อนบันทึก</span></div>`, {r:`<button class="btn pri sm" data-add="loc">+ เพิ่มตำแหน่ง</button><label class="btn sm" style="cursor:pointer">${SV.up}นำเข้า Excel<input type="file" id="locin" accept=".xls,.xlsx,.csv" hidden></label>`}) +
+        <div class="note-bar" style="margin:0"><b>หมายเหตุ</b><span>ตำแหน่งจริง สินค้าที่เป็น #N/A ในไฟล์ยังไม่มีตำแหน่ง จะขึ้นว่า "ไม่มี Location" · อัปเดตโดยกด นำเข้า Excel แล้วเลือกไฟล์ที่มีคอลัมน์ Item และ Loc (ชีต "Master data") · การนำเข้าเพิ่มและแก้เท่านั้น ไม่ลบแถว และช่องว่างหรือ "STOCK" จะไม่ทับตำแหน่งจริง · มีสรุปให้ดูก่อนบันทึก</span></div>`, {r:`<button class="btn pri sm" data-add="loc">+ เพิ่มตำแหน่ง</button><label class="btn sm" style="cursor:pointer">${SV.up}นำเข้า Excel<input type="file" id="locin" accept=".xls,.xlsx,.csv" hidden></label><label class="btn sm" style="cursor:pointer" title="ไฟล์ Material Transactions export จาก SL8 (.txt) · ใช้เฉพาะแถว MT Stock Move To">${SV.up}อัปเดตโลจาก SL8<input type="file" id="mtin" accept=".txt,.tsv,text/plain" hidden></label>`}) +
       `<section class="panel" style="margin-top:14px"><div class="ph"><h3>รายการตำแหน่ง</h3><span class="sub">${IM.changes?`${IM.changes} รายการที่แก้ในรอบนี้ ยังไม่บันทึกถาวร`:'ค้นหา กรอง เพิ่ม หรือแก้ไข'}</span></div>
         <div class="tb"><input class="inp wide mono" id="locq" value="${esc(IM.lq)}" placeholder="ค้นหาตำแหน่ง"><select class="inp" id="loczone">${['All',...zones].map(z=>`<option ${z===IM.lzone?'selected':''} value="${z}">${z==='All'?'ทุกโซน':'โซน '+z}</option>`).join('')}</select></div>
         <div id="locTable">${IM.locs?locTable():imLoading()}</div></section>`;
@@ -3892,6 +3905,22 @@ const rpTags = r => `${/^M69/i.test(r.po)?'<span class="surg">ด่วน PR</s
 SY.hol = (()=>{ try { return JSON.parse(localStorage.getItem('dss-hol')||'[]'); } catch(e) { return []; } })();
 const isWd = k => { const w = new Date(k+'T12:00').getDay(); return w!==0 && w!==6 && !(SY.hol||[]).includes(k); };
 const nextWd = k => { const d = new Date(k+'T12:00'); for (let g=0; g<90; g++) { d.setDate(d.getDate()+1); if (isWd(dKey(d))) break; } return dKey(d); };
+/* 23-Dec location column: store locations of the item, worked out when the page opens (same data as the find page / QR labels:
+   Sheet Locations on the SL8 list + master-all.json + loc-extra.json). Nothing typed by Purchasing, nothing saved in the Sheet.
+   null = no item code, [] = item without a location yet (= new item for the store) */
+const rpLocReady = () => !!(IM.rows && MA.rows);
+const rpLocs = code => { const k = String(code||'').trim(); if (!k) return null;
+  const a = typeof masterSL==='function' ? masterSL(k) : null, b = MA.map ? MA.map.get(k.toLowerCase()) : null;
+  if (a && SY.real && SY.real.has(a[0].toLowerCase()) && isReal(a[5])) return splitLoc(a[5]);   /* the Sheet Locations tab is the newest: use it alone (old master places would show too) */
+  return [...new Set([...splitLoc(a && a[5]), ...splitLoc(b && b.all)])].filter(l=>!/^(-+|N\/?A|NONE|STOCK|ไม่มี.*)$/i.test(l)); };   /* "STOCK" = master placeholder (most items), not a shelf: counts as no location */
+const rpLocK = r => { const L = rpLocs(r.item); return L===null ? 'n' : L.length ? 'g' : 'y'; };   /* g = has a location, y = new item, n = no item code */
+function rpLocCell(r){
+  const L = rpLocs(r.item);
+  if (L===null) return '<td class="rploc ln">-</td>';
+  if (!rpLocReady()) return '<td class="rploc ln" title="กำลังโหลดรายการโลเคชั่น">…</td>';
+  if (!L.length) return '<td class="rploc ln"></td>';   /* no location in the lists: blank */
+  return `<td class="rpc rploc lg" title="${esc(L.join(', '))}"><span class="one"><span class="mono">${esc(L[0])}</span>${L.length>1?` <b>+${L.length-1}</b>`:''}</span><span class="all mono">${L.map(esc).join('<br>')}</span></td>`;
+}
 const rpRows = () => SY.on ? PUR.rows : M.incomingPlan;
 const rpDays = () => [...new Set(rpRows().map(rpDay).filter(Boolean))].sort().reverse();
 const rpSort = (a,b) => (Date.parse(a.addedAt)||0)-(Date.parse(b.addedAt)||0) || String(a.po).localeCompare(String(b.po)) || (+a.line)-(+b.line);
@@ -3900,7 +3929,7 @@ const rpYellow = () => SY.on && (!loginReq() || ['supervisor','store','staff'].i
 const purId = r => ({po:String(r.po).trim(), line:+r.line||0, item:r.item||'', desc:r.desc||''});
 
 /* ===== shared table (page "แผนรับเข้า", Purchasing tab, staff mode) ===== */
-const RP = { day:'', q:'', f:'', edit:'', ed:null, busy:false };
+const RP = { day:'', q:'', f:'', lf:'', edit:'', ed:null, busy:false };
 function rplanView(ctx){
   const days = rpDays(), today = dKey(new Date()), q = RP.q.trim().toLowerCase();
   if (!RP.day) RP.day = days.includes(today) ? today : (days[0] || today);
@@ -3910,13 +3939,22 @@ function rplanView(ctx){
   const G = q ? [] : rpRows().filter(r => rpDay(r)!==RP.day && rpMoves(r).some(m=>m[0]===RP.day)).sort(rpSort);
   const cnt = {w:0,g:0,a:0,p:0,x:0,c:G.length}; L0.forEach(r=>cnt[rcvSt(r)]++);
   /* 22-Dec: tap a colour in the legend = show only those lines (tap again = all) */
-  const L = RP.f==='c' ? [] : RP.f ? L0.filter(r=>rcvSt(r)===RP.f) : L0, LG = !RP.f || RP.f==='c' ? G : [];
+  const L1 = RP.f==='c' ? [] : RP.f ? L0.filter(r=>rcvSt(r)===RP.f) : L0, LG = !RP.f || RP.f==='c' ? G : [];
+  /* 23-Dec: location column (see rpLocCell) */
+  if (!MA.rows && !MA.p) loadMA();
+  /* the SL8 list and the master list arrive separately: redraw once both are here (not while typing or with a pop-up open) */
+  if (!rpLocReady() && !RP.lw) { let n = 0; RP.lw = setInterval(()=>{ n++;
+    if (!rpLocReady() && n < 120) return; const a = document.activeElement;
+    if (rpLocReady() && ((a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) || document.querySelector('.modal:not([hidden])')) && n < 120) return;
+    clearInterval(RP.lw); RP.lw = 0; if (rpLocReady()) render(); }, 500); }
+  if (!rpLocReady()) RP.lf = '';
+  RP.lf = ''; const L = L1;   /* location column only shows where the item is kept: no filter chips */
   const legB = (k, l) => `<button class="rpf ${RP.f===k?'on':''}" data-rp="f:${k}"><i class="s-${k}"></i>${l} ${cnt[k]}</button>`;
   const chip = days.slice(0, 12); if (!chip.includes(RP.day)) chip.unshift(RP.day); if (!chip.includes(today)) chip.unshift(today);
   const W_ = rpWhite(), Y_ = rpYellow(), MAX = 400;
   let last = '';
   const body = L.slice(0, MAX).map(r => { let g = '';
-    if (q && rpDay(r)!==last) { last = rpDay(r); g = `<tr class="rpday"><td colspan="17">แท็บ ${esc(dFull(last))}</td></tr>`; }
+    if (q && rpDay(r)!==last) { last = rpDay(r); g = `<tr class="rpday"><td colspan="18">แท็บ ${esc(dFull(last))}</td></tr>`; }
     return g + (RP.edit===planKey(r) ? rpEditRow(r, W_, Y_) : rpRow(r, W_, Y_)); }).join('') + LG.map(r=>rpGhost(r, RP.day)).join('');
   /* 23-Dec: searched to one PO = one button receives every open line of it in full */
   const poQ = q && [...new Set(L0.map(r=>String(r.po)))], full1 = Y_ && poQ && poQ.length===1 ? L0.filter(r=>rcvSt(r)==='w') : [];
@@ -3926,7 +3964,7 @@ function rplanView(ctx){
     <span class="rpdl"><button class="btn sm" data-rp="xl:day">${SV.dl}Excel แท็บนี้</button><button class="btn sm" data-rp="xl:all">${SV.dl}Excel ทุกวัน</button></span></div>
     <div class="rpleg"><button class="rpf ${RP.f?'':'on'}" data-rp="f:">ทั้งหมด ${L0.length}</button>${legB('w','ยังไม่รับ')}${legB('g','รับครบ')}${legB('a','รับไม่ครบ')}${legB('p','มีปัญหา')}${cnt.x?legB('x','ยกเลิก'):''}${cnt.c?legB('c','ยกไปวันอื่น'):''}${full1.length?`<button class="btn sm pri rpfull" data-rp="fullpo:${esc(poQ[0])}">✓ รับครบทั้ง PO ${esc(poQ[0])} (${full1.length} บรรทัด)</button>`:''}
     <span class="rpwho">${!SY.on ? 'ยังไม่ได้เชื่อม Google Sheet: ดูได้อย่างเดียว' : W_ && Y_ ? 'แก้ได้ทั้งช่องขาวและช่องเหลือง' : W_ ? 'จัดซื้อ: แก้ได้เฉพาะช่องขาว' : Y_ ? 'สโตร์: พิมพ์ช่องเหลืองได้เลย · Enter = แถวถัดไป · บันทึกเองเมื่อออกจากแถว' : 'ดูอย่างเดียว'}</span></div>`;
-  const tbl = L.length || LG.length ? `<div class="scroll rpscroll"><table class="t rpt"><thead><tr><th class="num">Line</th><th>PO</th><th>Item</th><th>Item Description</th><th class="num">Ordered</th><th>U/M</th><th>Vendor</th><th>Name</th><th>Due Date</th><th>Promise Date</th><th>Remark</th>
+  const tbl = L.length || LG.length ? `<div class="scroll rpscroll"><table class="t rpt"><thead><tr><th class="num">Line</th><th>PO</th><th>Item</th><th>โลเคชั่น</th><th>Item Description</th><th class="num">Ordered</th><th>U/M</th><th>Vendor</th><th>Name</th><th>Due Date</th><th>Promise Date</th><th>Remark</th>
       <th class="y">Actual Received</th><th class="y num">QtY</th><th class="y">U/M</th><th class="y">หมายเหตุรับ</th><th>สถานะ</th><th></th></tr></thead><tbody>${body}</tbody></table></div>
       ${L.length > MAX ? `<p class="pempty">แสดง ${MAX} จาก ${L.length} รายการ พิมพ์ค้นหาเพื่อให้แคบลง</p>` : ''}`
     : `<p class="pempty">${L0.length ? 'ไม่มีรายการสถานะนี้ กด ทั้งหมด เพื่อดูทุกรายการ' : q ? `ไม่พบ "${esc(RP.q)}"` : `ไม่มีรายการในแท็บ ${esc(dFull(RP.day))}`}</p>`;
@@ -3943,7 +3981,7 @@ function rpRow(r, W_, Y_){
   const yCells = yc ? `<td class="y"><input type="date" class="inp rpi rpy" data-rpy="d:${esc(k)}" value="${esc(y.d)}" aria-label="วันที่รับจริง"></td><td class="y"><input type="number" min="0" step="any" inputmode="decimal" class="inp rpi n rpy" data-rpy="q:${esc(k)}" value="${esc(y.q)}" aria-label="จำนวนรับ ${esc(r.desc||r.item||'')}"${r.rcvBy?` title="บันทึกโดย ${esc(r.rcvBy)}"`:''}></td><td class="y"><input class="inp rpi s rpy" data-rpy="u:${esc(k)}" value="${esc(y.u)}" autocapitalize="characters" aria-label="U/M รับ"></td>
     <td class="y nw"><select class="inp rpi rpy" data-rpy="k:${esc(k)}" aria-label="หมายเหตุรับ"><option value=""></option>${RCV_OPT.map(o=>`<option ${o===y.k?'selected':''}>${o}</option>`).join('')}</select><input class="inp rpi w rpy" data-rpy="t:${esc(k)}" value="${esc(y.t)}" placeholder="พิมพ์เพิ่ม"></td>`
     : `<td class="y nw">${esc(dShort(r.rcvDate))}</td><td class="y num">${esc(r.rcvQty??'')}</td><td class="y">${esc(r.rcvUom||'')}</td>${cut(note,'y rpr')}`;
-  return `<tr class="rp-${st}" data-rpk="${esc(k)}"><td class="num">${esc(r.line)}</td><td class="mono nw">${esc(r.po)}</td><td class="mono nw">${esc(r.item||'')}</td>${cut(r.desc,'rpd')}<td class="num">${esc(r.ordered??'')}</td><td>${esc(r.uom||'')}</td>
+  return `<tr class="rp-${st}" data-rpk="${esc(k)}"><td class="num">${esc(r.line)}</td><td class="mono nw">${esc(r.po)}</td><td class="mono nw">${esc(r.item||'')}</td>${rpLocCell(r)}${cut(r.desc,'rpd')}<td class="num">${esc(r.ordered??'')}</td><td>${esc(r.uom||'')}</td>
     <td class="mono">${esc(r.vendor||'')}</td>${cut(r.supplier,'rpn')}<td class="nw">${esc(dShort(r.due))}</td><td class="nw">${esc(dShort(r.promise))}</td>${r.remark ? `<td class="rpc rprm has" title="${esc(r.remark)}"><div>${esc(r.remark)}</div></td>` : '<td class="rprm"></td>'}
     ${yCells}
     <td class="rpstc"><span class="rpst s-${st}">${RCV_ST[st]}</span>${rpTags(r)}</td><td class="nw">${yc && st==='w' ? `<button class="btn sm rpok" data-rp="full:${esc(k)}" title="รับครบ ${esc(rpLeft(r))} ${esc(r.uom||'')} วันนี้">✓ ครบ</button>` : ''}${W_ && !RP.busy ? `<button class="btn sm" data-rp="edit:${esc(k)}">แก้</button>` : ''}</td></tr>`;
@@ -3952,7 +3990,7 @@ function rpRow(r, W_, Y_){
 function rpGhost(r, day){
   const mv = rpMoves(r).filter(m=>m[0]===day), to = mv.length ? mv[mv.length-1][1] : rpDay(r);
   const got = String(r.rcvLog||'').split('\n').filter(s=>s.startsWith(day+':')).map(s=>s.slice(day.length+1).trim()).join(' / ');
-  return `<tr class="rp-c"><td class="num">${esc(r.line)}</td><td class="mono nw">${esc(r.po)}</td><td class="mono nw">${esc(r.item||'')}</td><td class="rpc rpd" title="${esc(r.desc||'')}">${esc(r.desc||'')}</td><td class="num">${esc(r.ordered??'')}</td><td>${esc(r.uom||'')}</td>
+  return `<tr class="rp-c"><td class="num">${esc(r.line)}</td><td class="mono nw">${esc(r.po)}</td><td class="mono nw">${esc(r.item||'')}</td>${rpLocCell(r)}<td class="rpc rpd" title="${esc(r.desc||'')}">${esc(r.desc||'')}</td><td class="num">${esc(r.ordered??'')}</td><td>${esc(r.uom||'')}</td>
     <td class="mono">${esc(r.vendor||'')}</td><td class="rpc rpn">${esc(r.supplier||'')}</td><td class="nw">${esc(dShort(r.due))}</td><td class="nw">${esc(dShort(r.promise))}</td><td class="rprm"></td>
     <td class="y" colspan="4">${got ? `รับในแท็บนี้: ${esc(got)}` : 'ไม่มา'}</td><td class="rpstc"><span class="rpst s-c">ยกไป ${esc(dShort(to))}</span></td><td><button class="btn sm" data-rp="day:${esc(rpDay(r))}" title="เปิดแท็บที่รายการนี้อยู่ตอนนี้">ดู</button></td></tr>`;
 }
@@ -4013,7 +4051,7 @@ function rpEditRow(r, W_, Y_){
   const e = RP.ed || {}, st = rcvSt(r);
   const wi = (f, a='', cls='') => W_ ? `<input class="inp rpi ${cls}" data-rpe="${f}" value="${esc(e[f]??'')}" ${a}>` : esc(f==='due'||f==='promise' ? dShort(r[f]) : (r[f]??''));
   const yi = (f, a='', cls='') => Y_ && st!=='x' ? `<input class="inp rpi ${cls}" data-rpe="${f}" value="${esc(e[f]??'')}" ${a}>` : esc(f==='rcvDate' ? dShort(r[f]) : (r[f]??''));
-  return `<tr class="rped"><td>${wi('line','type="number" min="1" inputmode="numeric"','n')}</td><td>${wi('po','','m')}</td><td>${wi('item','','m')}</td><td>${wi('desc','','w')}</td><td>${wi('ordered','type="number" min="0" inputmode="decimal"','n')}</td><td>${wi('uom','','s')}</td>
+  return `<tr class="rped"><td>${wi('line','type="number" min="1" inputmode="numeric"','n')}</td><td>${wi('po','','m')}</td><td>${wi('item','','m')}</td>${rpLocCell(r).replace('rpc ','')}<td>${wi('desc','','w')}</td><td>${wi('ordered','type="number" min="0" inputmode="decimal"','n')}</td><td>${wi('uom','','s')}</td>
     <td>${wi('vendor','list="purVend"','m')}</td><td>${wi('supplier','list="purName"','w')}</td><td>${wi('due','type="date"')}</td><td>${wi('promise','type="date"')}</td><td>${wi('remark','','w')}</td>
     <td class="y">${yi('rcvDate','type="date"')}</td><td class="y">${yi('rcvQty','type="number" min="0" inputmode="decimal"','n')}</td><td class="y">${yi('rcvUom','','s')}</td>
     <td class="y">${Y_ && st!=='x' ? `<select class="inp rpi" data-rpe="rk" id="rpe_rk"><option value=""></option>${RCV_OPT.map(o=>`<option ${o===e.rk?'selected':''}>${o}</option>`).join('')}</select><input class="inp rpi w" data-rpe="rt" value="${esc(e.rt||'')}" placeholder="พิมพ์เพิ่ม">` : esc(r.rcvNote||'')}</td>
@@ -4058,16 +4096,17 @@ async function rpSave(){
 /* yellow columns saved on this device: show them at once (the Sheet confirms at the next sync) */
 function rcvApply(rows){ const t = new Date().toISOString();
   rows.forEach(u=>{ [M.incomingPlan, PUR.rows].forEach(L=>{ const p = L.find(x=>planKey(x)===planKey(u)); if (p) Object.assign(p, {rcvDate:u.rcvDate, rcvQty:u.rcvQty, rcvUom:u.rcvUom, rcvNote:u.rcvNote, rcvAt:t, rcvBy:AUTH.user||p.rcvBy||'web'}); }); }); }
-const RP_H = ['Line','PO','Item','Item Description','Ordered','U/M','Vendor','Name','Due Date','Promise Date','Remark','Actual Received','QtY','U/M','Receive Remark','Status'];
+const RP_H = ['Line','PO','Item','Item Description','Ordered','U/M','Vendor','Name','Due Date','Promise Date','Remark','Actual Received','QtY','U/M','Receive Remark','Status','Location'];
 async function rpExcel(all){
   const days = all ? rpDays().slice().reverse() : [RP.day];
   if (!days.length || !rpRows().some(r=>days.includes(rpDay(r)))) return toast('ไม่มีรายการให้ดาวน์โหลด');
   try {
+    try { await loadMA(); } catch(e) {}   /* Location column needs the master list */
     const X = await loadXLSX(), wb = X.utils.book_new();
     days.forEach(d=>{ const L = rpRows().filter(r=>rpDay(r)===d).sort(rpSort); if (!L.length) return;
       const ws = X.utils.aoa_to_sheet([RP_H, ...L.map(r=>[+r.line||'', String(r.po), r.item||'', r.desc||'', r.ordered===''||r.ordered==null ? '' : +r.ordered, r.uom||'', r.vendor||'', r.supplier||'', dFull(r.due), dFull(r.promise), r.remark||'',
-        dFull(r.rcvDate), r.rcvQty===''||r.rcvQty==null ? '' : +r.rcvQty, r.rcvUom||'', r.rcvNote||'', RCV_ST[rcvSt(r)]])]);
-      ws['!cols'] = [5,12,16,42,8,6,8,30,11,11,24,13,7,6,24,10].map(w=>({wch:w}));
+        dFull(r.rcvDate), r.rcvQty===''||r.rcvQty==null ? '' : +r.rcvQty, r.rcvUom||'', r.rcvNote||'', RCV_ST[rcvSt(r)], (L=>L && L.length ? L.join(' / ') : '')(rpLocs(r.item))])]);
+      ws['!cols'] = [5,12,16,42,8,6,8,30,11,11,24,13,7,6,24,10,18].map(w=>({wch:w}));
       X.utils.book_append_sheet(wb, ws, d.split('-').reverse().join('-')); });
     X.writeFile(wb, `Receiving-plan-${all ? 'all-days' : RP.day}.xlsx`);
   } catch(e) { toast('ดาวน์โหลดไม่ได้: ' + (e.message||e)); }
@@ -4091,6 +4130,7 @@ document.addEventListener('click', e => {
   const s = el.dataset.rp, i = s.indexOf(':'), c = i<0 ? s : s.slice(0,i), a = i<0 ? '' : s.slice(i+1);
   if (c==='day') { RP.day = a; RP.q = ''; RP.edit = ''; }
   else if (c==='f') { RP.f = RP.f===a ? '' : a; RP.edit = ''; }
+  else if (c==='lf') { RP.lf = RP.lf===a ? '' : a; RP.edit = ''; }
   else if (c==='full') { const r = rpRows().find(x=>planKey(x)===a); if (r) rpFull([r]); return; }
   else if (c==='fullpo') { const ls = rpRows().filter(x=>String(x.po)===a && rcvSt(x)==='w');
     if (ls.length && confirm(`รับครบ PO ${a} ทั้ง ${ls.length} บรรทัด ตามจำนวนที่ต้องได้รับ วันที่วันนี้?\nบรรทัดที่ขาดหรือมีปัญหา ให้แก้ตัวเลขในตารางหลังกด`)) rpFull(ls); return; }
@@ -4188,7 +4228,7 @@ async function cpPost(rows, msg){
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-cp]'); if (!el) return;
   const s = el.dataset.cp, i = s.indexOf(':'), c = s.slice(0,i), k = s.slice(i+1), r = PUR.rows.find(x=>planKey(x)===k);
-  if (c==='later') { CP.hide = true; cpPop(); return; }
+  if (c==='later') { CP.hide = true; cpPop(); render(); return; }   /* redraw: data that arrived while the pop-up was open (syncs skip drawing then) */
   if (c==='okall') { const L = PUR.rows.filter(cpMoved); cpPost(L.map(r=>({r, act:'ok'})), `ยืนยันการย้าย ${L.length} รายการแล้ว`); return; }
   if (!r) return;
   if (c==='ok') { cpPost([{r, act:'ok'}], cpProb(r) ? `ปิดเรื่อง PO ${r.po} Line ${r.line} แล้ว` : `ยืนยัน PO ${r.po} Line ${r.line} ย้ายไป ${dShort(rpDay(r))} แล้ว`); return; }
@@ -4233,7 +4273,7 @@ function purEntry(){
   const F = purForm(), ln = purLines(), can = purCan() && SY.on, today = dKey(new Date());
   const inp = (i, f, cls='', a='') => `<input class="inp pfi ${cls}" data-pf="${i}:${f}" value="${esc(F[i][f])}" ${a} autocomplete="off">`;
   const rows = F.map((f,i)=>`<tr><td>${inp(i,'line','pfl','inputmode="numeric" placeholder="'+(ln[i]||'')+'"')}</td><td>${inp(i,'po','mono','placeholder="PO / PR no."')}</td>
-    <td>${inp(i,'item','mono','placeholder="type part of code"')}</td><td class="wd">${inp(i,'desc','','placeholder="or type the name"')}</td><td>${inp(i,'ordered','pfn','type="number" min="0" inputmode="decimal"')}</td><td>${inp(i,'uom','pfs')}</td>
+    <td>${inp(i,'item','mono','placeholder="type part of code"')}</td><td class="wd">${inp(i,'desc','','placeholder="or type the name"')}</td><td>${inp(i,'ordered','pfn','type="number" min="0" inputmode="decimal"')}</td><td class="nw">${inp(i,'uom','pfs')}<small class="pfloc" id="pfloc${i}">${pfLocH(F[i].item)}</small></td>
     <td>${inp(i,'vendor','mono','list="purVend"')}</td><td class="wn">${inp(i,'supplier','','list="purName"')}</td><td>${inp(i,'due','','type="date"')}</td><td>${inp(i,'promise','','type="date"')}</td><td class="wn">${inp(i,'remark')}</td>
     <td><button class="btn sm" data-pur="frm:${i}" title="Remove this row" aria-label="Remove row ${i+1}">✕</button></td></tr>`).join('');
   return panel(`New PO lines → tab ${dShort(today)}`, `<div class="scroll"><table class="t pfe"><thead><tr><th>Line</th><th>PO</th><th>Item</th><th>Item Description</th><th>Ordered</th><th>U/M</th><th>Vendor</th><th>Name</th><th>Due Date</th><th>Promise Date</th><th>Remark</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
@@ -4253,6 +4293,9 @@ function itemHits(q, byName){
   return out.sort((a,b)=>rk(a)-rk(b) || a.c.localeCompare(b.c)).slice(0, 10);
 }
 const pfEl = (i, f) => document.querySelector(`[data-pf="${i}:${f}"]`);
+/* 23-Dec: next to U/M = where the item is kept in the store (blank when it has no location) */
+const pfLocH = code => { const L = rpLocs(code); if (!L || !rpLocReady()) return ''; return L.length ? `<span class="lg" title="${esc(L.join(', '))}">● ${esc(L[0])}${L.length>1?` +${L.length-1}`:''}</span>` : ''; };
+const pfLocUp = i => { const el = document.getElementById('pfloc'+i); if (el && PUR.form && PUR.form[i]) el.innerHTML = pfLocH(PUR.form[i].item); };
 const pfSet = (i, f, v) => { PUR.form[i][f] = v; const el = pfEl(i, f); if (el) el.value = v; };
 const pfLines = () => { const ln = purLines(); ln.forEach((n,i)=>{ const el = pfEl(i, 'line'); if (el) el.placeholder = n || ''; }); };
 function sugBox(){ let b = document.getElementById('psug'); if (!b) { b = document.createElement('div'); b.id = 'psug'; b.className = 'psug'; b.hidden = true; document.body.appendChild(b); } return b; }
@@ -4269,7 +4312,7 @@ function sugPick(j){
   const s = PUR.sug; if (!s || !s.hits[j]) return; const h = s.hits[j], f = PUR.form[s.i];
   pfSet(s.i, 'item', h.c); pfSet(s.i, 'desc', h.d); f.auto.desc = true;
   if (h.u && (!f.uom || f.auto.uom)) { pfSet(s.i, 'uom', String(h.u).toUpperCase()); f.auto.uom = true; }
-  sugHide(); pfLines(); const q = pfEl(s.i, 'ordered'); if (q) q.focus();
+  sugHide(); pfLines(); pfLocUp(s.i); const q = pfEl(s.i, 'ordered'); if (q) q.focus();
 }
 document.addEventListener('mousedown', e => { const b = e.target.closest('[data-psug]'); if (!b) return; e.preventDefault(); sugPick(+b.dataset.psug); });
 document.addEventListener('keydown', e => {
@@ -4284,7 +4327,7 @@ document.addEventListener('input', e => {
   const [si, f] = t.dataset.pf.split(':'), i = +si, row = PUR.form[i]; if (!row) return;
   row[f] = t.value; if (row.auto) row.auto[f] = false;
   if (f==='po' || f==='line') pfLines();
-  if (f==='item' || f==='desc') { sugShow(t, i, f==='desc'); pfLines();
+  if (f==='item' || f==='desc') { sugShow(t, i, f==='desc'); pfLines(); if (f==='item') pfLocUp(i);
     if (f==='item') { const m = master(t.value); if (m && (!row.desc || row.auto.desc)) { pfSet(i, 'desc', m[1]||''); row.auto.desc = true; if (m[2] && (!row.uom || row.auto.uom)) { pfSet(i, 'uom', String(m[2]).toUpperCase()); row.auto.uom = true; } } } }
   if (f==='vendor') { const v = t.value.trim().toLowerCase(), hit = v && [...PUR.rows].reverse().find(r=>String(r.vendor||'').trim().toLowerCase()===v && r.supplier);
     if (hit && (!row.supplier || row.auto.supplier)) { pfSet(i, 'supplier', hit.supplier); row.auto.supplier = true; } }
@@ -4575,6 +4618,83 @@ async function importLocs(file){
     applyLocs(); render(); toast(done);
   } catch(e) { toast('นำเข้า Location ไม่สำเร็จ: ' + (e.message||e)); }
 }
+/* ---------- 23-Dec: locations from an SL8 "Material Transactions" export (.txt, tab separated) ----------
+   Only rows Transaction Type = "Stock Move" with Description "MT Stock Move To" (the new place). An item moved more than once: the latest
+   move wins (date, then the larger transaction number). The Location value is used as SL8 writes it (upper case, spaces trimmed): no place is skipped.
+   Only Item / Item Description / Item U/M / Location / Transaction Date / Type / Description / Number are read: the other columns (costs) never are.
+   Saved through locsUp: add and update only, nothing removed; the Sheet keeps a real location when the file says STOCK or blank. */
+const MT = {rows:[], file:'', same:0, items:0, busy:false};
+const mtDate = s => { s = String(s||'').trim(); let m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); if (m) return `${m[3]}-${m[1].padStart(2,'0')}-${m[2].padStart(2,'0')}`;   /* SL8 = month/day/year */
+  m = s.match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[0] : ''; };
+const mtDShow = d => d ? `${d.slice(8,10)}/${d.slice(5,7)}/${d.slice(0,4)}` : '-';
+async function mtText(file){ const b = new Uint8Array(await file.arrayBuffer());
+  if (b[0]===0xFF && b[1]===0xFE) return new TextDecoder('utf-16le').decode(b);
+  if (b[0]===0xFE && b[1]===0xFF) return new TextDecoder('utf-16be').decode(b);
+  const u = new TextDecoder('utf-8').decode(b); if (!u.includes('\uFFFD')) return u;
+  try { return new TextDecoder('windows-874').decode(b); } catch(e) { return u; } }
+async function importMT(file){
+  if (SY.on && AUTH.role!=='supervisor') { toast('เฉพาะบัญชี Admin เท่านั้น'); return; }
+  toast('กำลังอ่านไฟล์ SL8...');
+  try {
+    if (!IM.rows) throw new Error('รอโหลดรายการ Item สักครู่แล้วลองใหม่');
+    const lines = (await mtText(file)).replace(/^\uFEFF/,'').split(/\r?\n/);
+    const nk = c => String(c||'').toLowerCase().replace(/[^a-z]/g,'');
+    const hi = lines.findIndex(l=>{ const h = l.split('\t').map(nk); return h.includes('item') && h.includes('location') && h.includes('transactiontype'); });
+    if (hi<0) throw new Error('ไม่ใช่ไฟล์ Material Transactions จาก SL8 (ไม่พบคอลัมน์ Item, Location, Transaction Type)');
+    const h = lines[hi].split('\t').map(nk), col = k => h.indexOf(k);
+    const c = {n:col('transactionnumber'), d:col('transactiondate'), t:col('transactiontype'), it:col('item'), ds:col('itemdescription'), loc:col('location'), td:col('transactiondescription')};
+    if (c.td<0) throw new Error('ไม่พบคอลัมน์ Transaction Description ในไฟล์');
+    const last = new Map();
+    for (const l of lines.slice(hi+1)) { if (!l.trim()) continue;
+      const v = l.split('\t'), g = i => i<0 ? '' : String(v[i]??'').trim();
+      if (!/^stock move$/i.test(g(c.t)) || !/^mt stock move to$/i.test(g(c.td))) continue;
+      const it = g(c.it); if (!it) continue;
+      const o = {it, ds:g(c.ds), loc:normLoc(g(c.loc)), d:mtDate(g(c.d)), n:+g(c.n).replace(/\D/g,'')||0}, k = it.toLowerCase(), p = last.get(k);
+      if (!p || o.d > p.d || (o.d===p.d && o.n > p.n)) last.set(k, o); }
+    if (!last.size) throw new Error('ในไฟล์ไม่มีแถว Stock Move ที่เป็น "MT Stock Move To"');
+    const sheet = new Map(); (SY.locs||[]).forEach(l=>{ const k = String(l.item||'').trim().toLowerCase(), v = normLoc(l.location); if (k && v) sheet.set(k, v); });
+    const rows = []; let same = 0;
+    last.forEach((o,k)=>{ const sl = masterSL(k), sh = sheet.get(k) || '', old = sh || (rpLocs(o.it)||[]).join(' / ');
+      if (o.loc && o.loc === (sh || old)) { same++; return; }
+      rows.push({it: sl ? sl[0] : o.it, ds: (sl && sl[1]) || o.ds, old, loc:o.loc, d:o.d, ok:true, block: !isReal(o.loc) && isReal(sh) }); });
+    rows.sort((a,b)=> a.block-b.block || (b.d||'').localeCompare(a.d||'') || a.it.localeCompare(b.it));
+    Object.assign(MT, {rows, file:file.name, same, items:last.size}); mtPop();
+  } catch(e) { toast('อ่านไฟล์ SL8 ไม่สำเร็จ: ' + (e.message||e)); }
+}
+function mtPop(){
+  let m = document.getElementById('mtModal');
+  if (!m) { m = document.createElement('div'); m.className = 'modal'; m.id = 'mtModal'; m.hidden = true; m.innerHTML = '<div class="mbox mtbox" role="dialog" aria-modal="true" aria-labelledby="mtTitle"></div>'; document.body.appendChild(m); }
+  const R = MT.rows, can = R.filter(r=>!r.block).length, on = R.filter(r=>r.ok && !r.block).length, bl = R.length - can;
+  const w = m.querySelector('.mtwrap'), top = w ? w.scrollTop : 0;
+  m.firstElementChild.innerHTML = `<div class="ph"><h3 id="mtTitle">อัปเดตโลจาก SL8</h3><span class="sub">${esc(MT.file)}</span><div class="r"><button class="btn sm" data-mt="close">ปิด</button></div></div>
+    <div class="pb"><div class="mtsum">ย้ายในไฟล์ <b>${nf(MT.items)}</b> ไอเทม · ต้องอัปเดต <b>${nf(can)}</b> · โลตรงกับของเดิมแล้ว (ข้าม) <b>${nf(MT.same)}</b>${bl?` · ย้ายกลับ STOCK ทำไม่ได้ <b>${nf(bl)}</b>`:''}</div>
+    ${R.length ? `<div class="mtwrap"><table class="mtt"><thead><tr><th><input type="checkbox" data-mt="all" aria-label="เลือกทั้งหมด" ${can && on===can?'checked':''} ${can?'':'disabled'}></th><th>Item</th><th>ชื่อ</th><th>โลเดิม → โลใหม่</th><th>วันที่ย้าย</th></tr></thead>
+      <tbody>${R.map((r,i)=>`<tr class="${r.block?'dis':r.ok?'':'off'}"><td>${r.block?'':`<input type="checkbox" data-mti="${i}" aria-label="${esc(r.it)}" ${r.ok?'checked':''}>`}</td><td class="mono nw">${esc(r.it)}</td><td class="ds" title="${esc(r.ds)}">${esc(r.ds)}</td>
+        <td class="nw"><span class="old mono">${esc(r.old||'-')}</span> → <b class="mono">${esc(r.loc||'(ว่าง)')}</b>${r.block?'<div class="why">ระบบยังไม่รองรับย้ายกลับ STOCK (โลเดิมยังอยู่)</div>':''}</td><td class="nw">${mtDShow(r.d)}</td></tr>`).join('')}</tbody></table></div>`
+      : '<p class="mtnone">โลในไฟล์ตรงกับของเดิมทั้งหมด ไม่มีอะไรต้องอัปเดต</p>'}
+    <div class="mtnote">บันทึกแล้วไม่มีแถวใดถูกลบ โลเดิมเก็บไว้ในช่องหมายเหตุของชีต</div></div>
+    <div class="mact"><button class="btn" data-mt="close">${R.length?'ยกเลิก':'ปิด'}</button>${R.length?`<button class="btn pri" data-mt="save" ${on && !MT.busy?'':'disabled'}>${MT.busy?'กำลังบันทึก…':`บันทึก ${nf(on)} รายการ`}</button>`:''}</div>`;
+  const w2 = m.querySelector('.mtwrap'); if (w2) w2.scrollTop = top;
+  m.hidden = false;
+}
+async function mtSave(){
+  const L = MT.rows.filter(r=>r.ok && !r.block); if (!L.length || MT.busy) return;
+  const rows = L.map(r=>[r.it, r.loc]); MT.busy = true; mtPop();
+  try {
+    let done = `อัปเดตแล้ว ${nf(rows.length)} รายการ (เฉพาะเครื่องนี้)`;
+    if (SY.on) { const j = await sheetPost({action:'locsUp', rows, file: 'SL8 ย้ายโล: ' + MT.file});
+      done = `บันทึกแล้ว: เพิ่ม ${nf(j.added||0)} แถว แก้ ${nf(j.updated||0)} แถว ไม่มีแถวถูกลบ`; SY.lk = ''; SY.lh = ''; }
+    SY.locs = [...(SY.locs||[]), ...rows.map(([item,location])=>({item,location}))]; applyLocs();
+    MT.rows = []; document.getElementById('mtModal').hidden = true; render(); toast(done);
+  } catch(e) { toast('บันทึกไม่สำเร็จ ยังไม่ได้แก้อะไรในชีต: ' + (e.message||e)); }
+  finally { MT.busy = false; if (MT.rows.length) mtPop(); }
+}
+document.addEventListener('change', e=>{ const t = e.target; if (!t.closest || !t.closest('#mtModal')) return;
+  if (t.dataset.mti!==undefined) { const r = MT.rows[+t.dataset.mti]; if (r) r.ok = t.checked; mtPop(); }
+  else if (t.dataset.mt==='all') { MT.rows.forEach(r=>{ if (!r.block) r.ok = t.checked; }); mtPop(); } });
+document.addEventListener('click', e=>{ const el = e.target.closest('[data-mt]'); if (!el || el.dataset.mt==='all') return;
+  if (el.dataset.mt==='close') { if (MT.busy) return; MT.rows = []; document.getElementById('mtModal').hidden = true; }
+  if (el.dataset.mt==='save') mtSave(); });
 /* ---------- Daily SL8 item list (Item / On Hand / Ordered) ---------- */
 async function readSL8File(file){
   const X = await loadXLSX(); const wb = X.read(await file.arrayBuffer());
@@ -5020,7 +5140,8 @@ document.addEventListener('change', e => {
   if (id==='loczone') { IM.lzone = e.target.value; IM.lpage = 0; if (IM.locs) $('#locTable').innerHTML = locTable(); }
 });
 $('#mForm').addEventListener('submit', saveForm);
-document.addEventListener('change', e=>{ if (e.target.dataset && e.target.dataset.ap && e.target.dataset.ap.startsWith('item:') && S.mode==='staff') setTimeout(render,0); if (e.target.id==='xlin' && e.target.files[0]) { excelIn(e.target.files[0]); e.target.value=''; } if ((e.target.id==='sl8in' || e.target.id==='dailyin') && e.target.files[0]) { importSL8(e.target.files[0]); e.target.value=''; } if (e.target.id==='wday' && e.target.value) { W.day = e.target.value; W.pos.clear(); render(); } if (e.target.id==='locin' && e.target.files[0]) { importLocs(e.target.files[0]); e.target.value=''; } if (e.target.id==='slotin' && e.target.files[0]) { importSlot(e.target.files[0]); e.target.value=''; } });
+document.addEventListener('change', e=>{ if (e.target.dataset && e.target.dataset.ap && e.target.dataset.ap.startsWith('item:') && S.mode==='staff') setTimeout(render,0); if (e.target.id==='xlin' && e.target.files[0]) { excelIn(e.target.files[0]); e.target.value=''; } if ((e.target.id==='sl8in' || e.target.id==='dailyin') && e.target.files[0]) { importSL8(e.target.files[0]); e.target.value=''; } if (e.target.id==='wday' && e.target.value) { W.day = e.target.value; W.pos.clear(); render(); } if (e.target.id==='locin' && e.target.files[0]) { importLocs(e.target.files[0]); e.target.value=''; }
+  if (e.target.id==='mtin' && e.target.files[0]) { importMT(e.target.files[0]); e.target.value=''; } if (e.target.id==='slotin' && e.target.files[0]) { importSlot(e.target.files[0]); e.target.value=''; } });
 $('#pvClose').addEventListener('click', ()=>{ $('#pvModal').hidden = true; });
 $('#pvDl').addEventListener('click', downloadPDF);
 $('#pvSize').addEventListener('click', e=>{ if (e.target.id === 'pvTest') testPDF(); });
