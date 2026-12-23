@@ -5,7 +5,7 @@
 <script src="config.js?v=20261208c"></script>
 <meta charset="utf-8">
 <!-- APP VERSION: when you upload new files, change this AND version.json to the same new value (phones then show "มีเวอร์ชันใหม่") -->
-<meta name="app-version" content="20261223m">
+<meta name="app-version" content="20261223o">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#14284b">
 <link rel="icon" href="icon-192.png">
@@ -804,6 +804,10 @@ table.rpt tr.rp-c td{background:#f4f5f7;color:#7a8494}table.rpt tbody tr.rp-c td
 .cpa{display:flex;gap:6px;flex-wrap:wrap}.cped{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 0 2px}
 .cped .inp{width:auto}.cped .cpq{width:90px}
 .cpfoot{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 14px 14px;border-top:1px solid var(--line)}.cpfoot .d{flex:1 1 260px;font-size:12px}
+.fuseg{display:flex;flex-wrap:wrap;gap:6px;padding:10px 14px}.fuseg button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 12px;font:inherit;font-size:12.5px;cursor:pointer;color:inherit}.fuseg button.on{background:var(--navy);border-color:var(--navy);color:#fff}.fuseg i{font-style:normal;font-weight:700;margin-left:3px}
+.futw{max-height:calc(100vh - 300px);overflow:auto}.futb td{vertical-align:top;font-size:13px}.futb th{position:sticky;top:0;z-index:1;background:#f4f6fa}.futb .fud{display:block;color:var(--mut);max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.futb .fuv{max-width:180px}.futb .nw{white-space:nowrap}
+.futb tr.fubad td{background:#fff5f4}.futb .fup{display:block;color:var(--r);font-weight:600}.futb .fur{color:var(--r)}.futb .fua{color:#b26a00}.futb .funote{min-width:240px}.futb .ful{white-space:pre-line}.futb .ful i{color:var(--mut);font-style:normal}
+.fued{display:flex;gap:6px;flex-wrap:wrap}.fued .inp{flex:1 1 200px;min-width:0}.fuft{font-size:12px;padding:8px 14px 12px;margin:0}
 @media(max-width:640px){.cprow{padding:10px 2px}.cpa .btn{flex:1 1 auto}.cpbox{max-height:calc(100vh - 20px)}}
 table.rpt th.y{background:#ffe066;color:#3d3300}table.rpt td.y{background:#fff8d1}
 table.rpt .ssrc,table.rpt .surg,table.rpt .sedt{font-size:10.5px}
@@ -3327,7 +3331,7 @@ function linkMaster(){
 }
 /* Two files disagree about this item: returns the other location until the store fixes it in the Sheet */
 const chkLoc = (item, cur) => { const c = MA.chk.get(String(item||'').trim().toLowerCase()); return c && splitLoc(c[0]).includes(normLoc(cur)) ? c[1] : ''; };
-const chkTag = (item, cur) => { const o = chkLoc(item, cur); return o ? `<small class="chkloc" style="color:#8a4b00;font-weight:600;display:block">รอตรวจ: อีกไฟล์ระบุ ${esc(o)}</small>` : ''; };
+const chkTag = () => '';   /* 23-Dec: the "รอตรวจ" line is removed everywhere (the user does not want it) */
 const ohLabel = r => r && r[7]==='Master' ? `คงเหลือ (Master ${MA.at})` : 'คงเหลือ On Hand (SL8)';
 const ohText = r => !r ? '-' : r[7]==='Master' ? (r.oh==null ? '-' : nf(r.oh)) : nf(r[3]);
 function loadMA(){
@@ -3725,7 +3729,6 @@ function putTake(raw, quick){
   else if (st==='picked') { PUT.edit = false; PUT.stop = true; PUT.note = 'ผู้ใช้รับของกล่องนี้ไปแล้ว ไม่ต้องเก็บ'; }
   else if (st==='other') { PUT.edit = false; PUT.stop = true; PUT.note = `กล่องนี้แจ้งผิดปกติไว้${prev.note?': '+prev.note:''} ให้หัวหน้าตรวจก่อน`; }
   else if (r.type==='Package' && !prev) PUT.note = 'ยังไม่ได้สแกนรับ ถ้ายืนยันจะนับว่ารับและเก็บพร้อมกัน';
-  else if (opts.length>1 && chkLoc(r.item, opts[0])) PUT.note = 'สองไฟล์ระบุตำแหน่งไม่ตรงกัน เลือกที่วางจริง';
   putDraw(); return null;
 }
 /* ---------- หมายเหตุ after a put-away scan: wrong place / damaged / short / other. Adds an edit row; the first record stays ---------- */
@@ -4294,6 +4297,75 @@ document.addEventListener('change', e => { const t = e.target; if (!t.dataset) r
   if (t.dataset.cpq && CP.ed[t.dataset.cpq]) CP.ed[t.dataset.cpq].left = t.value; });
 document.addEventListener('input', e => { const t = e.target; if (t.dataset && t.dataset.cpq && CP.ed[t.dataset.cpq]) CP.ed[t.dataset.cpq].left = t.value; });
 
+/* ===== 23-Dec (2): "ของค้างทั้งหมด" in the ต้องตาม tab =====
+   Every open line past its FIRST promised day and not received in full (also after Purchasing pressed ตกลง, whatever day tab it is in):
+   first promised day, latest day, days late, times moved, qty left, Purchasing's follow-up notes (Plan.fuLog, action poNote), vendor filter, Excel. */
+const FU = { v:'', ed:'', txt:'', busy:false };
+const fuCar = r => !!r.carryFrom && rpMoves(r).length > 0;
+const fuNow = r => fuCar(r) ? rpDay(r) : (purIso(r.promise) || purIso(r.due) || rpDay(r));   /* day it is due now (same rule as the store calendar) */
+const fuFirst = r => fuCar(r) ? (purIso(r.promise) && purIso(r.promise) < r.carryFrom ? purIso(r.promise) : r.carryFrom) : fuNow(r);
+const fuGot = r => rpPrev(r) + (+r.rcvQty||0);
+const fuLeft = r => rcvSt(r)==='p' ? cpLeft0(r) : Math.max((+r.ordered||0) - fuGot(r), 0);   /* damaged / wrong model: all of it again; over: nothing */
+const fuLate = r => { const d = fuFirst(r); return d ? Math.max(Math.round((new Date(dKey(new Date())+'T12:00') - new Date(d+'T12:00')) / 864e5), 0) : 0; };
+const fuOpen = r => !r.status && (rcvSt(r)==='p' || fuGot(r) < (+r.ordered||0)) && fuFirst(r) && fuFirst(r) < dKey(new Date());
+const fuVend = r => String(r.supplier || r.vendor || 'ไม่ระบุผู้ขาย').trim();
+const fuNotes = r => String(r.fuLog||'').split('\n').filter(Boolean);
+function fuView(){
+  const all = PUR.rows.filter(fuOpen).sort((a,b)=>fuLate(b)-fuLate(a) || rpSort(a,b));
+  if (!all.length) return panel('ของค้างทั้งหมด', '<p class="pempty">ไม่มีของค้าง ทุกไลน์ที่เลยวันนัดรับครบหรือปิดแล้ว</p>');
+  const vc = {}; all.forEach(r=>{ const v = fuVend(r); vc[v] = (vc[v]||0) + 1; });
+  if (FU.v && !vc[FU.v]) FU.v = '';
+  const L = FU.v ? all.filter(r=>fuVend(r)===FU.v) : all;
+  const seg = `<div class="fuseg"><button class="${FU.v?'':'on'}" data-fu="v:">ทั้งหมด <i>${all.length}</i></button>${Object.entries(vc).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).map(([v,n])=>`<button class="${FU.v===v?'on':''}" data-fu="v:${esc(v)}" title="${esc(v)}">${esc(v.length>28?v.slice(0,27)+'…':v)} <i>${n}</i></button>`).join('')}</div>`;
+  const row = r => { const k = planKey(r), late = fuLate(r), mv = rpMoves(r).length, n = fuNotes(r), last = n[n.length-1] || '', p = rcvSt(r)==='p';
+    return `<tr class="${p?'fubad':''}"><td><b class="mono">${esc(r.po)}</b> <small>L${esc(r.line)}</small></td><td><span class="mono">${esc(r.item||'')}</span><small class="fud">${esc(r.desc||'')}</small></td><td class="fuv">${esc(fuVend(r))}</td>
+      <td class="num">${esc(nf(fuLeft(r)))} <small>/ ${esc(nf(+r.ordered||0))} ${esc(r.uom||'')}</small>${p?`<small class="fup">${esc(r.rcvNote||'มีปัญหา')}</small>`:''}</td>
+      <td class="nw">${esc(dShort(fuFirst(r)))}${fuNow(r)!==fuFirst(r)?` → <b>${esc(dShort(fuNow(r)))}</b>`:''}</td>
+      <td class="num"><b class="${late>=7?'fur':late>=3?'fua':''}">${late}</b></td><td class="num">${mv||'-'}</td>
+      <td class="funote">${FU.ed===k ? `<div class="fued"><input id="fuIn" class="inp" maxlength="300" placeholder="เช่น โทรแล้ว ผู้ขายจะส่ง 28/12" value="${esc(FU.txt)}"><button class="btn sm pri" data-fu="save:${esc(k)}" ${FU.busy?'disabled':''}>บันทึก</button><button class="btn sm" data-fu="x:">ปิด</button></div>`
+        : `${last ? `<span class="ful" title="${esc(n.join('\n'))}">${esc(last)}${n.length>1?` <i>(${n.length})</i>`:''}</span>` : '<span class="pnone">ยังไม่ได้ตาม</span>'} ${purCan()?`<button class="btn sm" data-fu="note:${esc(k)}">จด</button>`:''}`}</td></tr>`; };
+  const nLate = L.filter(r=>fuLate(r)>=7).length;
+  return panel(`ของค้างทั้งหมด · ${all.length} ไลน์`, `${seg}
+    <div class="scroll futw"><table class="t futb"><thead><tr><th>PO</th><th>Item</th><th>ผู้ขาย</th><th class="num">เหลือรับ</th><th>นัดแรก → นัดตอนนี้</th><th class="num">ช้า (วัน)</th><th class="num">เลื่อน (ครั้ง)</th><th>บันทึกการตาม</th></tr></thead>
+    <tbody>${L.map(row).join('')}</tbody></table></div>
+    <p class="d fuft">ช้ากว่านัดแรก 7 วันขึ้นไป ${nLate} ไลน์ · นับวันจากนัดแรก (Promise Date ถ้ามี) · แตะบันทึกการตามเพื่อดูทั้งหมด</p>`,
+    {flush:true, r:`<button class="btn sm" data-fu="xl:">${SV.dl}Excel</button>`});
+}
+async function fuExcel(){
+  const all = PUR.rows.filter(fuOpen).filter(r=>!FU.v || fuVend(r)===FU.v).sort((a,b)=>fuLate(b)-fuLate(a) || rpSort(a,b));
+  if (!all.length) return toast('ไม่มีรายการให้ดาวน์โหลด');
+  try { const X = await loadXLSX(), wb = X.utils.book_new();
+    const ws = X.utils.aoa_to_sheet([['PO','Line','Item','Item Description','Vendor','Name','Ordered','รับแล้ว','เหลือรับ','U/M','นัดแรก','นัดตอนนี้','ช้า (วัน)','เลื่อน (ครั้ง)','หมายเหตุรับ','บันทึกการตาม'],
+      ...all.map(r=>[String(r.po), +r.line||'', r.item||'', r.desc||'', r.vendor||'', r.supplier||'', +r.ordered||0, fuGot(r), fuLeft(r), r.uom||'', dFull(fuFirst(r)), dFull(fuNow(r)), fuLate(r), rpMoves(r).length, r.rcvNote||'', fuNotes(r).join('\n')])]);
+    ws['!cols'] = [12,5,16,40,8,28,8,8,8,6,11,11,8,8,20,50].map(w=>({wch:w}));
+    X.utils.book_append_sheet(wb, ws, 'ของค้าง'); X.writeFile(wb, `PO-ค้าง-${dKey(new Date())}.xlsx`);
+  } catch(e) { toast('ดาวน์โหลดไม่ได้: ' + (e.message||e)); }
+}
+async function fuSave(r){
+  const note = (FU.txt||'').trim(); if (!note) return toast('พิมพ์สิ่งที่ตามก่อน');
+  if (!SY.on) return toast('ยังไม่ได้เชื่อม Google Sheet บันทึกไม่ได้');
+  FU.busy = true; render();
+  try { const j = await sheetPost({action:'poNote', rows:[{...purId(r), note}]});
+    if (j && j.ok === false) throw new Error(j.msg || 'บันทึกไม่ได้');
+    const t = new Date(), p = n => String(n).padStart(2,'0');
+    r.fuLog = [r.fuLog, `${dKey(t)} ${p(t.getHours())}:${p(t.getMinutes())} ${AUTH.user||'web'}: ${note}`].filter(Boolean).join('\n');   /* the next sync brings the Sheet's copy */
+    FU.ed = ''; FU.txt = ''; toast(`บันทึกการตาม PO ${r.po} Line ${r.line} แล้ว`); syncNow();
+  } catch(e) { toast(/unknown action/i.test(e.message||'') ? 'Apps Script ยังเป็นโค้ดเก่า: วาง Code.gs ใหม่ แล้ว Deploy > Manage deployments > Edit > New version' : 'บันทึกไม่ได้: ' + (e.message||e)); }
+  finally { FU.busy = false; render(); }
+}
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-fu]'); if (!el) return;
+  const s = el.dataset.fu, i = s.indexOf(':'), c = s.slice(0,i), k = s.slice(i+1);
+  if (c==='v') { FU.v = k; render(); return; }
+  if (c==='xl') { fuExcel(); return; }
+  if (c==='x') { FU.ed = ''; FU.txt = ''; render(); return; }
+  const r = PUR.rows.find(x=>planKey(x)===k); if (!r) return;
+  if (c==='note') { FU.ed = k; FU.txt = ''; render(); const n = document.getElementById('fuIn'); if (n) n.focus(); return; }
+  if (c==='save') fuSave(r);
+});
+document.addEventListener('input', e => { if (e.target.id==='fuIn') FU.txt = e.target.value; });
+document.addEventListener('keydown', e => { if (e.target.id==='fuIn' && e.key==='Enter') { const r = PUR.rows.find(x=>planKey(x)===FU.ed); if (r) fuSave(r); } });
+
 /* ===== Purchasing page ===== */
 P.purch = () => {
   const t = ['entry','plan','follow','upload'].includes(S.tab.purch) ? S.tab.purch : (S.tab.purch = 'entry');
@@ -4302,7 +4374,7 @@ P.purch = () => {
   return `${head('Purchasing', 'Type PO lines here instead of the receiving plan Excel file. Each save goes to today\'s day tab; the store fills the yellow columns.', `<button class="btn" data-pur="sync">${SV.dl}Refresh</button>`)}
   ${warn}${PUR.msg ? `<div class="note-bar"><b>Done</b><span>${esc(PUR.msg)}</span></div>` : ''}${purLists()}
   ${tabs('purch', [['entry','Enter PO lines'], ['plan','Receiving plan (by day)'], ['follow', `ต้องตาม${cpN() ? ` (${cpN()})` : ''}`], ['upload','Upload SL8 file (option)']])}
-  ${t==='upload' ? purUpload() : t==='plan' ? rplanView('purch') : t==='follow' ? panel('ต้องตาม: ของไม่มาตามนัด / รับไม่ครบ / มีปัญหา', `<div class="cpb">${cpBody()}</div>${cpFoot(false)}`, {flush:true}) : purEntry()}`;
+  ${t==='upload' ? purUpload() : t==='plan' ? rplanView('purch') : t==='follow' ? panel('ต้องยืนยัน: ของไม่มาตามนัด / รับไม่ครบ / มีปัญหา', `<div class="cpb">${cpBody()}</div>${cpFoot(false)}`, {flush:true}) + fuView() : purEntry()}`;
 };
 const PF_KEYS = ['po','line','item','desc','ordered','uom','vendor','supplier','due','promise','remark'];
 const purBlank = p => ({po:p?p.po:'', line:'', item:'', desc:'', ordered:'', uom:'', vendor:p?p.vendor:'', supplier:p?p.supplier:'', due:p?p.due:'', promise:p?p.promise:'', remark:'', auto:{}});
@@ -5481,5 +5553,5 @@ try { const ad = SY.on ? [] : JSON.parse(localStorage.getItem('dss-addedplan')||
 window.DSS = { S, W, P, NAV, GROUP, TITLE, IC, SY, AUTH, esc, sTop, nf, master, newId, head, panel, dKey, AuthError, sheetGet, sheetPost, IM, MA, loadMA, ntCheck };   /* for add-on files such as sreq.js */
 }
 </script>
-<script src="sreq.js?v=20261223b"></script>
+<script src="sreq.js?v=20261223c"></script>
 <script src="tlabel.js?v=20261222a"></script>

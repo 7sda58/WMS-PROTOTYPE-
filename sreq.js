@@ -837,7 +837,7 @@ function ccRows(){
   });
   CC.key = key; CC.rows = list; return list;
 }
-const CST = { urgent:['Urgent','r'], normal:['Normal','g'], nouse:['No usage','n'], nodata:['No SL8 data','n'] };
+const CST = { urgent:['Urgent','a'],   /* 23-Dec: Urgent chip yellow (was red) */ normal:['Normal','g'], nouse:['No usage','n'], nodata:['No SL8 data','n'] };
 const daysTxt = r => r.days==null ? '<span class="d">-</span>' : r.days >= 365 ? '> 1 ปี' : `${Math.floor(r.days).toLocaleString()} วัน`;
 const ccSt = s => `<span class="chip c-${CST[s][1]}">${CST[s][0]}</span>`;
 /* columns: key, label, value for filter/sort, filterable (Excel-like dropdown) */
