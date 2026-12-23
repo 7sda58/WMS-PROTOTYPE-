@@ -503,6 +503,27 @@ async function prImport(file){
     toast('นำเข้าแล้ว · ' + await prPost(rows, file.name));
   } catch(e) { if (!(e instanceof AuthError)) toast('นำเข้า PR ไม่สำเร็จ: ' + (e.message||e)); }
 }
+/* 23-Dec: PR lines copied straight from the SL8 grid (tab separated text with the header row), pasted in Admin > ข้อมูล.
+   Same columns and same rule as the file: only Requisition, Line, Date, Item, Status, PO, Ordered, U/M, Due Date are read.
+   Returns null when the text has no Requisition + Item header (then the page tries the other kinds). */
+window.prPaste = async lines => {
+  const a = lines.map(l=>l.split('\t'));
+  let rows = null;
+  for (let h = 0; h < Math.min(10, a.length) && !rows; h++) {
+    const H = a[h].map(v=>String(v==null?'':v).replace(/\s+/g,' ').trim().toLowerCase()), c = k => H.indexOf(k);
+    const ri = c('requisition'), ii = c('item'); if (ri < 0 || ii < 0) continue;
+    const li = c('line'), di = c('date'), si = c('status'), pi = c('po'), qi = c('ordered'), ui = c('u/m'), dd = c('due date');
+    const v = (r,i) => i < 0 || r[i]==null ? '' : String(r[i]).trim();
+    const d8 = s => { const m = /^(\d{1,2})\/(\d{1,2})\/(\d{2})(?!\d)/.exec(s); return m ? `20${m[3]}-${m[1].padStart(2,'0')}-${m[2].padStart(2,'0')}` : ymd(s); };   /* SL8 m/d/yyyy, or m/d/yy */
+    rows = a.slice(h+1).filter(r=>v(r,ri) && v(r,ii)).map(r=>[v(r,ri), v(r,li), d8(v(r,di)), v(r,ii), v(r,qi).replace(/,/g,''), v(r,ui), v(r,si), v(r,pi), d8(v(r,dd))]);
+  }
+  if (!rows) return null;
+  if (!rows.length) { toast('ข้อมูลที่วางมีหัวคอลัมน์ PR แต่ไม่มีแถวข้อมูล'); return 'none'; }
+  const wait = rows.filter(r=>!/^converted$/i.test(r[6])), ds = rows.map(r=>r[2]).filter(Boolean).sort();
+  if (!confirm(`วางข้อมูล PR จาก SL8: ${rows.length} บรรทัด (${dm(ds[0])} - ${dm(ds[ds.length-1])})\nยังไม่เป็น PO ${wait.length} บรรทัด · เป็น PO แล้ว ${rows.length - wait.length} บรรทัด\nเพิ่ม/อัปเดต ไม่ลบของเดิม · ไม่ส่งราคาหรือต้นทุน`)) { toast('ยกเลิกแล้ว ยังไม่ได้แก้อะไร'); return 'cancel'; }
+  try { toast('บันทึกแล้ว · ' + await prPost(rows, 'วางจาก SL8')); return 'ok'; }
+  catch(e) { if (!(e instanceof AuthError)) toast('บันทึก PR ไม่สำเร็จ: ' + (e.message||e)); return 'err'; }
+};
 /* called by the daily import (แผนรับเข้า + OH) after On Hand is saved: imports the file's PR sheet when it has one */
 window.srPrAuto = async file => {
   if (!SY.on || SR.srv === false) return '';
