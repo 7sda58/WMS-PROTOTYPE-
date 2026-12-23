@@ -5,7 +5,7 @@
 <script src="config.js?v=20261208c"></script>
 <meta charset="utf-8">
 <!-- APP VERSION: when you upload new files, change this AND version.json to the same new value (phones then show "มีเวอร์ชันใหม่") -->
-<meta name="app-version" content="20261222u">
+<meta name="app-version" content="20261223a">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#14284b">
 <link rel="icon" href="icon-192.png">
@@ -788,6 +788,23 @@ table.rpt thead th:nth-child(2){z-index:4;background:#eef1f6}
 table.rpt tbody tr.rp-g td:nth-child(2){background:#e3f5ea}table.rpt tbody tr.rp-a td:nth-child(2){background:#fff3d1}table.rpt tbody tr.rp-p td:nth-child(2){background:#fde2df}table.rpt tbody tr.rp-x td:nth-child(2){background:#f2f4f7}table.rpt tbody tr.rped td:nth-child(2){background:#eef4ff}
 .rpf{font:inherit;font-size:12.5px;color:inherit;border:1px solid #cfd6e2;background:#fff;border-radius:14px;padding:3px 10px;cursor:pointer;white-space:nowrap}
 .rpf.on{border-color:#1f56b8;background:#e8effc;color:#13284f;font-weight:700}
+/* 23-Dec carry over: grey row = moved to a later day, tag ยกยอด, one-tap รับครบ, end-of-day reminder, Purchasing pop-up */
+i.s-c,.rpst.s-c{background:#e9ecf1;color:#55606f}
+table.rpt tr.rp-c td{background:#f4f5f7;color:#7a8494}table.rpt tbody tr.rp-c td:nth-child(2){background:#f4f5f7}table.rpt tr.rp-c td.y{background:#f4f5f7;font-style:italic}
+.scar{display:inline-block;font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:8px;margin-left:4px;vertical-align:middle;background:#ede7fb;color:#4b2a9a;white-space:nowrap}
+.rpok{margin-right:4px;border-color:#1f8a4c;color:#1f8a4c;font-weight:700}.rpfull{margin-left:auto}
+.rprem{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:10px 12px 0;padding:9px 12px;border-radius:8px;background:#fff6e0;border:1px solid #e9c46a;color:#6b4300;font-size:13px}
+.rprem b{font-size:14px}.rprem span{flex:1 1 260px}.rprem.late{background:#fde2df;border-color:#e8968f;color:#8a1c14}
+.swrap>.rprem{margin:0 0 12px}
+.cpbox{width:min(860px,100%)}.cpb{padding:4px 14px 8px}
+.cpsec{margin:10px 0}.cpsec h4{margin:0 0 6px;font-size:14px;color:#3d2a00;background:#fff3d1;padding:6px 10px;border-radius:6px}
+.cpsec.bad h4{background:#fde2df;color:#8a1c14}
+.cprow{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:8px 4px;border-bottom:1px solid var(--line);font-size:13px}
+.cprow.bad{background:#fff5f4}.cpnm{flex:1 1 280px;min-width:0}.cpq0{white-space:nowrap}.cpto{white-space:nowrap;color:#1f56b8}
+.cpa{display:flex;gap:6px;flex-wrap:wrap}.cped{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 0 2px}
+.cped .inp{width:auto}.cped .cpq{width:90px}
+.cpfoot{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 14px 14px;border-top:1px solid var(--line)}.cpfoot .d{flex:1 1 260px;font-size:12px}
+@media(max-width:640px){.cprow{padding:10px 2px}.cpa .btn{flex:1 1 auto}.cpbox{max-height:calc(100vh - 20px)}}
 table.rpt th.y{background:#ffe066;color:#3d3300}table.rpt td.y{background:#fff8d1}
 table.rpt .ssrc,table.rpt .surg,table.rpt .sedt{font-size:10.5px}
 tr.rp-g td,tr.rp-g td.y{background:#e3f5ea}tr.rp-a td,tr.rp-a td.y{background:#fff3d1}tr.rp-p td,tr.rp-p td.y{background:#fde2df}
@@ -2884,6 +2901,7 @@ function staffHome(){
        ค้นหา / สแกน / แจ้งปัญหา are in the bottom bar on phones (sTabBar); on wide screens (no bottom bar) they stay as small buttons under the big ones. */
     const inst = !isApp() && (PWA.ask || /iphone|ipad|android/i.test(navigator.userAgent));
     return `<div class="swrap"><div class="shead"><span>งานวันนี้</span>${inst?`<button class="sqr" data-s="install" title="ติดตั้ง Digital Stock เป็นแอปบนหน้าจอ">📲 ติดตั้งแอป</button>`:''}</div>
+  ${rpRemind()}
   <div class="shome">
   <button class="sq big" data-s="go:rplan" style="--c:#1f8a4c"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg><span><b>รับเข้า</b><small>${nRcvOpen ? `ยังรับไม่ครบ ${nRcvOpen} PO` : 'รับครบทุก PO แล้ว'}</small></span><span class="go">เปิดตาราง ›</span></button>
   <button class="sq big" data-s="go:label" style="--c:#b4530a"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M7 14h10v7H7z"/></svg><span><b>พิมพ์ป้าย</b><small>${nLblOpen ? `ยังไม่พิมพ์ ${nLblOpen} PO` : 'พิมพ์ป้ายครบทุก PO แล้ว'}</small></span><span class="go">เลือก PO ›</span></button>
@@ -2917,7 +2935,7 @@ function rcState(ls){
   if (!W.rc || W.rc.po !== W.po) { const s = ls.find(rcvHas); W.rc = {po:W.po, date: (s && purIso(s.rcvDate)) || dKey(new Date()), l:{}}; }
   /* 22-Dec v2: QtY starts empty (the store must count and type it), only a saved quantity is shown */
   ls.forEach(r=>{ const k = planKey(r); if (W.rc.l[k]) return; const n = rcvSplit(r.rcvNote), q = r.rcvQty!=null && r.rcvQty!=='' ? String(r.rcvQty) : '';
-    W.rc.l[k] = {q, u: r.rcvUom || r.uom || '', k: n.k || rcvAuto(q, r.ordered), t: n.t}; });
+    W.rc.l[k] = {q, u: r.rcvUom || r.uom || '', k: n.k || rcvAuto(q, rpLeft(r)), t: n.t}; });
   return W.rc;
 }
 const rcDiff = (q, o) => { if (String(q).trim()==='') return ['n','ยังไม่กรอก']; const d = +q - (+o||0); return d<0 ? ['s',`ขาด ${+(-d).toFixed(3)}`] : d>0 ? ['o',`เกิน ${+d.toFixed(3)}`] : ['k','ครบ']; };
@@ -2972,7 +2990,7 @@ function stRcvPO(ls){
   return `<div class="swrap">${sTop('รับเข้า PO '+esc(W.po), sub, 'back')}${top}
     <label class="sscan rcy"><span>วันที่รับจริง</span><input type="date" data-rc="date" value="${esc(rc.date)}"></label>
     <p class="shint">นับของแล้วใส่จำนวนที่รับจริงทีละรายการ · รายการที่ยังไม่มา เว้นว่างไว้</p>
-    <div class="rclist">${ls.map((r,i)=>{ const L = rc.l[planKey(r)], [dc, dt] = rcDiff(L.q, r.ordered), st = rcvSt(r);
+    <div class="rclist">${ls.map((r,i)=>{ const L = rc.l[planKey(r)], [dc, dt] = rcDiff(L.q, rpLeft(r)), st = rcvSt(r);
       return `<div class="rcl ${rcvHas(r)?'rp-'+st:''}"><div class="rch"><div><b>${esc(r.desc||'-')}</b><span>${r.item?`<span class="mono">${esc(r.item)}</span>`:'<span class="stag">ไม่มีรหัสไอเทม</span>'} · Line ${esc(r.line)} · สั่ง <b>${esc(r.ordered)} ${esc(r.uom||'')}</b>${r.promise?` · นัด ${esc(dShort(r.promise))}`:''}</span>${r.remark?`<span>จัดซื้อ: ${esc(r.remark)}</span>`:''}
         ${rcvHas(r)?`<span class="rcsv s-${st}">${RCV_ST[st]} · บันทึกแล้ว ${esc(dShort(r.rcvDate))} · ${esc(r.rcvQty)} ${esc(r.rcvUom||'')}${r.rcvBy?' · '+esc(r.rcvBy):''}</span>`:''}</div>
         </div>
@@ -3002,8 +3020,8 @@ function rcInput(t){
   if (d==='date') { W.rc.date = t.value; return; }
   const [f, si] = d.split(':'), i = +si, r = ls[i]; if (!r) return; const L = W.rc.l[planKey(r)]; if (!L) return;
   L[f] = t.value;
-  if (f==='q') { const [dc, dt] = rcDiff(t.value, r.ordered), b = document.getElementById('rcdf'+i); if (b) { b.className = 'rcdf ' + dc; b.textContent = dt; }
-    if (['','ครบ','ขาด','เกิน'].includes(L.k)) { L.k = rcvAuto(t.value, r.ordered); const s = document.getElementById('rck'+i); if (s) s.value = L.k; }
+  if (f==='q') { const [dc, dt] = rcDiff(t.value, rpLeft(r)), b = document.getElementById('rcdf'+i); if (b) { b.className = 'rcdf ' + dc; b.textContent = dt; }
+    if (['','ครบ','ขาด','เกิน'].includes(L.k)) { L.k = rcvAuto(t.value, rpLeft(r)); const s = document.getElementById('rck'+i); if (s) s.value = L.k; }
     const sb = document.querySelector('[data-s="rcvsave"] b'); if (sb) sb.textContent = `💾 บันทึกรับเข้า (${ls.filter(x=>String((W.rc.l[planKey(x)]||{}).q??'').trim()!=='').length} รายการ)`; }
 }
 document.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.rc) rcInput(e.target); });
@@ -3857,13 +3875,23 @@ const rcvJoin = (k, t) => [k, String(t||'').trim()].filter(Boolean).join(' · ')
 const rcvHas = r => !!(r.rcvAt || r.rcvDate);
 const rcvAuto = (q, o) => q==='' || q==null ? '' : +q < +o ? 'ขาด' : +q > +o ? 'เกิน' : 'ครบ';
 /* row colour: w = not received, g = received in full, a = short, p = problem (over / damaged / wrong model / other), x = cancelled by Purchasing */
+/* 23-Dec carry over: a line that did not come (or came short) moves to the next working day by itself (Code.gs carry_).
+   rcvPrev = qty received on earlier days; the yellow cells of the new day start empty; left = what is still to come */
+const rpPrev = r => +r.rcvPrev || 0;
+const rpLeft = r => Math.max((+r.ordered||0) - rpPrev(r), 0);
 const rcvSt = r => { if (r.status==='cancelled') return 'x'; if (!rcvHas(r)) return 'w';
-  const k = rcvSplit(r.rcvNote).k, q = +r.rcvQty||0, o = +r.ordered||0;
+  const k = rcvSplit(r.rcvNote).k, q = rpPrev(r) + (+r.rcvQty||0), o = +r.ordered||0;
   if (['เกิน','เสียหาย','ผิดรุ่น','อื่นๆ'].includes(k) || (o && q > o)) return 'p';
   return q >= o ? 'g' : 'a'; };
-const RCV_ST = {w:'ยังไม่รับ', g:'รับครบ', a:'รับไม่ครบ', p:'มีปัญหา', x:'ยกเลิก'};
+const RCV_ST = {w:'ยังไม่รับ', g:'รับครบ', a:'รับไม่ครบ', p:'มีปัญหา', x:'ยกเลิก', c:'ยกไปวันอื่น'};
 const rpEdited = r => !!(r.updAt && r.addedAt && Date.parse(r.updAt) - Date.parse(r.addedAt) > 6e4);   /* Purchasing changed the line after saving it */
-const rpTags = r => `${/^M69/i.test(r.po)?'<span class="surg">ด่วน PR</span>':''}${String(r.wh||'').toUpperCase()==='SRC'?'<span class="ssrc">SRC ศรีราชา</span>':''}${rpEdited(r)?'<span class="sedt">แก้ไข</span>':''}`;
+const rpMoves = r => String(r.carryLog||'').split(/\s+/).map(s=>s.split('>')).filter(m=>m.length===2 && m[0] && m[1]);   /* [[from, to], ...] */
+const rpFrom = r => { const m = rpMoves(r); return m.length ? m[m.length-1][0] : ''; };   /* the day tab it came from last */
+const rpTags = r => `${/^M69/i.test(r.po)?'<span class="surg">ด่วน PR</span>':''}${String(r.wh||'').toUpperCase()==='SRC'?'<span class="ssrc">SRC ศรีราชา</span>':''}${rpEdited(r)?'<span class="sedt">แก้ไข</span>':''}${rpFrom(r)?`<span class="scar" title="${esc(String(r.carryLog||''))}">ยกยอดจาก ${esc(dShort(rpFrom(r)))}${rpPrev(r)?` · เหลือ ${esc(rpLeft(r))}`:''}</span>`:''}`;
+/* working days: Monday-Friday, not in the Sheet tab Holidays (Code.gs sends the list) */
+SY.hol = (()=>{ try { return JSON.parse(localStorage.getItem('dss-hol')||'[]'); } catch(e) { return []; } })();
+const isWd = k => { const w = new Date(k+'T12:00').getDay(); return w!==0 && w!==6 && !(SY.hol||[]).includes(k); };
+const nextWd = k => { const d = new Date(k+'T12:00'); for (let g=0; g<90; g++) { d.setDate(d.getDate()+1); if (isWd(dKey(d))) break; } return dKey(d); };
 const rpRows = () => SY.on ? PUR.rows : M.incomingPlan;
 const rpDays = () => [...new Set(rpRows().map(rpDay).filter(Boolean))].sort().reverse();
 const rpSort = (a,b) => (Date.parse(a.addedAt)||0)-(Date.parse(b.addedAt)||0) || String(a.po).localeCompare(String(b.po)) || (+a.line)-(+b.line);
@@ -3878,23 +3906,27 @@ function rplanView(ctx){
   if (!RP.day) RP.day = days.includes(today) ? today : (days[0] || today);
   const L0 = rpRows().filter(r => q ? [r.po,r.item,r.desc,r.supplier,r.vendor].join(' ').toLowerCase().includes(q) : rpDay(r)===RP.day)
     .sort((a,b) => q ? (rpDay(a)<rpDay(b) ? 1 : rpDay(a)>rpDay(b) ? -1 : rpSort(a,b)) : rpSort(a,b));
-  const cnt = {w:0,g:0,a:0,p:0,x:0}; L0.forEach(r=>cnt[rcvSt(r)]++);
+  /* 23-Dec: lines that moved from this day tab to a later one stay visible here, grey, "ยกไป 04/01" (in the Excel file the old tab kept them too) */
+  const G = q ? [] : rpRows().filter(r => rpDay(r)!==RP.day && rpMoves(r).some(m=>m[0]===RP.day)).sort(rpSort);
+  const cnt = {w:0,g:0,a:0,p:0,x:0,c:G.length}; L0.forEach(r=>cnt[rcvSt(r)]++);
   /* 22-Dec: tap a colour in the legend = show only those lines (tap again = all) */
-  const L = RP.f ? L0.filter(r=>rcvSt(r)===RP.f) : L0;
+  const L = RP.f==='c' ? [] : RP.f ? L0.filter(r=>rcvSt(r)===RP.f) : L0, LG = !RP.f || RP.f==='c' ? G : [];
   const legB = (k, l) => `<button class="rpf ${RP.f===k?'on':''}" data-rp="f:${k}"><i class="s-${k}"></i>${l} ${cnt[k]}</button>`;
   const chip = days.slice(0, 12); if (!chip.includes(RP.day)) chip.unshift(RP.day); if (!chip.includes(today)) chip.unshift(today);
   const W_ = rpWhite(), Y_ = rpYellow(), MAX = 400;
   let last = '';
   const body = L.slice(0, MAX).map(r => { let g = '';
     if (q && rpDay(r)!==last) { last = rpDay(r); g = `<tr class="rpday"><td colspan="17">แท็บ ${esc(dFull(last))}</td></tr>`; }
-    return g + (RP.edit===planKey(r) ? rpEditRow(r, W_, Y_) : rpRow(r, W_, Y_)); }).join('');
-  const bar = `<div class="rpbar"><div class="rpdays">${chip.sort().reverse().map(k=>`<button class="${!q&&k===RP.day?'on':''}" data-rp="day:${k}">${k===today?'วันนี้ ':''}${esc(dShort(k))}</button>`).join('')}</div>
+    return g + (RP.edit===planKey(r) ? rpEditRow(r, W_, Y_) : rpRow(r, W_, Y_)); }).join('') + LG.map(r=>rpGhost(r, RP.day)).join('');
+  /* 23-Dec: searched to one PO = one button receives every open line of it in full */
+  const poQ = q && [...new Set(L0.map(r=>String(r.po)))], full1 = Y_ && poQ && poQ.length===1 ? L0.filter(r=>rcvSt(r)==='w') : [];
+  const bar = `${rpRemind()}<div class="rpbar"><div class="rpdays">${chip.sort().reverse().map(k=>`<button class="${!q&&k===RP.day?'on':''}" data-rp="day:${k}">${k===today?'วันนี้ ':''}${esc(dShort(k))}</button>`).join('')}</div>
     <label class="rpdate">วันอื่น <input type="date" id="rp_date" class="inp" value="${esc(RP.day)}"></label>
     <input id="rp_q" class="inp rpq" autocomplete="off" placeholder="ค้นหา PO / รหัส / ชื่อ (ทุกวัน)" value="${esc(RP.q)}">
     <span class="rpdl"><button class="btn sm" data-rp="xl:day">${SV.dl}Excel แท็บนี้</button><button class="btn sm" data-rp="xl:all">${SV.dl}Excel ทุกวัน</button></span></div>
-    <div class="rpleg"><button class="rpf ${RP.f?'':'on'}" data-rp="f:">ทั้งหมด ${L0.length}</button>${legB('w','ยังไม่รับ')}${legB('g','รับครบ')}${legB('a','รับไม่ครบ')}${legB('p','มีปัญหา')}${cnt.x?legB('x','ยกเลิก'):''}
+    <div class="rpleg"><button class="rpf ${RP.f?'':'on'}" data-rp="f:">ทั้งหมด ${L0.length}</button>${legB('w','ยังไม่รับ')}${legB('g','รับครบ')}${legB('a','รับไม่ครบ')}${legB('p','มีปัญหา')}${cnt.x?legB('x','ยกเลิก'):''}${cnt.c?legB('c','ยกไปวันอื่น'):''}${full1.length?`<button class="btn sm pri rpfull" data-rp="fullpo:${esc(poQ[0])}">✓ รับครบทั้ง PO ${esc(poQ[0])} (${full1.length} บรรทัด)</button>`:''}
     <span class="rpwho">${!SY.on ? 'ยังไม่ได้เชื่อม Google Sheet: ดูได้อย่างเดียว' : W_ && Y_ ? 'แก้ได้ทั้งช่องขาวและช่องเหลือง' : W_ ? 'จัดซื้อ: แก้ได้เฉพาะช่องขาว' : Y_ ? 'สโตร์: พิมพ์ช่องเหลืองได้เลย · Enter = แถวถัดไป · บันทึกเองเมื่อออกจากแถว' : 'ดูอย่างเดียว'}</span></div>`;
-  const tbl = L.length ? `<div class="scroll rpscroll"><table class="t rpt"><thead><tr><th class="num">Line</th><th>PO</th><th>Item</th><th>Item Description</th><th class="num">Ordered</th><th>U/M</th><th>Vendor</th><th>Name</th><th>Due Date</th><th>Promise Date</th><th>Remark</th>
+  const tbl = L.length || LG.length ? `<div class="scroll rpscroll"><table class="t rpt"><thead><tr><th class="num">Line</th><th>PO</th><th>Item</th><th>Item Description</th><th class="num">Ordered</th><th>U/M</th><th>Vendor</th><th>Name</th><th>Due Date</th><th>Promise Date</th><th>Remark</th>
       <th class="y">Actual Received</th><th class="y num">QtY</th><th class="y">U/M</th><th class="y">หมายเหตุรับ</th><th>สถานะ</th><th></th></tr></thead><tbody>${body}</tbody></table></div>
       ${L.length > MAX ? `<p class="pempty">แสดง ${MAX} จาก ${L.length} รายการ พิมพ์ค้นหาเพื่อให้แคบลง</p>` : ''}`
     : `<p class="pempty">${L0.length ? 'ไม่มีรายการสถานะนี้ กด ทั้งหมด เพื่อดูทุกรายการ' : q ? `ไม่พบ "${esc(RP.q)}"` : `ไม่มีรายการในแท็บ ${esc(dFull(RP.day))}`}</p>`;
@@ -3914,7 +3946,33 @@ function rpRow(r, W_, Y_){
   return `<tr class="rp-${st}" data-rpk="${esc(k)}"><td class="num">${esc(r.line)}</td><td class="mono nw">${esc(r.po)}</td><td class="mono nw">${esc(r.item||'')}</td>${cut(r.desc,'rpd')}<td class="num">${esc(r.ordered??'')}</td><td>${esc(r.uom||'')}</td>
     <td class="mono">${esc(r.vendor||'')}</td>${cut(r.supplier,'rpn')}<td class="nw">${esc(dShort(r.due))}</td><td class="nw">${esc(dShort(r.promise))}</td>${r.remark ? `<td class="rpc rprm has" title="${esc(r.remark)}"><div>${esc(r.remark)}</div></td>` : '<td class="rprm"></td>'}
     ${yCells}
-    <td class="rpstc"><span class="rpst s-${st}">${RCV_ST[st]}</span>${rpTags(r)}</td><td>${W_ && !RP.busy ? `<button class="btn sm" data-rp="edit:${esc(k)}">แก้</button>` : ''}</td></tr>`;
+    <td class="rpstc"><span class="rpst s-${st}">${RCV_ST[st]}</span>${rpTags(r)}</td><td class="nw">${yc && st==='w' ? `<button class="btn sm rpok" data-rp="full:${esc(k)}" title="รับครบ ${esc(rpLeft(r))} ${esc(r.uom||'')} วันนี้">✓ ครบ</button>` : ''}${W_ && !RP.busy ? `<button class="btn sm" data-rp="edit:${esc(k)}">แก้</button>` : ''}</td></tr>`;
+}
+/* 23-Dec: a line that moved on from this day tab: grey, what was received here (from rcvLog), where it went */
+function rpGhost(r, day){
+  const mv = rpMoves(r).filter(m=>m[0]===day), to = mv.length ? mv[mv.length-1][1] : rpDay(r);
+  const got = String(r.rcvLog||'').split('\n').filter(s=>s.startsWith(day+':')).map(s=>s.slice(day.length+1).trim()).join(' / ');
+  return `<tr class="rp-c"><td class="num">${esc(r.line)}</td><td class="mono nw">${esc(r.po)}</td><td class="mono nw">${esc(r.item||'')}</td><td class="rpc rpd" title="${esc(r.desc||'')}">${esc(r.desc||'')}</td><td class="num">${esc(r.ordered??'')}</td><td>${esc(r.uom||'')}</td>
+    <td class="mono">${esc(r.vendor||'')}</td><td class="rpc rpn">${esc(r.supplier||'')}</td><td class="nw">${esc(dShort(r.due))}</td><td class="nw">${esc(dShort(r.promise))}</td><td class="rprm"></td>
+    <td class="y" colspan="4">${got ? `รับในแท็บนี้: ${esc(got)}` : 'ไม่มา'}</td><td class="rpstc"><span class="rpst s-c">ยกไป ${esc(dShort(to))}</span></td><td><button class="btn sm" data-rp="day:${esc(rpDay(r))}" title="เปิดแท็บที่รายการนี้อยู่ตอนนี้">ดู</button></td></tr>`;
+}
+/* 23-Dec: "รับครบ" = the qty still to come, today, the ordered unit, remark ครบ (queued: works offline) */
+function rpFull(rows){
+  rows = rows.filter(r=>rcvSt(r)==='w'); if (!rows.length) return;
+  const today = isoD(dKey(new Date())), up = rows.map(r=>({...purId(r), rcvDate: today, rcvQty: String(rpLeft(r)), rcvUom: String(r.uom||'').toUpperCase(), rcvNote: 'ครบ'}));
+  rows.forEach(r=>delete RPY[planKey(r)]);
+  if (RP.f==='w') RP.f = '';   /* filter "ยังไม่รับ" would hide the lines just saved */
+  rcvApply(up); queue('poRcv', up); render();
+  toast(`บันทึกรับครบ ${rows.length===1 ? `PO ${rows[0].po} Line ${rows[0].line}` : `${rows.length} บรรทัด`} แล้ว${navigator.onLine ? '' : ' (รอส่งเมื่อเน็ตกลับมา)'}`);
+}
+/* 23-Dec: before the end of the day the store sees how many POs of today's tab are still not saved at all (a line not saved = "did not come" and moves on tomorrow) */
+function rpRemind(){
+  if (!rpYellow()) return '';
+  const now = new Date(), today = dKey(now), mins = now.getHours()*60 + now.getMinutes();
+  if (!isWd(today) || mins < 15*60+30) return '';
+  const pos = [...new Set(rpRows().filter(r=>rpDay(r)===today && rcvSt(r)==='w').map(r=>String(r.po)))];
+  if (!pos.length) return '';
+  return `<div class="rprem ${mins >= 16*60+30 ? 'late' : ''}"><b>วันนี้ยังไม่กดรับ ${pos.length} PO</b><span>ของที่มาแล้วให้กดรับก่อนเลิกงาน (ครบ = กด ✓ ครบ) · ของที่ไม่มาไม่ต้องทำอะไร พรุ่งนี้ระบบยกไปวันทำงานถัดไปเอง</span><button class="btn sm" data-rp="remind">ดูรายการ</button></div>`;
 }
 const RPY = {};   /* yellow cells typed but not saved yet, by planKey */
 function rpY(r){ const k = planKey(r); if (RPY[k]) return RPY[k]; const n = rcvSplit(r.rcvNote);
@@ -3927,7 +3985,7 @@ function rpYInput(t){
     if (!y.d) { y.d = dKey(new Date()); const c = cell('d'); if (c) c.value = y.d; }
     if (!y.u) { y.u = r.uom || ''; const c = cell('u'); if (c) c.value = y.u; }
   }
-  if (f==='q' && ['','ครบ','ขาด','เกิน'].includes(y.k)) { y.k = rcvAuto(t.value, r.ordered); const c = cell('k'); if (c) c.value = y.k; }
+  if (f==='q' && ['','ครบ','ขาด','เกิน'].includes(y.k)) { y.k = rcvAuto(t.value, rpLeft(r)); const c = cell('k'); if (c) c.value = y.k; }
 }
 function rpYSave(k){
   const y = RPY[k], r = rpRows().find(x=>planKey(x)===k); if (!y || !y.dirty || !r) return;
@@ -3967,7 +4025,7 @@ function rpOpen(k){
   const Y_ = rpYellow(), W_ = rpWhite(), pre = Y_ && !W_ && !rcvHas(r);   /* a store login gets today / the ordered qty / U/M filled in; Admin edits stay empty until typed */
   const n = rcvSplit(r.rcvNote), q0 = r.rcvQty!=null && r.rcvQty!=='' ? String(r.rcvQty) : '';   /* 22-Dec v3: received qty never pre-filled */
   RP.edit = k; RP.ed = {line:String(r.line??''), po:r.po||'', item:r.item||'', desc:r.desc||'', ordered:String(r.ordered??''), uom:r.uom||'', vendor:r.vendor||'', supplier:r.supplier||'', due:purIso(r.due), promise:purIso(r.promise), remark:r.remark||'',
-    rcvDate: purIso(r.rcvDate) || (pre ? dKey(new Date()) : ''), rcvQty:q0, rcvUom: r.rcvUom || (pre ? r.uom||'' : ''), rk: n.k || (pre ? rcvAuto(q0, r.ordered) : ''), rt:n.t};
+    rcvDate: purIso(r.rcvDate) || (pre ? dKey(new Date()) : ''), rcvQty:q0, rcvUom: r.rcvUom || (pre ? r.uom||'' : ''), rk: n.k || (pre ? rcvAuto(q0, rpLeft(r)) : ''), rt:n.t};
 }
 async function rpSave(){
   const r = rpRows().find(x=>planKey(x)===RP.edit), e = RP.ed; if (!r || !e || RP.busy) return;
@@ -4023,12 +4081,21 @@ function rpFit(){
   });
 }
 addEventListener('resize', rpFit);
+/* 23-Dec: the end-of-day reminder appears at 15:30 and turns red at 16:30 even when nothing else changes: redraw the home / table every 5 minutes (not while typing) */
+setInterval(()=>{ const a = document.activeElement;
+  if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return; if (document.querySelector('.modal:not([hidden])')) return;
+  if ((S.mode==='staff' && (!W.flow || W.flow==='rplan')) || (S.mode!=='staff' && ['rplan','purch'].includes(S.page))) render(); }, 300000);
 document.addEventListener('click', e => {
   const cc = e.target.closest('td.rpc'); if (cc) { cc.classList.toggle('full'); return; }   /* tap a cut cell = show the whole text (phone has no hover) */
   const el = e.target.closest('[data-rp]'); if (!el) return;
   const s = el.dataset.rp, i = s.indexOf(':'), c = i<0 ? s : s.slice(0,i), a = i<0 ? '' : s.slice(i+1);
   if (c==='day') { RP.day = a; RP.q = ''; RP.edit = ''; }
   else if (c==='f') { RP.f = RP.f===a ? '' : a; RP.edit = ''; }
+  else if (c==='full') { const r = rpRows().find(x=>planKey(x)===a); if (r) rpFull([r]); return; }
+  else if (c==='fullpo') { const ls = rpRows().filter(x=>String(x.po)===a && rcvSt(x)==='w');
+    if (ls.length && confirm(`รับครบ PO ${a} ทั้ง ${ls.length} บรรทัด ตามจำนวนที่ต้องได้รับ วันที่วันนี้?\nบรรทัดที่ขาดหรือมีปัญหา ให้แก้ตัวเลขในตารางหลังกด`)) rpFull(ls); return; }
+  else if (c==='remind') { RP.day = dKey(new Date()); RP.q = ''; RP.f = 'w'; RP.edit = '';
+    if (S.mode==='staff') { sReset(); W.flow = 'rplan'; } else if (!['rplan','purch'].includes(S.page)) { go('rplan'); return; } else if (S.page==='purch') S.tab.purch = 'plan'; }
   else if (c==='edit') { if (RP.edit===a) { RP.edit = ''; RP.ed = null; } else rpOpen(a); }
   else if (c==='cancel') { RP.edit = ''; RP.ed = null; }
   else if (c==='save') { rpSave(); return; }
@@ -4043,7 +4110,7 @@ document.addEventListener('input', e => {
   const t = e.target;
   if (t.dataset && t.dataset.rpy) { rpYInput(t); return; }
   if (t.dataset && t.dataset.rpe && RP.ed) { const f = t.dataset.rpe; RP.ed[f] = t.value;
-    if (f==='rcvQty' && ['','ครบ','ขาด','เกิน'].includes(RP.ed.rk)) { const r = rpRows().find(x=>planKey(x)===RP.edit); if (r) { RP.ed.rk = rcvAuto(t.value, r.ordered); const sl = document.getElementById('rpe_rk'); if (sl) sl.value = RP.ed.rk; } }
+    if (f==='rcvQty' && ['','ครบ','ขาด','เกิน'].includes(RP.ed.rk)) { const r = rpRows().find(x=>planKey(x)===RP.edit); if (r) { RP.ed.rk = rcvAuto(t.value, rpLeft(r)); const sl = document.getElementById('rpe_rk'); if (sl) sl.value = RP.ed.rk; } }
     return; }
   if (t.id==='rp_q') { RP.q = t.value; RP.edit = ''; clearTimeout(RP.qt); RP.qt = setTimeout(()=>{ render(); const i = document.getElementById('rp_q'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 300); }
 });
@@ -4060,15 +4127,96 @@ function purLists(){
   return `<datalist id="purVend">${[...m].map(([v,n])=>`<option value="${esc(v)}">${esc(n)}</option>`).join('')}</datalist><datalist id="purName">${[...new Set(m.values())].map(n=>`<option value="${esc(n)}"></option>`).join('')}</datalist>`;
 }
 
+/* ===== 23-Dec: Purchasing pop-up "ของไม่มาตามนัด" + tab "ต้องตาม" =====
+   Lines the Sheet moved by itself (carryLog, carryAck empty): ตกลง / เปลี่ยนวัน / ยกเลิกรายการ. Problem lines (เกิน / เสียหาย / ผิดรุ่น / อื่นๆ) in red:
+   นัดส่งใหม่ (day + qty still to come) / ปิดเรื่อง / ยกเลิกรายการ. The pop-up comes back every time the page is opened until nothing is left (Sheet action poCarry). */
+const CP = { hide:false, busy:false, ed:{}, sig:'' };
+const cpMoved = r => !r.status && !r.carryAck && rpMoves(r).length>0 && !['g','p'].includes(rcvSt(r));
+const cpProb = r => !r.status && !r.carryAck && rcvSt(r)==='p';
+const cpN = () => PUR.rows.filter(r=>cpMoved(r) || cpProb(r)).length;
+const cpLeft0 = r => rcvSt(r)==='p' && rcvSplit(r.rcvNote).k==='เกิน' ? 0 : rpLeft(r);   /* damaged / wrong model: all of it again; over: nothing to come */
+function cpBody(){
+  const mv = PUR.rows.filter(cpMoved).sort((a,b)=>rpFrom(a).localeCompare(rpFrom(b)) || rpSort(a,b)), pb = PUR.rows.filter(cpProb).sort(rpSort);
+  if (!mv.length && !pb.length) return '<p class="pempty">ไม่มีรายการค้าง ของที่ไม่มาตามนัดและรายการที่มีปัญหาจัดการครบแล้ว</p>';
+  const byDay = {}; mv.forEach(r=>{ (byDay[rpFrom(r)] = byDay[rpFrom(r)] || []).push(r); });
+  const nm = r => `<span class="cpnm"><b class="mono">${esc(r.po)}</b> L${esc(r.line)} · ${r.item ? `<span class="mono">${esc(r.item)}</span> ` : ''}${esc(r.desc||'')}</span>`;
+  const btn = (c, k, l, cls='') => `<button class="btn sm ${cls}" data-cp="${c}:${esc(k)}" ${CP.busy?'disabled':''}>${l}</button>`;
+  const ed = (r, prob) => { const k = planKey(r), e = CP.ed[k]; if (!e) return '';
+    return `<div class="cped">ย้ายไปวันที่ <input type="date" class="inp" data-cpd="${esc(k)}" value="${esc(e.day)}" min="${esc(dKey(new Date()))}">${prob ? ` จำนวนที่ต้องส่งมาใหม่ <input type="number" min="0" step="any" inputmode="decimal" class="inp cpq" data-cpq="${esc(k)}" value="${esc(e.left)}"> ${esc(r.uom||'')}` : ''}
+      ${btn('day', k, 'บันทึก', 'pri')}${btn('close', k, 'ปิด')}</div>`; };
+  const mvRow = r => { const k = planKey(r), prev = rpPrev(r) > 0;
+    return `<div class="cprow">${nm(r)}<span class="cpq0">${prev ? `ขาด เหลือ <b>${esc(rpLeft(r))}</b>` : `ไม่มา ทั้งหมด <b>${esc(rpLeft(r))}</b>`} ${esc(r.uom||'')}</span><span class="cpto">→ ย้ายไป <b>${esc(dShort(rpDay(r)))}</b></span>
+      <span class="cpa">${btn('ok', k, 'ตกลง', 'pri')}${btn('chg', k, 'เปลี่ยนวัน')}${btn('cancel', k, 'ยกเลิกรายการ')}</span>${ed(r, false)}</div>`; };
+  const pbRow = r => { const k = planKey(r);
+    return `<div class="cprow bad">${nm(r)}<span class="cpq0">${esc(r.rcvNote||'')} · รับ ${esc(rpPrev(r) + (+r.rcvQty||0))}/${esc(r.ordered)} ${esc(r.uom||'')}${r.rcvBy?` · ${esc(r.rcvBy)}`:''}</span><span class="cpto">แท็บ ${esc(dShort(rpDay(r)))}</span>
+      <span class="cpa">${btn('chg', k, 'นัดส่งใหม่', 'pri')}${btn('ok', k, 'ปิดเรื่อง')}${btn('cancel', k, 'ยกเลิกรายการ')}</span>${ed(r, true)}</div>`; };
+  return Object.keys(byDay).sort().map(d=>`<div class="cpsec"><h4>ของไม่มาตามนัด ${esc(dShort(d))} · ${byDay[d].length} รายการ</h4>${byDay[d].map(mvRow).join('')}</div>`).join('')
+    + (pb.length ? `<div class="cpsec bad"><h4>มีปัญหา ต้องตาม · ${pb.length} รายการ</h4>${pb.map(pbRow).join('')}</div>` : '');
+}
+function cpFoot(pop){
+  const n = PUR.rows.filter(cpMoved).length;
+  return `<div class="cpfoot">${n ? `<button class="btn pri" data-cp="okall:" ${CP.busy?'disabled':''}>ตกลงทั้งหมด ${n} รายการ (ย้ายตามที่ระบบเลือก)</button>` : ''}${pop ? '<button class="btn" data-cp="later:">ไว้ทีหลัง</button>' : ''}
+    <span class="d">ระบบยกของที่ไม่มาหรือรับไม่ครบไปวันทำงานถัดไปให้เองแล้ว (เสาร์-อาทิตย์ และวันในแท็บ Holidays ของ Sheet ไม่นับ) · ที่นี่แค่ยืนยันหรือเปลี่ยนวัน</span></div>`;
+}
+function cpPop(){
+  let m = document.getElementById('cpModal');
+  const want = SY.on && SY.ok && AUTH.role==='purchasing' && !CP.hide && S.mode!=='staff' && cpN() > 0;
+  if (!want) { if (m) m.hidden = true; return; }
+  if (!m) { m = document.createElement('div'); m.className = 'modal'; m.id = 'cpModal'; m.hidden = true; m.innerHTML = '<div class="mbox cpbox" role="dialog" aria-modal="true" aria-labelledby="cpTitle"></div>'; document.body.appendChild(m); }
+  if (!m.hidden && m.contains(document.activeElement) && /INPUT/.test(document.activeElement.tagName)) return;   /* typing a date: leave it */
+  const sig = cpN() + '|' + CP.busy + '|' + JSON.stringify(CP.ed) + '|' + PUR.rows.filter(r=>cpMoved(r)||cpProb(r)).map(r=>planKey(r)+rpDay(r)+(r.rcvNote||'')).join(',');
+  if (m.hidden || sig !== CP.sig) { CP.sig = sig;
+    m.firstElementChild.innerHTML = `<div class="ph"><h3 id="cpTitle">ของไม่มาตามนัด / มีปัญหา · ${cpN()} รายการ</h3><div class="r"><button class="btn sm" data-cp="later:">ปิด</button></div></div><div class="pb cpb">${cpBody()}</div>${cpFoot(true)}`; }
+  m.hidden = false;
+}
+async function cpPost(rows, msg){
+  if (!rows.length || CP.busy) return;
+  CP.busy = true; render();
+  try {
+    const j = await sheetPost({action:'poCarry', rows: rows.map(x=>({...purId(x.r), act:x.act, day:x.day, left:x.left}))});
+    if (j && j.ok === false) throw new Error(j.msg || 'บันทึกไม่ได้');
+    const tag = (AUTH.user||'web') + ' ' + new Date().toISOString();   /* show the result at once; the next sync brings the Sheet's copy */
+    rows.forEach(x=>{ x.r.carryAck = tag; if (x.act==='cancel') x.r.status = 'cancelled';
+      if (x.act==='day' && x.day) { const from = rpDay(x.r); x.r.carryLog = [x.r.carryLog, from+'>'+x.day].filter(Boolean).join(' '); x.r.planDay = x.day;
+        if (x.left!==undefined && x.left!=='') { x.r.rcvPrev = String(Math.max((+x.r.ordered||0) - (+x.left||0), 0)); ['rcvDate','rcvQty','rcvUom','rcvNote','rcvBy','rcvAt'].forEach(f=>x.r[f]=''); } }
+      delete CP.ed[planKey(x.r)]; });
+    toast(msg);
+    syncNow();
+  } catch(e) { toast(/unknown action/i.test(e.message||'') ? 'Apps Script ยังเป็นโค้ดเก่า: วาง Code.gs ใหม่ แล้ว Deploy > Manage deployments > Edit > New version' : 'บันทึกไม่ได้: ' + (e.message||e)); }
+  finally { CP.busy = false; render(); }
+}
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-cp]'); if (!el) return;
+  const s = el.dataset.cp, i = s.indexOf(':'), c = s.slice(0,i), k = s.slice(i+1), r = PUR.rows.find(x=>planKey(x)===k);
+  if (c==='later') { CP.hide = true; cpPop(); return; }
+  if (c==='okall') { const L = PUR.rows.filter(cpMoved); cpPost(L.map(r=>({r, act:'ok'})), `ยืนยันการย้าย ${L.length} รายการแล้ว`); return; }
+  if (!r) return;
+  if (c==='ok') { cpPost([{r, act:'ok'}], cpProb(r) ? `ปิดเรื่อง PO ${r.po} Line ${r.line} แล้ว` : `ยืนยัน PO ${r.po} Line ${r.line} ย้ายไป ${dShort(rpDay(r))} แล้ว`); return; }
+  if (c==='cancel') { if (confirm(`ยกเลิก PO ${r.po} Line ${r.line}? สโตร์จะไม่เห็นรายการนี้อีก`)) cpPost([{r, act:'cancel'}], `ยกเลิก PO ${r.po} Line ${r.line} แล้ว`); return; }
+  if (c==='chg') { const today = dKey(new Date()); CP.ed[k] = {day: rpDay(r) > today ? rpDay(r) : (isWd(today) ? today : nextWd(today)), left: String(cpLeft0(r))}; if (cpProb(r) || rpDay(r) <= today) CP.ed[k].day = nextWd(today); }
+  else if (c==='close') delete CP.ed[k];
+  else if (c==='day') { const e2 = CP.ed[k] || {}, prob = cpProb(r);
+    if (!e2.day || e2.day < dKey(new Date())) return toast('เลือกวันที่ตั้งแต่วันนี้เป็นต้นไป');
+    if (prob && !(String(e2.left).trim()!=='' && +e2.left>=0)) return toast('ใส่จำนวนที่ต้องส่งมาใหม่');
+    if (!isWd(e2.day) && !confirm(`${dFull(e2.day)} เป็นวันหยุด ย้ายไปวันนี้จริงไหม?`)) return;
+    cpPost([{r, act:'day', day:e2.day, left: prob ? String(+e2.left) : undefined}], `ย้าย PO ${r.po} Line ${r.line} ไป ${dShort(e2.day)} แล้ว`); return; }
+  else return;
+  CP.sig = ''; render();
+});
+document.addEventListener('change', e => { const t = e.target; if (!t.dataset) return;
+  if (t.dataset.cpd && CP.ed[t.dataset.cpd]) CP.ed[t.dataset.cpd].day = t.value;
+  if (t.dataset.cpq && CP.ed[t.dataset.cpq]) CP.ed[t.dataset.cpq].left = t.value; });
+document.addEventListener('input', e => { const t = e.target; if (t.dataset && t.dataset.cpq && CP.ed[t.dataset.cpq]) CP.ed[t.dataset.cpq].left = t.value; });
+
 /* ===== Purchasing page ===== */
 P.purch = () => {
-  const t = ['entry','plan','upload'].includes(S.tab.purch) ? S.tab.purch : (S.tab.purch = 'entry');
+  const t = ['entry','plan','follow','upload'].includes(S.tab.purch) ? S.tab.purch : (S.tab.purch = 'entry');
   const warn = !SY.on ? '<div class="note-bar mock"><b>Not connected</b><span>This page needs the Google Sheet connection. Changes cannot be saved.</span></div>'
     : !purCan() ? '<div class="note-bar mock"><b>View only</b><span>Only Purchasing or Admin accounts can change PO lines.</span></div>' : '';
   return `${head('Purchasing', 'Type PO lines here instead of the receiving plan Excel file. Each save goes to today\'s day tab; the store fills the yellow columns.', `<button class="btn" data-pur="sync">${SV.dl}Refresh</button>`)}
   ${warn}${PUR.msg ? `<div class="note-bar"><b>Done</b><span>${esc(PUR.msg)}</span></div>` : ''}${purLists()}
-  ${tabs('purch', [['entry','Enter PO lines'], ['plan','Receiving plan (by day)'], ['upload','Upload SL8 file (option)']])}
-  ${t==='upload' ? purUpload() : t==='plan' ? rplanView('purch') : purEntry()}`;
+  ${tabs('purch', [['entry','Enter PO lines'], ['plan','Receiving plan (by day)'], ['follow', `ต้องตาม${cpN() ? ` (${cpN()})` : ''}`], ['upload','Upload SL8 file (option)']])}
+  ${t==='upload' ? purUpload() : t==='plan' ? rplanView('purch') : t==='follow' ? panel('ต้องตาม: ของไม่มาตามนัด / รับไม่ครบ / มีปัญหา', `<div class="cpb">${cpBody()}</div>${cpFoot(false)}`, {flush:true}) : purEntry()}`;
 };
 const PF_KEYS = ['po','line','item','desc','ordered','uom','vendor','supplier','due','promise','remark'];
 const purBlank = p => ({po:p?p.po:'', line:'', item:'', desc:'', ordered:'', uom:'', vendor:p?p.vendor:'', supplier:p?p.supplier:'', due:p?p.due:'', promise:p?p.promise:'', remark:'', auto:{}});
@@ -4298,7 +4446,7 @@ function applySheetPlan(rows){
   rows = (rows||[]).filter(x=>x.status!=='cancelled').map(x=>x.status==='closed' && !(+x.rqty>=+x.ordered) ? {...x, rqty:x.ordered} : x);
   const del = new Set(PEND.filter(p=>p.kind==='delPlan').flatMap(p=>p.rows.map(x=>String(x.po).trim())));
   const pend = PEND.filter(p=>p.kind==='addPlan').flatMap(p=>p.rows);
-  const sig = () => M.incomingPlan.map(r=>planKey(r)+'@'+(r.promise||'')+'@'+(r.due||'')+'@'+r.ordered+'@'+(r.status||'')+'@'+(r.printedAt||'')+'@'+(r.rqty||'')+'@'+(r.rcvAt||'')+'@'+(r.rcvQty??'')+'@'+(r.rcvNote||'')+'@'+(r.planDay||'')+'@'+(r.updAt||'')).join(',') + '#' + PUR.rows.map(r=>planKey(r)+(r.status||'')+(r.updAt||'')+(r.rcvAt||'')).join(',');
+  const sig = () => M.incomingPlan.map(r=>planKey(r)+'@'+(r.promise||'')+'@'+(r.due||'')+'@'+r.ordered+'@'+(r.status||'')+'@'+(r.printedAt||'')+'@'+(r.rqty||'')+'@'+(r.rcvAt||'')+'@'+(r.rcvQty??'')+'@'+(r.rcvNote||'')+'@'+(r.planDay||'')+'@'+(r.updAt||'')+'@'+(r.carryLog||'')+'@'+(r.rcvPrev||'')).join(',') + '#' + PUR.rows.map(r=>planKey(r)+(r.status||'')+(r.updAt||'')+(r.rcvAt||'')+(r.carryAck||'')+(r.planDay||'')).join(',');
   const before = sig();
   M.incomingPlan.length = 0;
   addPlan((rows||[]).map(x=>({...x, src: x.src || 'Sheet'})).filter(x=>!del.has(String(x.po).trim())), null, true);
@@ -4347,6 +4495,7 @@ async function syncNow(manual){
     if (j.slot && Array.isArray(j.slot.rows)) { Object.assign(SLOT, {rows:j.slot.rows, pairs:j.slot.pairs||[], src:j.slot.src||'', months:j.slot.months||[], mt:(j.slot.mt||[]).map(Number), at:j.slot.at||j.sh||''}); slotIndex(); slotSave(); changed = true; }
     if (j.itemsAt && j.itemsAt !== SY.itemsAt && IM.rows) { await pullItems(j.itemsAt); changed = true; }
     if (applySheetPlan(j.plan)) changed = true; snapSave(j.plan||[]);
+    if (Array.isArray(j.hol) && JSON.stringify(j.hol) !== JSON.stringify(SY.hol)) { SY.hol = j.hol; try { localStorage.setItem('dss-hol', JSON.stringify(j.hol)); } catch(e) {} changed = true; }   /* 23-Dec: Holidays tab */
     if (Array.isArray(j.reqs) && applyReqs(j.reqs)) changed = true;
     if (j.jobs && Array.isArray(j.jobs.rows)) { jobsApply(j.jobs); changed = true; }
     if (Array.isArray(j.secList) && (JSON.stringify(j.secList) !== JSON.stringify(SECS.list) || SECS.set !== !!j.secSet)) { SECS.list = j.secList; SECS.set = !!j.secSet; try { localStorage.setItem('dss-secs', JSON.stringify(j.secList)); } catch(e) {} changed = true; }
@@ -4736,6 +4885,7 @@ function renderNav(){
 function render(){
   queueMicrotask(sw3dPlace);   /* 3D tab iframe follows the new page */
   queueMicrotask(rpFit);       /* แผนรับเข้า table box fits the screen */
+  queueMicrotask(cpPop);       /* 23-Dec: Purchasing pop-up "ของไม่มาตามนัด" */
   queueMicrotask(ntPage);      /* opened the page a notification was about: clear its count */
   if (purOnly()) { S.mode = 'full'; if (!limPages().includes(S.page)) S.page = 'purch'; }
   if (S.mode!=='staff' && !canSup() && !(limRole() && limPages().includes(S.page))) S.mode = 'staff';
@@ -4965,6 +5115,10 @@ function ntCheck(){
       Object.entries(by).forEach(([po, ls])=>{ const c = {}; ls.forEach(r=>{ const s = RCV_ST[rcvSt(r)]; c[s] = (c[s]||0) + 1; });
         ev.push({k:'rcv', q:po, t:'สโตร์รับเข้าแล้ว', b:`PO ${po} · ` + Object.entries(c).map(([s,n])=>`${s} ${n}`).join(' · ') + (ls[0].rcvBy?` · ${ls[0].rcvBy}`:'')}); }); }
     S0.rcv = now;
+    /* 23-Dec: lines the Sheet moved by itself / new problems = Purchasing has to confirm */
+    const cf = PUR.rows.filter(r=>cpMoved(r) || cpProb(r)).map(planKey);
+    if (S0.cf) { const nw = cf.filter(k=>!S0.cf.includes(k)); if (nw.length) ev.push({k:'rcv', q:'', t:'ของไม่มาตามนัด / มีปัญหา', b:`${nw.length} รายการ รอจัดซื้อยืนยัน (ยกไปวันทำงานถัดไปแล้ว)`}); }
+    S0.cf = cf;
   }
   const d = ntSr();
   if (w.sr && d) {
