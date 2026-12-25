@@ -5,7 +5,7 @@
 <script src="config.js?v=20261208c"></script>
 <meta charset="utf-8">
 <!-- APP VERSION: when you upload new files, change this AND version.json to the same new value (phones then show "มีเวอร์ชันใหม่") -->
-<meta name="app-version" content="20261225b">
+<meta name="app-version" content="20261225c">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1b36">
 <link rel="icon" href="icon-192.png">
@@ -940,14 +940,15 @@ body.appm .modeseg{display:none}
 :is(button,a,input,select):focus-visible{outline:3px solid #8fb0f5;outline-offset:2px}
 @media(max-width:600px){.top{height:auto}}
 @media(min-width:601px) and (max-width:1100px){.modeseg{flex:none}.tmeta{flex:none;margin-left:auto}.tmeta .dt,.tmeta .sh{display:none}}
-/* test-mode bar + watermark (switch: TEST_MODE in the script) */
-.testbar{display:none}
-.testmode .testbar{display:flex;align-items:center;justify-content:center;gap:8px;padding:6px 14px;background:#ffe9a8;border-bottom:1px solid #e8c65a;color:#5c3d00;font-size:13px;font-weight:600;line-height:1.4;text-align:center;flex:none}
-.testbar svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+/* test-mode note, one small spot at the bottom right (switch: TEST_MODE in the script) */
 #testwm{display:none}
-.testmode #testwm{display:block;position:fixed;inset:0;z-index:28;pointer-events:none}
-.locked #testwm{z-index:101}
-@media print{.testbar,#testwm{display:none!important}}
+.testmode #testwm{display:flex;align-items:center;gap:6px;position:fixed;right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:28;pointer-events:none;padding:5px 10px;border-radius:8px;background:rgba(255,255,255,.82);border:1px solid #d5dce6;color:#5a6577;font-size:12px;font-weight:600;line-height:1.4}
+#testwm svg{width:14px;height:14px;flex:none;fill:none;stroke:#a05f00;stroke-width:2;stroke-linejoin:round}
+.testmode.locked #testwm{z-index:101}
+@media(max-width:980px){.testmode.staff:not(.locked) #testwm{bottom:calc(74px + env(safe-area-inset-bottom,0px))}}
+@media(max-width:600px){.testmode #testwm{right:10px;font-size:11px;padding:4px 8px}}
+@media print{#testwm{display:none!important}}
+.tabs{overflow-y:hidden}
 /* login */
 #gate{background:#fff;padding:0;display:flex;align-items:stretch;justify-content:stretch;overflow:auto}
 #gate[hidden]{display:none}
@@ -974,7 +975,7 @@ body.appm .modeseg{display:none}
   .gart{flex:none;min-height:0;padding:16px 20px 12px;gap:4px}.gtag{display:none}
   .gbr img{height:36px}.gbr b{font-size:19px}.gbr span{font-size:13px}
   .gpic{flex:none;height:min(20vh,170px)}
-  .gside{display:contents}.gside .testbar{order:-1}
+  .gside{display:contents}
   #gate .gbox{flex:1 0 auto;max-width:none;margin:0;background:#fff;border-radius:22px 22px 0 0;padding:22px 20px calc(20px + env(safe-area-inset-bottom,0px))}
   #gate .gt{font-size:24px}
 }
@@ -990,7 +991,6 @@ body.appm .modeseg{display:none}
   </aside>
   <div class="scrim" id="scrim"></div>
   <div class="main">
-    <div class="testbar" role="note"></div>
     <header class="top">
       <button class="menu" id="menuBtn" aria-label="Open menu"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
       <img class="tlogo" id="tlogo" alt="Heil Trailer">
@@ -1002,7 +1002,7 @@ body.appm .modeseg{display:none}
     <main class="content" id="view">Loading prototype...</main>
   </div>
 </div>
-<div id="testwm" aria-hidden="true"></div>
+<div id="testwm" role="note"></div>
 <div class="toast" id="toast"></div>
 <div class="modal" id="pvModal" hidden><div class="mbox pvbox"><div class="ph"><h3>ตัวอย่างก่อนพิมพ์ / Print preview</h3><span class="sub" id="pvInfo"></span><div class="r"><button type="button" class="btn sm" id="pvClose">ปิด</button></div></div>
 <div class="tb"><div class="seg" id="pvSeg"></div><span class="pvsize" id="pvSize" hidden></span><span class="sp"></span><button type="button" class="btn pri" id="pvDl">ดาวน์โหลด PDF</button></div>
@@ -1015,15 +1015,11 @@ body.appm .modeseg{display:none}
 {
 const M = window.MOCK;
 const $ = s => document.querySelector(s);
-/* ===== 25-Dec TEST MODE: true = yellow bar + faint watermark on every screen of this page, false = both gone. This is the only switch. ===== */
+/* ===== 25-Dec TEST MODE: true = small note at the bottom right of every screen of this page, false = gone. This is the only switch. ===== */
 const TEST_MODE = true;
-const TEST_MSG = 'ระบบอยู่ในช่วงทดสอบ อาจมีข้อผิดพลาด';
-const testBar = () => TEST_MODE ? `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>${TEST_MSG}` : '';
 if (TEST_MODE) {
   document.body.classList.add('testmode');
-  document.querySelector('.testbar').innerHTML = testBar();
-  const t = (x, y) => `<text x="${x}" y="${y}" font-size="17" font-weight="600" font-family="IBM Plex Sans Thai,Tahoma,sans-serif" fill="#7a8699" fill-opacity=".14">${TEST_MSG}</text>`;
-  document.getElementById('testwm').innerHTML = `<svg width="100%" height="100%"><defs><pattern id="twm" width="430" height="260" patternUnits="userSpaceOnUse" patternTransform="rotate(-24)">${t(0,65)}${t(-215,195)}${t(215,195)}</pattern></defs><rect width="100%" height="100%" fill="url(#twm)"/></svg>`;
+  document.getElementById('testwm').innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>ระบบอยู่ในช่วงทดสอบ อาจมีข้อผิดพลาด';
 }
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -1052,7 +1048,7 @@ NAV.forEach(n => n.items.forEach(i => { GROUP[i[0]] = n.g; TITLE[i[0]] = i[1]; }
    MLABEL = the name shown in the menu and the page title bar. */
 const MENU = [
   {g:'หน้าแรก',         ids:['overview']},
-  {g:'รับเข้า',           ids:['rplan','poprint','tsrc']},
+  {g:'รับเข้า',           ids:['rplan','tsrc']},
   {g:'คลัง',             ids:['putaway','slotting','smartwh']},
   {g:'วัสดุสิ้นเปลือง',     ids:['issuing','cctl','sreq']},
   {g:'จัดซื้อ',           ids:['purch']},
@@ -3601,7 +3597,7 @@ function gateShow(msg){
     g.innerHTML = `<div class="gart"><div class="gbr"><img alt="Heil Trailer" src="${LOGO_DARK}"><div><b>Digital Stock</b><span>ระบบงานสโตร์</span></div></div>
       <svg class="gpic" viewBox="40 0 500 424" aria-hidden="true"><g stroke="#0b1b36" stroke-width="1.5" stroke-linejoin="round"><polygon points="284,171 584,321 334,446 34,296" fill="#122B52"/><polygon points="240,221 284,243 284,202.5 240,180.5" fill="#3D6AD4"/><polygon points="328,221 284,243 284,202.5 328,180.5" fill="#254CAA"/><polygon points="284,158.5 328,180.5 284,202.5 240,180.5" fill="#7299EC"/><polygon points="240,176 284,198 284,157.5 240,135.5" fill="#4A78E0"/><polygon points="328,176 284,198 284,157.5 328,135.5" fill="#2C56BD"/><polygon points="284,113.5 328,135.5 284,157.5 240,135.5" fill="#8FB0F5"/><polygon points="240,131 284,153 284,112.5 240,90.5" fill="#3D6AD4"/><polygon points="328,131 284,153 284,112.5 328,90.5" fill="#254CAA"/><polygon points="284,68.5 328,90.5 284,112.5 240,90.5" fill="#7299EC"/><polygon points="240,86 284,108 284,67.5 240,45.5" fill="#4A78E0"/><polygon points="328,86 284,108 284,67.5 328,45.5" fill="#2C56BD"/><polygon points="284,23.5 328,45.5 284,67.5 240,45.5" fill="#8FB0F5"/><polygon points="290,246 334,268 334,227.5 290,205.5" fill="#4A78E0"/><polygon points="378,246 334,268 334,227.5 378,205.5" fill="#2C56BD"/><polygon points="334,183.5 378,205.5 334,227.5 290,205.5" fill="#8FB0F5"/><polygon points="290,201 334,223 334,182.5 290,160.5" fill="#3D6AD4"/><polygon points="378,201 334,223 334,182.5 378,160.5" fill="#254CAA"/><polygon points="334,138.5 378,160.5 334,182.5 290,160.5" fill="#7299EC"/><polygon points="290,156 334,178 334,137.5 290,115.5" fill="#4A78E0"/><polygon points="378,156 334,178 334,137.5 378,115.5" fill="#2C56BD"/><polygon points="334,93.5 378,115.5 334,137.5 290,115.5" fill="#8FB0F5"/><polygon points="290,111 334,133 334,92.5 290,70.5" fill="#3D6AD4"/><polygon points="378,111 334,133 334,92.5 378,70.5" fill="#254CAA"/><polygon points="334,48.5 378,70.5 334,92.5 290,70.5" fill="#7299EC"/><polygon points="340,271 384,293 384,252.5 340,230.5" fill="#3D6AD4"/><polygon points="428,271 384,293 384,252.5 428,230.5" fill="#254CAA"/><polygon points="384,208.5 428,230.5 384,252.5 340,230.5" fill="#7299EC"/><polygon points="340,226 384,248 384,207.5 340,185.5" fill="#4A78E0"/><polygon points="428,226 384,248 384,207.5 428,185.5" fill="#2C56BD"/><polygon points="384,163.5 428,185.5 384,207.5 340,185.5" fill="#8FB0F5"/><polygon points="340,181 384,203 384,162.5 340,140.5" fill="#e8434b"/><polygon points="428,181 384,203 384,162.5 428,140.5" fill="#a8202a"/><polygon points="384,118.5 428,140.5 384,162.5 340,140.5" fill="#f9a8a3"/><polygon points="390,296 434,318 434,277.5 390,255.5" fill="#4A78E0"/><polygon points="478,296 434,318 434,277.5 478,255.5" fill="#2C56BD"/><polygon points="434,233.5 478,255.5 434,277.5 390,255.5" fill="#8FB0F5"/><polygon points="390,251 434,273 434,232.5 390,210.5" fill="#3D6AD4"/><polygon points="478,251 434,273 434,232.5 478,210.5" fill="#254CAA"/><polygon points="434,188.5 478,210.5 434,232.5 390,210.5" fill="#7299EC"/><polygon points="390,206 434,228 434,187.5 390,165.5" fill="#4A78E0"/><polygon points="478,206 434,228 434,187.5 478,165.5" fill="#2C56BD"/><polygon points="434,143.5 478,165.5 434,187.5 390,165.5" fill="#8FB0F5"/><polygon points="390,161 434,183 434,142.5 390,120.5" fill="#3D6AD4"/><polygon points="478,161 434,183 434,142.5 478,120.5" fill="#254CAA"/><polygon points="434,98.5 478,120.5 434,142.5 390,120.5" fill="#7299EC"/><polygon points="440,321 484,343 484,302.5 440,280.5" fill="#3D6AD4"/><polygon points="528,321 484,343 484,302.5 528,280.5" fill="#254CAA"/><polygon points="484,258.5 528,280.5 484,302.5 440,280.5" fill="#7299EC"/><polygon points="440,276 484,298 484,257.5 440,235.5" fill="#4A78E0"/><polygon points="528,276 484,298 484,257.5 528,235.5" fill="#2C56BD"/><polygon points="484,213.5 528,235.5 484,257.5 440,235.5" fill="#8FB0F5"/><polygon points="190,246 234,268 234,227.5 190,205.5" fill="#4A78E0"/><polygon points="278,246 234,268 234,227.5 278,205.5" fill="#2C56BD"/><polygon points="234,183.5 278,205.5 234,227.5 190,205.5" fill="#8FB0F5"/><polygon points="190,201 234,223 234,182.5 190,160.5" fill="#3D6AD4"/><polygon points="278,201 234,223 234,182.5 278,160.5" fill="#254CAA"/><polygon points="234,138.5 278,160.5 234,182.5 190,160.5" fill="#7299EC"/><polygon points="190,156 234,178 234,137.5 190,115.5" fill="#4A78E0"/><polygon points="278,156 234,178 234,137.5 278,115.5" fill="#2C56BD"/><polygon points="234,93.5 278,115.5 234,137.5 190,115.5" fill="#8FB0F5"/><polygon points="190,111 234,133 234,92.5 190,70.5" fill="#3D6AD4"/><polygon points="278,111 234,133 234,92.5 278,70.5" fill="#254CAA"/><polygon points="234,48.5 278,70.5 234,92.5 190,70.5" fill="#7299EC"/><polygon points="240,271 284,293 284,252.5 240,230.5" fill="#3D6AD4"/><polygon points="328,271 284,293 284,252.5 328,230.5" fill="#254CAA"/><polygon points="284,208.5 328,230.5 284,252.5 240,230.5" fill="#7299EC"/><polygon points="240,226 284,248 284,207.5 240,185.5" fill="#4A78E0"/><polygon points="328,226 284,248 284,207.5 328,185.5" fill="#2C56BD"/><polygon points="284,163.5 328,185.5 284,207.5 240,185.5" fill="#8FB0F5"/><polygon points="240,181 284,203 284,162.5 240,140.5" fill="#e8434b"/><polygon points="328,181 284,203 284,162.5 328,140.5" fill="#a8202a"/><polygon points="284,118.5 328,140.5 284,162.5 240,140.5" fill="#f9a8a3"/><polygon points="290,296 334,318 334,277.5 290,255.5" fill="#4A78E0"/><polygon points="378,296 334,318 334,277.5 378,255.5" fill="#2C56BD"/><polygon points="334,233.5 378,255.5 334,277.5 290,255.5" fill="#8FB0F5"/><polygon points="290,251 334,273 334,232.5 290,210.5" fill="#3D6AD4"/><polygon points="378,251 334,273 334,232.5 378,210.5" fill="#254CAA"/><polygon points="334,188.5 378,210.5 334,232.5 290,210.5" fill="#7299EC"/><polygon points="290,206 334,228 334,187.5 290,165.5" fill="#4A78E0"/><polygon points="378,206 334,228 334,187.5 378,165.5" fill="#2C56BD"/><polygon points="334,143.5 378,165.5 334,187.5 290,165.5" fill="#8FB0F5"/><polygon points="340,321 384,343 384,302.5 340,280.5" fill="#3D6AD4"/><polygon points="428,321 384,343 384,302.5 428,280.5" fill="#254CAA"/><polygon points="384,258.5 428,280.5 384,302.5 340,280.5" fill="#7299EC"/><polygon points="340,276 384,298 384,257.5 340,235.5" fill="#4A78E0"/><polygon points="428,276 384,298 384,257.5 428,235.5" fill="#2C56BD"/><polygon points="384,213.5 428,235.5 384,257.5 340,235.5" fill="#8FB0F5"/><polygon points="390,346 434,368 434,327.5 390,305.5" fill="#4A78E0"/><polygon points="478,346 434,368 434,327.5 478,305.5" fill="#2C56BD"/><polygon points="434,283.5 478,305.5 434,327.5 390,305.5" fill="#8FB0F5"/><polygon points="390,301 434,323 434,282.5 390,260.5" fill="#3D6AD4"/><polygon points="478,301 434,323 434,282.5 478,260.5" fill="#254CAA"/><polygon points="434,238.5 478,260.5 434,282.5 390,260.5" fill="#7299EC"/><polygon points="140,271 184,293 184,252.5 140,230.5" fill="#3D6AD4"/><polygon points="228,271 184,293 184,252.5 228,230.5" fill="#254CAA"/><polygon points="184,208.5 228,230.5 184,252.5 140,230.5" fill="#7299EC"/><polygon points="140,226 184,248 184,207.5 140,185.5" fill="#4A78E0"/><polygon points="228,226 184,248 184,207.5 228,185.5" fill="#2C56BD"/><polygon points="184,163.5 228,185.5 184,207.5 140,185.5" fill="#8FB0F5"/><polygon points="140,181 184,203 184,162.5 140,140.5" fill="#3D6AD4"/><polygon points="228,181 184,203 184,162.5 228,140.5" fill="#254CAA"/><polygon points="184,118.5 228,140.5 184,162.5 140,140.5" fill="#7299EC"/><polygon points="190,296 234,318 234,277.5 190,255.5" fill="#4A78E0"/><polygon points="278,296 234,318 234,277.5 278,255.5" fill="#2C56BD"/><polygon points="234,233.5 278,255.5 234,277.5 190,255.5" fill="#8FB0F5"/><polygon points="190,251 234,273 234,232.5 190,210.5" fill="#3D6AD4"/><polygon points="278,251 234,273 234,232.5 278,210.5" fill="#254CAA"/><polygon points="234,188.5 278,210.5 234,232.5 190,210.5" fill="#7299EC"/><polygon points="190,206 234,228 234,187.5 190,165.5" fill="#4A78E0"/><polygon points="278,206 234,228 234,187.5 278,165.5" fill="#2C56BD"/><polygon points="234,143.5 278,165.5 234,187.5 190,165.5" fill="#8FB0F5"/><polygon points="240,321 284,343 284,302.5 240,280.5" fill="#3D6AD4"/><polygon points="328,321 284,343 284,302.5 328,280.5" fill="#254CAA"/><polygon points="284,258.5 328,280.5 284,302.5 240,280.5" fill="#7299EC"/><polygon points="240,276 284,298 284,257.5 240,235.5" fill="#4A78E0"/><polygon points="328,276 284,298 284,257.5 328,235.5" fill="#2C56BD"/><polygon points="284,213.5 328,235.5 284,257.5 240,235.5" fill="#8FB0F5"/><polygon points="290,346 334,368 334,327.5 290,305.5" fill="#4A78E0"/><polygon points="378,346 334,368 334,327.5 378,305.5" fill="#2C56BD"/><polygon points="334,283.5 378,305.5 334,327.5 290,305.5" fill="#8FB0F5"/><polygon points="290,301 334,323 334,282.5 290,260.5" fill="#e8434b"/><polygon points="378,301 334,323 334,282.5 378,260.5" fill="#a8202a"/><polygon points="334,238.5 378,260.5 334,282.5 290,260.5" fill="#f9a8a3"/><polygon points="340,371 384,393 384,352.5 340,330.5" fill="#3D6AD4"/><polygon points="428,371 384,393 384,352.5 428,330.5" fill="#254CAA"/><polygon points="384,308.5 428,330.5 384,352.5 340,330.5" fill="#7299EC"/><polygon points="90,296 134,318 134,277.5 90,255.5" fill="#4A78E0"/><polygon points="178,296 134,318 134,277.5 178,255.5" fill="#2C56BD"/><polygon points="134,233.5 178,255.5 134,277.5 90,255.5" fill="#8FB0F5"/><polygon points="90,251 134,273 134,232.5 90,210.5" fill="#e8434b"/><polygon points="178,251 134,273 134,232.5 178,210.5" fill="#a8202a"/><polygon points="134,188.5 178,210.5 134,232.5 90,210.5" fill="#f9a8a3"/><polygon points="140,321 184,343 184,302.5 140,280.5" fill="#3D6AD4"/><polygon points="228,321 184,343 184,302.5 228,280.5" fill="#254CAA"/><polygon points="184,258.5 228,280.5 184,302.5 140,280.5" fill="#7299EC"/><polygon points="140,276 184,298 184,257.5 140,235.5" fill="#4A78E0"/><polygon points="228,276 184,298 184,257.5 228,235.5" fill="#2C56BD"/><polygon points="184,213.5 228,235.5 184,257.5 140,235.5" fill="#8FB0F5"/><polygon points="190,346 234,368 234,327.5 190,305.5" fill="#4A78E0"/><polygon points="278,346 234,368 234,327.5 278,305.5" fill="#2C56BD"/><polygon points="234,283.5 278,305.5 234,327.5 190,305.5" fill="#8FB0F5"/><polygon points="240,371 284,393 284,352.5 240,330.5" fill="#3D6AD4"/><polygon points="328,371 284,393 284,352.5 328,330.5" fill="#254CAA"/><polygon points="284,308.5 328,330.5 284,352.5 240,330.5" fill="#7299EC"/></g></svg>
       <div class="gtag"><b>รู้ว่าของอยู่ไหน<br>รู้ว่าอะไรยังไม่มา</b><span>รับเข้า จัดเก็บ เบิก และติดตามของในที่เดียว</span></div></div>
-      <div class="gside">${TEST_MODE ? `<div class="testbar" role="note">${testBar()}</div>` : ''}<form class="gbox" autocomplete="on"><div class="gt">เข้าสู่ระบบ</div><div class="gs">ใส่ชื่อผู้ใช้และรหัสผ่านเพื่อเข้าใช้งาน</div>
+      <div class="gside"><form class="gbox" autocomplete="on"><div class="gt">เข้าสู่ระบบ</div><div class="gs">ใส่ชื่อผู้ใช้และรหัสผ่านเพื่อเข้าใช้งาน</div>
       <label for="gus">ชื่อผู้ใช้</label><input id="gus" type="text" placeholder="กรอกชื่อผู้ใช้" autocomplete="username" autocapitalize="characters" spellcheck="false">
       <label for="gpw">รหัสผ่าน</label><div class="gpwb"><input id="gpw" type="password" placeholder="กรอกรหัสผ่าน" autocomplete="current-password"><button type="button" id="gsee" aria-pressed="false">แสดง</button></div>
       <div id="gmsg" class="gm" role="alert"></div><button type="submit" class="gok">เข้าสู่ระบบ</button>
