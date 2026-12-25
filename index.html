@@ -5,7 +5,7 @@
 <script src="config.js?v=20261208c"></script>
 <meta charset="utf-8">
 <!-- APP VERSION: when you upload new files, change this AND version.json to the same new value (phones then show "มีเวอร์ชันใหม่") -->
-<meta name="app-version" content="20261225c">
+<meta name="app-version" content="20261225d">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1b36">
 <link rel="icon" href="icon-192.png">
@@ -21,10 +21,10 @@
 /* VOICE work: enterprise warehouse software used on the shop floor
    IDEA a real WMS console: fixed navy sidebar, dense tables, one status language
    PICTURE dashboard process-flow strip linking Receiving > Put-away > Issuing > SL8
-   COLOUR white panels on light gray, navy #14284b, action blue, green/amber/red status only
+   COLOUR white panels on light gray, navy #0b1b36, action blue, green/amber/red status only
    TYPE IBM Plex Sans + Plex Mono for codes
    LAYOUT sidebar 232px + sticky top bar; content grids collapse under 980px, sidebar becomes a drawer */
-:root{color-scheme:light;--navy:#14284b;--navy2:#1e3a68;--navy3:#2b4c82;--blue:#1f56b8;--bg:#f2f4f7;--panel:#fff;--line:#dde2ea;--line2:#eef1f5;--ink:#141d2b;--mut:#5a6577;--g:#1d8049;--gb:#e5f3ea;--a:#a05f00;--ab:#fdf1d8;--r:#c0352b;--rb:#fbe8e6;--bl:#1f56b8;--blb:#e7eefb;--gr:#5a6577;--grb:#eef0f4}
+:root{color-scheme:light;--navy:#0b1b36;--navy2:#1e3a68;--navy3:#2b4c82;--blue:#1f4fd8;--bg:#f2f4f7;--panel:#fff;--line:#dde2ea;--line2:#eef1f5;--ink:#141d2b;--mut:#5a6577;--g:#1d8049;--gb:#e5f3ea;--a:#a05f00;--ab:#fdf1d8;--r:#c0352b;--rb:#fbe8e6;--bl:#1f4fd8;--blb:#e7eefb;--gr:#5a6577;--grb:#eef0f4}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "IBM Plex Sans","IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip}
@@ -267,7 +267,7 @@ body.staff .content{background:#eef1f5}
 .shello h2{font-size:30px;margin:6px 0 2px}.shello p{margin:0;color:var(--mut);font-size:16px}
 .sdel{border:1.5px solid #f3c1bc;background:#fdecea;border-radius:12px;padding:14px;margin-top:14px;display:flex;flex-direction:column;gap:6px}.sdel span{color:#7a2a24;font-size:14px}.sdelb{display:flex;gap:10px;margin-top:6px}.sdelb .sbtn{flex:1}.sbtn.danger{background:#b3261e;color:#fff;border-color:#b3261e}
 .slink{display:block;margin:18px auto 0;background:none;border:0;color:#b3261e;font:600 15px inherit;font-family:inherit;text-decoration:underline;cursor:pointer}
-.sdays{display:flex;gap:8px;flex-wrap:wrap;margin:-4px 0 14px}.sdays button{font:inherit;font-size:15px;padding:10px 14px;border-radius:10px;border:1.5px solid #c9d3e3;background:#fff;cursor:pointer}.sdays button.on{background:#1f56b8;color:#fff;border-color:#1f56b8}
+.sdays{display:flex;gap:8px;flex-wrap:wrap;margin:-4px 0 14px}.sdays button{font:inherit;font-size:15px;padding:10px 14px;border-radius:10px;border:1.5px solid #c9d3e3;background:#fff;cursor:pointer}.sdays button.on{background:#1f4fd8;color:#fff;border-color:#1f4fd8}
 .stiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .stile{border:0;border-radius:14px;background:var(--c);color:#fff;padding:22px 20px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:2px;min-height:170px;box-shadow:0 2px 0 rgba(0,0,0,.15)}
 .stile:active{transform:translateY(1px)}
@@ -303,7 +303,7 @@ body.staff .content{background:#eef1f5}
 .qprint:active,.qsz:active,.qtabs button:active{transform:translateY(1px)}
 .qnote{margin:-4px 0 0;font-size:13px;color:var(--mut);text-align:center}
 .qlinks{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px;border-top:1px solid var(--line);padding-top:10px}
-.qlinks a,.qlinks button{border:0;background:none;padding:8px 2px;font:inherit;font-size:14px;font-weight:600;color:#1f56b8;text-decoration:none;cursor:pointer}
+.qlinks a,.qlinks button{border:0;background:none;padding:8px 2px;font:inherit;font-size:14px;font-weight:600;color:#1f4fd8;text-decoration:none;cursor:pointer}
 @media(max-width:759px){.qprint{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:5;box-shadow:0 6px 18px rgba(20,40,75,.3)}}
 @media(min-width:760px){.qbody{flex-direction:row;align-items:stretch;padding:20px;gap:22px}.qprev{flex:0 0 300px;align-items:center}.qposter{width:250px}.qside{flex:1;justify-content:center}}
 .snote{background:#fff7e6;border:1px solid #f0d9a6;color:#6d4500;border-radius:10px;padding:12px 14px;font-size:16px}
@@ -403,11 +403,11 @@ body.staff .tlogo{display:block}
 .scrim{display:none}
 .modal{position:fixed;inset:0;background:rgba(10,20,40,.4);z-index:70;display:grid;place-items:center;padding:16px}
 .modal[hidden]{display:none}
-.srowx.snew{outline:3px solid #2e9d5b;border-radius:14px}.sown{display:inline-block;background:#1f56b8;color:#fff;font-size:12px;font-family:inherit;padding:1px 8px;border-radius:999px;vertical-align:middle;margin-left:6px}
-.shits{display:flex;flex-direction:column;gap:8px;background:#f2f6fd;border:1.5px solid #c9d8f2;border-radius:14px;padding:12px}.shits>b{font-size:15px}.sclear{border:0;background:none;color:#1f56b8;font-size:14px;cursor:pointer;padding:4px}
+.srowx.snew{outline:3px solid #2e9d5b;border-radius:14px}.sown{display:inline-block;background:#1f4fd8;color:#fff;font-size:12px;font-family:inherit;padding:1px 8px;border-radius:999px;vertical-align:middle;margin-left:6px}
+.shits{display:flex;flex-direction:column;gap:8px;background:#f2f6fd;border:1.5px solid #c9d8f2;border-radius:14px;padding:12px}.shits>b{font-size:15px}.sclear{border:0;background:none;color:#1f4fd8;font-size:14px;cursor:pointer;padding:4px}
 .sdelb{display:flex;flex-direction:column;gap:8px;margin-top:10px}
 .camrow{display:flex;gap:8px;align-items:stretch}.camrow input{flex:1;min-width:0}
-.scam{flex:0 0 auto;width:64px;border:1.5px solid #1f56b8;background:#1f56b8;color:#fff;border-radius:10px;font-size:26px;cursor:pointer}
+.scam{flex:0 0 auto;width:64px;border:1.5px solid #1f4fd8;background:#1f4fd8;color:#fff;border-radius:10px;font-size:26px;cursor:pointer}
 #camOv{position:fixed;inset:0;background:rgba(10,20,40,.75);z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px}#camOv[hidden]{display:none}
 .camBox{background:#fff;border-radius:16px;padding:14px;width:min(520px,100%);display:flex;flex-direction:column;gap:10px}
 .camHead{display:flex;justify-content:space-between;align-items:center}.camHead b{font-size:18px}.camHead button{border:0;background:#eef1f6;border-radius:8px;width:40px;height:40px;font-size:18px;cursor:pointer}
@@ -434,8 +434,8 @@ body.staff .tlogo{display:block}
 .psh-n{background:#fff4dc;color:#7a4300;border-radius:10px;padding:10px 12px;font-size:15px;font-weight:600}.psh-n.bad{background:#fde4e2;color:#8f1c14}
 .psh-loc{background:#eaf6ee;border:2px solid #1f8a4c;border-radius:14px;padding:12px;text-align:center}.psh-loc span{display:block;font-size:14px;color:#3d5a48}.psh-loc b{font-size:38px;line-height:1.15;color:#0f4d28;overflow-wrap:anywhere}
 .psh-multi .psh-ml{display:flex;flex-direction:column;gap:8px;margin-top:6px}.psh-multi .psh-ml button{position:relative;min-height:60px;border-radius:12px;border:2px solid #b9c4d6;background:#fff;color:#0f4d28;font-size:30px;font-weight:700;line-height:1.15;padding:6px 40px;overflow-wrap:anywhere;cursor:pointer}.psh-multi .psh-ml button.on{border-color:#1f8a4c;background:#d5efdd}.psh-multi .psh-ml button.on::after{content:"\2713";position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:24px;color:#1f8a4c}.psh-op{display:flex;flex-wrap:wrap;gap:8px}.psh-op button{min-height:44px;padding:0 14px;border-radius:10px;border:1.5px solid #b9c4d6;background:#fff;color:inherit;font:600 16px 'IBM Plex Mono',monospace;cursor:pointer}.psh-op button.on{border-color:#1f8a4c;background:#eaf6ee}
-.psh input{width:100%;box-sizing:border-box;min-height:56px;font-size:24px;font-weight:700;border:2px solid #1f56b8;border-radius:12px;padding:0 14px;text-transform:uppercase}
-.psh-lk{border:0;background:none;color:#1f56b8;font:600 16px inherit;font-family:inherit;min-height:44px;cursor:pointer;text-decoration:underline}
+.psh input{width:100%;box-sizing:border-box;min-height:56px;font-size:24px;font-weight:700;border:2px solid #1f4fd8;border-radius:12px;padding:0 14px;text-transform:uppercase}
+.psh-lk{border:0;background:none;color:#1f4fd8;font:600 16px inherit;font-family:inherit;min-height:44px;cursor:pointer;text-decoration:underline}
 .psh-h{font-size:14px;color:#4b5565;min-height:18px}.psh-h.bad{color:#b3261e;font-weight:600}
 .ctop{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:max(12px,env(safe-area-inset-top)) 14px 12px}
 .ccnt{background:rgba(0,0,0,.55);color:#fff;border-radius:999px;padding:6px 16px;display:flex;align-items:baseline;gap:6px}.ccnt b{font-size:26px;line-height:1}.ccnt span{font-size:14px;opacity:.85}
@@ -445,22 +445,22 @@ body.staff .tlogo{display:block}
 .camStat.ok{background:#15803d}.camStat.warn{background:#b45309}.camStat.bad{background:#b91c1c}
 /* 14-Dec put-away: after a scan the location is shown big so staff see where the box goes */
 .camStat.big{white-space:normal;border-radius:18px;padding:10px 18px 12px;min-width:min(80vw,320px)}.cloc{display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.2}.cloc span{font-size:14px;opacity:.9}.cloc b{font-size:40px;letter-spacing:.02em}.cloc i{font-style:normal;font-size:13px;opacity:.9;max-width:80vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#camNote{background:#fff;color:#14284b}#camNote[hidden]{display:none}
-.pnw{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pnw button{border:2px solid #d5dbe5;background:#fff;border-radius:12px;padding:12px 8px;font:600 15px inherit;font-family:inherit;cursor:pointer;color:#141d2b}.pnw button.on{border-color:#1f56b8;background:#eef3fc;color:#1f56b8}
+#camNote{background:#fff;color:#0b1b36}#camNote[hidden]{display:none}
+.pnw{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pnw button{border:2px solid #d5dbe5;background:#fff;border-radius:12px;padding:12px 8px;font:600 15px inherit;font-family:inherit;cursor:pointer;color:#141d2b}.pnw button.on{border-color:#1f4fd8;background:#eef3fc;color:#1f4fd8}
 /* 14-Dec: edit sheet fields, staff put-away history, supervisor stored list */
 .pnf{display:grid;grid-template-columns:1.4fr 1fr;gap:10px}.pnf label{font-size:15px;font-weight:600;display:flex;flex-direction:column;gap:4px}.pnf input{width:100%;box-sizing:border-box}.pnh{font-size:13px;color:#a05f00;min-height:0}
-.shseg{display:grid;grid-template-columns:1fr 1fr;background:#e7ebf2;border-radius:12px;padding:4px;gap:4px}.shseg button{border:0;background:transparent;border-radius:9px;padding:11px 6px;font:600 15px inherit;font-family:inherit;color:#3b4658;cursor:pointer}.shseg button.on{background:#fff;color:#14284b;box-shadow:0 1px 3px rgba(0,0,0,.12)}
-.shbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.shbar .shseg{flex:1;min-width:200px}.shme{border:2px solid #d5dbe5;background:#fff;border-radius:12px;padding:10px 12px;font:600 14px inherit;font-family:inherit;cursor:pointer;color:#3b4658}.shme.on{border-color:#1f56b8;background:#eef3fc;color:#1f56b8}
+.shseg{display:grid;grid-template-columns:1fr 1fr;background:#e7ebf2;border-radius:12px;padding:4px;gap:4px}.shseg button{border:0;background:transparent;border-radius:9px;padding:11px 6px;font:600 15px inherit;font-family:inherit;color:#3b4658;cursor:pointer}.shseg button.on{background:#fff;color:#0b1b36;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.shbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.shbar .shseg{flex:1;min-width:200px}.shme{border:2px solid #d5dbe5;background:#fff;border-radius:12px;padding:10px 12px;font:600 14px inherit;font-family:inherit;cursor:pointer;color:#3b4658}.shme.on{border-color:#1f4fd8;background:#eef3fc;color:#1f4fd8}
 .shq{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:16px;font-family:inherit}
 .shempty{text-align:center;color:var(--mut);padding:24px 8px}
 .srow .shm{display:block;font-size:13px;margin-top:2px}
-.sed{margin-top:6px;border:1.5px solid #c9d1dd;background:#fff;border-radius:10px;padding:6px 10px;font:600 14px inherit;font-family:inherit;color:#1f56b8;cursor:pointer;white-space:nowrap}
-.tg{display:inline-block;font-size:12px;font-weight:600;border-radius:6px;padding:1px 6px;margin-left:4px;vertical-align:middle}.tg.ed{background:#e6eefc;color:#1f56b8}.tg.bad{background:#fbe8e6;color:#c0352b}
-.pwt td{vertical-align:middle}.pwt tr.pwday td{background:#f3f6fa;font-weight:700;color:#14284b;padding:7px 12px;font-size:13px}
+.sed{margin-top:6px;border:1.5px solid #c9d1dd;background:#fff;border-radius:10px;padding:6px 10px;font:600 14px inherit;font-family:inherit;color:#1f4fd8;cursor:pointer;white-space:nowrap}
+.tg{display:inline-block;font-size:12px;font-weight:600;border-radius:6px;padding:1px 6px;margin-left:4px;vertical-align:middle}.tg.ed{background:#e6eefc;color:#1f4fd8}.tg.bad{background:#fbe8e6;color:#c0352b}
+.pwt td{vertical-align:middle}.pwt tr.pwday td{background:#f3f6fa;font-weight:700;color:#0b1b36;padding:7px 12px;font-size:13px}
 .pwi b{display:block;font-weight:600}.pwi .mono{font-size:12.5px;color:var(--mut)}
 .pwl{font-weight:700;font-size:15px}.pwl.mm{background:#fdf1d8;border-radius:6px;padding:2px 6px}.pwsys{display:block;font-size:12px;color:#a05f00;margin-top:2px}
-.pwe{border:1px solid var(--line);background:#fff;border-radius:8px;width:34px;height:30px;font-size:15px;cursor:pointer;color:#1f56b8}.pwe:hover{background:#eef3fc}
-.btn.on{background:#eef3fc;border-color:#1f56b8;color:#1f56b8}
+.pwe{border:1px solid var(--line);background:#fff;border-radius:8px;width:34px;height:30px;font-size:15px;cursor:pointer;color:#1f4fd8}.pwe:hover{background:#eef3fc}
+.btn.on{background:#eef3fc;border-color:#1f4fd8;color:#1f4fd8}
 
 .crow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .cchip{border:0;background:rgba(255,255,255,.16);color:#fff;border-radius:999px;height:38px;padding:0 14px;font:600 13px inherit;font-family:inherit;cursor:pointer;backdrop-filter:blur(4px)}.cchip:disabled{opacity:.35}
@@ -489,12 +489,12 @@ body.staff .tlogo{display:block}
 .slhint{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-radius:10px;padding:8px 10px;font-size:13.5px;background:#f4f5f8;border-left:5px solid #b3bac6}.slhint.slA{background:#eaf2fd;border-left-color:#1f6fd6}.slhint.slB{background:#fff2e5;border-left-color:#f2851f}.slhint .slc{font-size:12.5px}
 .ovc.slA{border-top:5px solid #1f6fd6}.ovc.slB{border-top:5px solid #f2851f}.ovc.slC{border-top:5px solid #b3bac6}
 .ovc.slA .ovn{color:#1f6fd6}.ovc.slB .ovn{color:#c9650a}.ovc.slC .ovn{color:#5f6878}
-.slhero{display:flex;gap:14px;align-items:center;margin-bottom:6px}.slhero>b{font-size:44px;line-height:1;color:#1f56b8;font-weight:800;flex:none}.slhero span{font-size:15px;color:var(--ink);min-width:0;flex:1}.slhero small{color:var(--mut);font-size:12.5px}
+.slhero{display:flex;gap:14px;align-items:center;margin-bottom:6px}.slhero>b{font-size:44px;line-height:1;color:#1f4fd8;font-weight:800;flex:none}.slhero span{font-size:15px;color:var(--ink);min-width:0;flex:1}.slhero small{color:var(--mut);font-size:12.5px}
 .sldonuts{display:grid;grid-template-columns:1fr 1fr;gap:10px}.sldonuts figure{margin:0;text-align:center}.sldonuts figcaption{font-size:13px;color:var(--mut);margin-top:-4px}
-.sldonut{width:100%;max-width:190px}.sldc{font-size:26px;font-weight:800;fill:#14284b}.slds{font-size:11px;fill:#5b6577}
+.sldonut{width:100%;max-width:190px}.sldc{font-size:26px;font-weight:800;fill:#0b1b36}.slds{font-size:11px;fill:#5b6577}
 .slhov{cursor:default}.sldonut .slhov:hover{stroke-width:28}
 .sllegend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--mut);margin-top:8px}.sllegend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
-.slpar svg{width:100%;height:auto;display:block}.slgrid{stroke:#e6eaf0;stroke-width:1}.slax{font-size:10.5px;fill:#7a8496}.slref{stroke:#14284b;stroke-width:1.2;stroke-dasharray:4 3}.slann{font-size:12.5px;font-weight:700;fill:#14284b}.slx{stroke:#14284b;stroke-width:1;opacity:.5}
+.slpar svg{width:100%;height:auto;display:block}.slgrid{stroke:#e6eaf0;stroke-width:1}.slax{font-size:10.5px;fill:#7a8496}.slref{stroke:#0b1b36;stroke-width:1.2;stroke-dasharray:4 3}.slann{font-size:12.5px;font-weight:700;fill:#0b1b36}.slx{stroke:#0b1b36;stroke-width:1;opacity:.5}
 .slbars{display:flex;flex-direction:column;gap:6px}.slbr{display:grid;grid-template-columns:22px minmax(120px,38%) 1fr 44px;gap:8px;align-items:center;font-size:12.5px}
 .slbars .slbr:not(:has(.sln)){grid-template-columns:minmax(110px,30%) 1fr 36px}
 .sln{color:var(--mut);text-align:right}.sll{display:flex;flex-direction:column;min-width:0}.sll small{color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -580,33 +580,33 @@ body.staff .tlogo{display:block}
 }
 .fcmon{width:100%;height:auto;display:block}.fcsp{width:120px;height:30px;display:block}
 .fcm{font-size:12px;font-weight:600}.fcup{color:#b3261e;font-weight:800}.fcdn{color:#1f6fd6;font-weight:800}
-#ctip{position:fixed;z-index:10000;background:#14284b;color:#fff;font-size:12.5px;line-height:1.45;padding:7px 10px;border-radius:8px;max-width:280px;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.2)}#ctip span{opacity:.8}
+#ctip{position:fixed;z-index:10000;background:#0b1b36;color:#fff;font-size:12.5px;line-height:1.45;padding:7px 10px;border-radius:8px;max-width:280px;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.2)}#ctip span{opacity:.8}
 @media (max-width:600px){.slbr{grid-template-columns:18px minmax(90px,42%) 1fr 36px;gap:6px}.slhero>b{font-size:36px}}
-.slbar{display:inline-block;width:90px;height:8px;background:#eef1f6;border-radius:4px;overflow:hidden;vertical-align:middle}.slbar span{display:block;height:100%;background:#1f56b8}
+.slbar{display:inline-block;width:90px;height:8px;background:#eef1f6;border-radius:4px;overflow:hidden;vertical-align:middle}.slbar span{display:block;height:100%;background:#1f4fd8}
 .rxbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 12px}
 .rxbar .inp.wide{flex:1;min-width:220px;max-width:420px}
 tr[data-q][hidden],.rxitem[hidden]{display:none}
 .rxdraw{position:fixed;inset:0;z-index:70;background:rgba(15,25,45,.38);display:flex;justify-content:flex-end}
 .rxin{width:min(460px,100%);height:100%;overflow:auto;background:#fff;padding:18px 20px 30px;box-shadow:-8px 0 24px rgba(0,0,0,.18)}
 .rxtop{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.rxtop h2{margin:2px 0 0;font-size:18px;color:#13284f}
-.rxed{border:1.5px solid #1f56b8;border-radius:10px;background:#f7faff;padding:12px 14px;margin:12px 0;display:flex;flex-direction:column;gap:10px}.rxed label{font-size:13px;font-weight:600;display:block}.rxed .inp{width:100%;height:42px;font-size:16px;margin-top:4px;font-weight:500}.rxed .inp.mono{text-transform:uppercase}.rxed .ck{display:flex;gap:8px;align-items:flex-start;font-weight:500;cursor:pointer}.rxed .ck input{width:20px;height:20px;flex:none;margin:0}.rxeh{font-size:12.5px;color:#5a6577;margin-top:4px}.rxeh:empty{display:none}.rxeh.bad{color:#b3261e;font-weight:600}.rxes{display:flex;gap:6px;flex-wrap:wrap}.rxes:empty{display:none}.rxeb{display:flex;gap:8px}.rxeb .btn{flex:1;justify-content:center;height:44px;font-size:15px}
+.rxed{border:1.5px solid #1f4fd8;border-radius:10px;background:#f7faff;padding:12px 14px;margin:12px 0;display:flex;flex-direction:column;gap:10px}.rxed label{font-size:13px;font-weight:600;display:block}.rxed .inp{width:100%;height:42px;font-size:16px;margin-top:4px;font-weight:500}.rxed .inp.mono{text-transform:uppercase}.rxed .ck{display:flex;gap:8px;align-items:flex-start;font-weight:500;cursor:pointer}.rxed .ck input{width:20px;height:20px;flex:none;margin:0}.rxeh{font-size:12.5px;color:#5a6577;margin-top:4px}.rxeh:empty{display:none}.rxeh.bad{color:#b3261e;font-weight:600}.rxes{display:flex;gap:6px;flex-wrap:wrap}.rxes:empty{display:none}.rxeb{display:flex;gap:8px}.rxeb .btn{flex:1;justify-content:center;height:44px;font-size:15px}
 .rxst{margin:10px 0;display:flex;gap:8px;align-items:center}
 .rxbig{display:flex;flex-direction:column;gap:2px;margin:4px 0 12px}.rxbig b{font-size:16px}
 .rxh{font-size:14px;margin:16px 0 8px;color:#13284f}
 .rxtl{list-style:none;margin:0;padding:0 0 0 12px;border-left:2px solid #dfe5ee}
-.rxtl li{position:relative;display:flex;gap:10px;padding:0 0 12px;font-size:13px}.rxtl li:before{content:'';position:absolute;left:-18px;top:4px;width:10px;height:10px;border-radius:50%;background:#1f56b8}
+.rxtl li{position:relative;display:flex;gap:10px;padding:0 0 12px;font-size:13px}.rxtl li:before{content:'';position:absolute;left:-18px;top:4px;width:10px;height:10px;border-radius:50%;background:#1f4fd8}
 .rxtl li>.mono{flex:none;color:#5a6577}
 .rxsib{display:flex;flex-direction:column;gap:6px}.rxs{all:unset;cursor:pointer;display:flex;gap:10px;align-items:center;padding:8px 10px;border:1px solid #dfe5ee;border-radius:8px;font-size:13px}.rxs:hover{background:#f3f6fb}
 .rxitems{display:flex;flex-direction:column}
-.iloc{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;padding:5px 0;font-size:13px;color:#14284b}.iloc .mono{font-weight:600}.iloc.off .mono{color:#a05f00}.ioff{font-size:12px;color:#a05f00;background:#fdf1d8;border-radius:6px;padding:0 6px}.rxitem .pobody{margin-top:6px}
+.iloc{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;padding:5px 0;font-size:13px;color:#0b1b36}.iloc .mono{font-weight:600}.iloc.off .mono{color:#a05f00}.ioff{font-size:12px;color:#a05f00;background:#fdf1d8;border-radius:6px;padding:0 6px}.rxitem .pobody{margin-top:6px}
 .pocards{display:flex;flex-direction:column}.pocard{padding:12px 16px;border-top:1px solid #eef1f5}.pocard[hidden]{display:none}.poh{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px;margin-bottom:6px}.poh b{font-size:15px}.poh .sp{flex:1}
-.pobody{margin-left:14px;padding-left:12px;border-left:3px solid #dfe5ee}.pol{display:grid;grid-template-columns:minmax(0,1fr) 130px 96px 150px;gap:2px 14px;align-items:center;padding:7px 0;border-top:1px dashed #e6eaf0;font-size:13px}.pol:first-child{border-top:0}.pol.none{opacity:.55}.poi b{font-weight:600;margin:0 4px}.poi .mono{display:block;font-size:12px;color:var(--mut)}.pold{font-size:13px;color:#14284b}.pold .mono{font-weight:600}
+.pobody{margin-left:14px;padding-left:12px;border-left:3px solid #dfe5ee}.pol{display:grid;grid-template-columns:minmax(0,1fr) 130px 96px 150px;gap:2px 14px;align-items:center;padding:7px 0;border-top:1px dashed #e6eaf0;font-size:13px}.pol:first-child{border-top:0}.pol.none{opacity:.55}.poi b{font-weight:600;margin:0 4px}.poi .mono{display:block;font-size:12px;color:var(--mut)}.pold{font-size:13px;color:#0b1b36}.pold .mono{font-weight:600}
 @media(max-width:700px){.pobody{margin-left:4px;padding-left:10px}.pol{grid-template-columns:1fr auto}.pol .poi{grid-column:1/-1}.pol .pold{grid-column:1/-1}}
 .rxitem{padding:12px 16px;border-top:1px solid #eef1f5}.rxitem.multi{background:#fffaf0}
 .rxih{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px}.rxih .sp{flex:1}
 .rxlocs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .rxloc{display:flex;flex-direction:column;border:1.5px solid #9fd1b3;background:#f2fbf5;border-radius:8px;padding:6px 10px;font-size:12px}.rxloc b{font-size:15px}.rxloc.off{border-color:#f0b35a;background:#fff7ea}
-.ovc.red .ovn{color:#b3261e}.ovc.amber .ovn{color:#a15c00}.ovc.on{border-color:#1f56b8;box-shadow:0 0 0 3px #dbe6fb}
+.ovc.red .ovn{color:#b3261e}.ovc.amber .ovn{color:#a15c00}.ovc.on{border-color:#1f4fd8;box-shadow:0 0 0 3px #dbe6fb}
 .ovtwo{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0}
 /* 14-Dec supervisor refresh: compact cards with a colour bar (red = act now, amber = to do, green = done, grey = zero), Thai only */
 .ovgrid{grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:14px}
@@ -616,7 +616,7 @@ tr[data-q][hidden],.rxitem[hidden]{display:none}
 .ovc .ovn{font-size:30px}.ovc .ovn small{font-size:16px}.ovc b{font-size:15px}.ovc .ove{display:none}
 .ovc .ovs{font-size:12.5px;color:#5b6575;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ovc.red{border-left-color:var(--r)}.ovc.amber{border-left-color:#e2a33a}.ovc.green{border-left-color:var(--g)}.ovc.green .ovn{color:var(--g)}.ovc.zero .ovn{color:#9aa3b2}
-.ovc.on{border-left-color:#1f56b8}.ovc.red.on{border-left-color:var(--r)}.ovc.amber.on{border-left-color:#e2a33a}.ovc.green.on{border-left-color:var(--g)}
+.ovc.on{border-left-color:#1f4fd8}.ovc.red.on{border-left-color:var(--r)}.ovc.amber.on{border-left-color:#e2a33a}.ovc.green.on{border-left-color:var(--g)}
 .note-bar b{flex:none;white-space:nowrap}
 .tmeta .sh::before{content:"· "}
 /* 22-Dec notifications: bell in the top bar */
@@ -628,7 +628,7 @@ tr[data-q][hidden],.rxitem[hidden]{display:none}
 .todo button:last-child{border-bottom:0}.todo button:hover{background:#f6f8fb}.todo button:focus-visible{outline:2px solid #7fa8ea;outline-offset:-2px}
 .todo i{width:10px;height:10px;border-radius:50%;flex:none;background:#c3cad6}.todo i.r{background:var(--r)}.todo i.a{background:#e2a33a}
 .todo div{min-width:0}.todo b{display:block;font-size:14px}.todo span{display:block;font-size:12.5px;color:var(--mut)}
-.todo em{margin-left:auto;font-style:normal;font-size:13px;color:#1f56b8;font-weight:600;white-space:nowrap}
+.todo em{margin-left:auto;font-style:normal;font-size:13px;color:#1f4fd8;font-weight:600;white-space:nowrap}
 .todo .ok{padding:14px;color:var(--g);font-weight:600}
 .daily{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;background:#fff;border:1px solid var(--line);border-left:4px solid var(--g);border-radius:12px;padding:14px 16px;margin-bottom:14px}
 .daily.due{border-left-color:#e2a33a}.daily b{display:block;font-size:16px}.daily span{display:block;font-size:13px;color:var(--mut)}.daily label{margin-left:auto}
@@ -768,7 +768,7 @@ tr[data-q][hidden],.rxitem[hidden]{display:none}
 .rpbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)}
 .rpdays{display:flex;gap:6px;flex-wrap:wrap}
 .rpdays button{font:inherit;font-size:13px;padding:6px 10px;border:1px solid #c9d3e3;border-radius:8px;background:#fff;cursor:pointer;white-space:nowrap}
-.rpdays button.on{background:#1f56b8;color:#fff;border-color:#1f56b8}
+.rpdays button.on{background:#1f4fd8;color:#fff;border-color:#1f4fd8}
 .rpdate{display:flex;gap:6px;align-items:center;font-size:12.5px;color:var(--mut)}.rpdate .inp{width:auto}
 .rpq{flex:1;min-width:180px}.rpdl{display:flex;gap:6px;margin-left:auto}
 .rpleg{display:flex;gap:12px;flex-wrap:wrap;font-size:12.5px;color:var(--mut);padding:8px 12px;border-bottom:1px solid var(--line);align-items:center}
@@ -787,7 +787,7 @@ table.rpt th:nth-child(2),table.rpt tbody tr:not(.rpday) td:nth-child(2){positio
 table.rpt thead th:nth-child(2){z-index:4;background:#eef1f6}
 table.rpt tbody tr.rp-g td:nth-child(2){background:#e3f5ea}table.rpt tbody tr.rp-a td:nth-child(2){background:#fff3d1}table.rpt tbody tr.rp-p td:nth-child(2){background:#fde2df}table.rpt tbody tr.rp-x td:nth-child(2){background:#f2f4f7}table.rpt tbody tr.rped td:nth-child(2){background:#eef4ff}
 .rpf{font:inherit;font-size:12.5px;color:inherit;border:1px solid #cfd6e2;background:#fff;border-radius:14px;padding:3px 10px;cursor:pointer;white-space:nowrap}
-.rpf.on{border-color:#1f56b8;background:#e8effc;color:#13284f;font-weight:700}
+.rpf.on{border-color:#1f4fd8;background:#e8effc;color:#13284f;font-weight:700}
 /* 23-Dec carry over: grey row = moved to a later day, tag ยกยอด, one-tap รับครบ, end-of-day reminder, Purchasing pop-up */
 i.s-c,.rpst.s-c{background:#e9ecf1;color:#55606f}
 table.rpt tr.rp-c td{background:#f4f5f7;color:#7a8494}table.rpt tbody tr.rp-c td:nth-child(2){background:#f4f5f7}table.rpt tr.rp-c td.y{background:#f4f5f7;font-style:italic}
@@ -800,7 +800,7 @@ table.rpt tr.rp-c td{background:#f4f5f7;color:#7a8494}table.rpt tbody tr.rp-c td
 .cpsec{margin:10px 0}.cpsec h4{margin:0 0 6px;font-size:14px;color:#3d2a00;background:#fff3d1;padding:6px 10px;border-radius:6px}
 .cpsec.bad h4{background:#fde2df;color:#8a1c14}
 .cprow{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:8px 4px;border-bottom:1px solid var(--line);font-size:13px}
-.cprow.bad{background:#fff5f4}.cpnm{flex:1 1 280px;min-width:0}.cpq0{white-space:nowrap}.cpto{white-space:nowrap;color:#1f56b8}
+.cprow.bad{background:#fff5f4}.cpnm{flex:1 1 280px;min-width:0}.cpq0{white-space:nowrap}.cpto{white-space:nowrap;color:#1f4fd8}
 .cpa{display:flex;gap:6px;flex-wrap:wrap}.cped{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 0 2px}
 .cped .inp{width:auto}.cped .cpq{width:90px}
 .cpfoot{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 14px 14px;border-top:1px solid var(--line)}.cpfoot .d{flex:1 1 260px;font-size:12px}
@@ -826,7 +826,7 @@ table.rpt td.rploc.lg{color:#16653a;font-weight:600}table.rpt td.rploc.lg .mono{
 table.rpt td.rploc .one,table.rpt td.rploc .one .mono{display:inline;white-space:nowrap}
 .mtbox{width:min(980px,100%)}
 .upcard{background:#fff;border:1px solid var(--line,#e3e7ee);border-radius:12px;padding:14px 16px;margin-bottom:16px}.uph{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:10px}.uph b{font-size:16px}.uph span{font-size:12.5px;color:#6b7280}
-.upg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}.upi.paste{border:2px solid #14284b;background:#f3f6fc}.scarry{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:8px;margin-left:6px;vertical-align:middle;background:#fde7d3;color:#9a4a00;white-space:nowrap;font-family:inherit}.sh3.scarh{color:#9a4a00}.sdate{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;margin:4px 0 10px}.sdate label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600}.sdate input{font-size:17px;padding:8px 10px;border:1px solid #cfd6e2;border-radius:10px;min-height:46px}.sdate .sclear{margin:0}.upi.paste textarea{height:auto;min-height:58px;resize:vertical;font-size:12px}.upi.paste .btn{align-self:flex-start}.upi.hand{border:1px solid #c9d3e6;background:#f8faff}.upi .n svg{width:16px;height:16px;vertical-align:-3px;margin-right:6px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.upg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}.upi.paste{border:2px solid #0b1b36;background:#f3f6fc}.scarry{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:8px;margin-left:6px;vertical-align:middle;background:#fde7d3;color:#9a4a00;white-space:nowrap;font-family:inherit}.sh3.scarh{color:#9a4a00}.sdate{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;margin:4px 0 10px}.sdate label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600}.sdate input{font-size:17px;padding:8px 10px;border:1px solid #cfd6e2;border-radius:10px;min-height:46px}.sdate .sclear{margin:0}.upi.paste textarea{height:auto;min-height:58px;resize:vertical;font-size:12px}.upi.paste .btn{align-self:flex-start}.upi.hand{border:1px solid #c9d3e6;background:#f8faff}.upi .n svg{width:16px;height:16px;vertical-align:-3px;margin-right:6px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .lmbox{width:min(900px,100%)}.upb{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.upb .btn{margin-top:0}.lmtop{display:grid;grid-template-columns:220px 1fr;gap:12px;margin-bottom:12px}.lmtop label{display:flex;flex-direction:column;gap:4px;font-size:13px}.lmtop label>span{font-weight:600}.lmtop small{color:#6b7280}.lmpaste textarea{height:auto;min-height:84px;resize:vertical}.lmpaste .btn{align-self:flex-start}
 .lmscroll{max-height:42vh;overflow:auto;border:1px solid #e3e7ee;border-radius:8px}.lmt thead th{position:sticky;top:0;background:#f4f6fa;z-index:1}.lmn{color:#9aa1ab;font-size:12px;padding-top:12px!important}.lmx{padding:0 8px}.lmempty{color:#6b7280;font-size:13px;margin:6px 0}.mact .btn svg,.upb .btn svg{width:15px;height:15px}@media(max-width:700px){.lmtop{grid-template-columns:1fr}}.lmtip{margin:0 0 10px;font-size:13px;color:#4b5563}.lmt{width:100%;border-collapse:collapse}.lmt th{text-align:left;font-size:12.5px;color:#6b7280;padding:4px 6px}.lmt td{padding:4px 6px;vertical-align:top}.lmt .inp{width:100%}.lminfo{font-size:12.5px;line-height:1.4;padding-top:9px!important}.lmh{color:#6b7280}.lmbad{color:#b3261e}.lmmsg{min-height:18px;margin-top:8px;color:#b3261e;font-size:13px}.upi{display:flex;flex-direction:column;gap:4px;border:1px solid #e3e7ee;border-radius:10px;padding:12px;background:#fafbfd}.upi .n{font-weight:600}.upi .n small{font-weight:400;color:#6b7280}.upi .d{font-size:12.5px;color:#4b5563}.upi .s{font-size:12px;color:#6b7280;flex:1}.upi .btn{align-self:flex-start;margin-top:6px}
 .upi.ok{border-color:#b7e1c6;background:#f2fbf5}.upi.ok .s{color:#1f7a45}.upi.due{border-color:#f0c36d;background:#fff8e8}.upi.due .s{color:#9a5b00;font-weight:600}
@@ -846,7 +846,7 @@ table.rpt td.rprm.has.full>div{display:block}
 table.rpt td.y .rpy{width:auto;min-width:0;padding:3px 4px;font-size:12px;border-color:#e6cf6a;background:#fffdf2}
 table.rpt td.y input[type=date].rpy{width:104px}table.rpt td.y .rpy.n{width:50px}table.rpt td.y .rpy.s{width:40px}
 table.rpt td.y select.rpy{width:56px}table.rpt td.y select.rpy+.rpy{margin:0 0 0 3px;width:60px}
-table.rpt td.y .rpy:focus{outline:2px solid #1f56b8;outline-offset:0;background:#fff}
+table.rpt td.y .rpy:focus{outline:2px solid #1f4fd8;outline-offset:0;background:#fff}
 .rpea{display:flex;gap:6px;flex-wrap:wrap}
 table.pfe td{padding:4px;vertical-align:top}table.pfe th{white-space:nowrap}
 table.pfe .inp{width:100%;min-width:76px;box-sizing:border-box;padding:6px 7px;font-size:13px}
@@ -981,6 +981,133 @@ body.appm .modeseg{display:none}
 }
 @media(min-width:600px) and (max-width:860px){#gate .gbox{padding-left:max(20px,calc(50% - 210px));padding-right:max(20px,calc(50% - 210px))}}
 @media(max-width:860px) and (max-height:700px){.gpic{display:none}}
+/* ================= 25-Dec new look, part 2: every page inside the app ================= */
+/* top bar: one line "group / page", nothing squeezed */
+.top>div:has(#ptitle){flex:none;display:flex;align-items:baseline;gap:6px;white-space:nowrap}
+.crumb{font-size:14px;line-height:1.4}.crumb::after{content:" /"}.ptitle{font-size:14px;line-height:1.4}
+.gsearch{flex:1 1 160px;max-width:320px;height:38px;border-radius:8px}
+.modeseg{flex:none;border-radius:9px;border:0;background:#e6ebf3;padding:3px;gap:2px}.modeseg button{height:32px;border-radius:7px;background:none}.modeseg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(16,24,40,.18)}
+.tmeta{flex:none}.mockpill,.ntb{border-radius:8px;height:32px;display:inline-flex;align-items:center;padding:0 10px}.av.user{height:32px;border-radius:8px;background:#1f4fd8}
+@media(max-width:1380px){.tmeta .dt,.tmeta .sh{display:none}}
+.content{padding-top:20px;padding-bottom:56px}
+.phead{margin-bottom:16px}.phead h1{font-size:25px;line-height:1.3;letter-spacing:0}.phead p{font-size:14px}
+/* tabs, segments, fields, buttons */
+.tabs{gap:4px;margin-bottom:16px}.tab{padding:10px 14px;font-size:14.5px;border-bottom-width:3px}.tab.on{color:#1f4fd8;border-bottom-color:#1f4fd8}.tab .n{background:#e3eafc;color:#1f4fd8;font-weight:700}
+.seg{border:0;background:#e6ebf3;border-radius:9px;padding:3px;gap:2px}.seg button{border:0;background:none;border-radius:7px;height:32px;padding:0 12px;font-size:13px;font-weight:600;color:var(--mut)}.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(16,24,40,.18)}
+.btn{height:38px;padding:0 14px;font-size:13.5px;font-weight:600;border-color:#cdd6e2}.btn.sm{height:32px;padding:0 11px;font-size:13px}
+.inp{height:38px;border-radius:8px;border-color:#cdd6e2;font-size:14px}
+.inp:focus,.srin:focus,.sscan input:focus{outline:3px solid #c9d8fb;outline-offset:0;border-color:#1f4fd8;box-shadow:none}
+/* cards and tables */
+.panel{margin-bottom:0}.ph{padding:14px 18px}.ph h3{font-size:16px;font-weight:700}.ph .sub{font-size:13px}.pb{padding:16px 18px}.pb.flush{padding:0}.tb{padding:12px 18px}
+.panel>.pb.flush,.panel>.pb.flush>.scroll{border-radius:0 0 12px 12px}
+.t th{background:#f5f7fa;padding:11px 14px;font-size:13px}.t td{padding:11px 14px;font-size:14px}.t tbody tr:hover td{background:#f5f8fe}.t tr.sel td{background:#eaf0fd}
+.t th:first-child,.t td:first-child{padding-left:18px}
+.chip{border-radius:6px;padding:3px 9px;font-size:12.5px}
+.ovempty,.pempty,.shempty,.panel .pempty{text-align:center;padding:34px 18px;font-size:14.5px;color:var(--mut)}
+/* overview number cards */
+.ovgh{font-size:13.5px;margin:6px 0 8px 2px;color:var(--mut)}
+.ovgrid{gap:14px;margin-bottom:18px}
+.ovc{position:relative;border:1px solid var(--line);border-left:1px solid var(--line);padding:16px 18px;box-shadow:0 1px 2px rgba(16,24,40,.05)}
+.ovc::after{content:"";position:absolute;right:16px;top:18px;width:10px;height:10px;border-radius:50%;background:#cfd7e3}
+.ovc.red,.ovc.amber,.ovc.green,.ovc.on,.ovc.red.on,.ovc.amber.on,.ovc.green.on{border-left-color:var(--line)}
+.ovc.red::after{background:#d92d20}.ovc.amber::after{background:#e59a0b}.ovc.green::after{background:#1e9e57}
+.ovc.on,.ovc.red.on,.ovc.amber.on,.ovc.green.on{border-color:#1f4fd8;box-shadow:0 0 0 1px #1f4fd8}
+.ovc .ovn{font-size:32px;font-weight:700}.ovc b{font-size:15px;color:var(--ink)}.ovc .ovs{font-size:13px;color:var(--mut)}
+.daily{border-left:1px solid var(--line)}
+.todo button{padding:13px 18px}.todo b{font-size:15px}.todo span{font-size:13px}
+.srkpi div,.srkpi button,.pkpi div{border-left-width:1px!important;border-radius:12px;padding:14px 16px}.srkpi b{font-size:28px;font-weight:700}.srkpi span{font-size:13px}
+.srkpi .r b{color:#b42318}.srkpi .a b{color:#8a4b08}
+.cctabs button.on{background:#1f4fd8;border-color:#1f4fd8}
+/* receiving plan table: softer yellow, taller rows */
+.rpbar{padding:12px 18px}.rpleg{padding:10px 18px;font-size:13px}.rpdays button{border-color:#cdd6e2;min-height:38px;font-weight:600}.rpf{border-radius:8px;padding:6px 12px;font-size:13px}
+table.rpt thead th,table.rpt thead th:nth-child(2){background:#f5f7fa}table.rpt thead th.y,table.rpt th.y{background:#fbe7a6;color:#5c3d00}
+table.rpt td.y{background:#fffbea}table.rpt th{font-size:12.5px;padding:10px 6px}table.rpt td{padding:8px 6px;font-size:13px;vertical-align:middle}
+table.rpt td.y .rpy{border-color:#e3cd84;border-radius:6px;min-height:32px;background:#fff}
+table.rpt th:first-child,table.rpt td:first-child{padding-left:12px}
+.pfe .inp{border-radius:6px;height:36px}
+/* pop-ups */
+.modal{background:rgba(11,27,54,.55)}.mbox,.camBox{border-radius:16px}.mact{padding:14px 18px}
+.toast{border-radius:10px;padding:12px 18px;font-size:14px;box-shadow:0 8px 24px rgba(11,27,54,.3)}
+
+/* ----- staff pages ----- */
+body.staff .top{background:#0b1b36;border-bottom-color:#0b1b36;color:#fff}
+body.staff .crumb{display:none}body.staff .ptitle{font-size:16px;color:#fff}
+body.staff .modeseg{background:#1a3156}body.staff .modeseg button{color:#c3cee2}body.staff .modeseg button.on{background:#fff;color:#0b1b36}
+body.staff .tmeta{color:#b9c6dd}body.staff .content{background:var(--bg)}
+.swrap{max-width:860px;gap:16px}
+.stop{gap:14px;margin-top:2px}.stop h2{font-size:25px;line-height:1.3;font-weight:700}.stop p{font-size:14px}
+.sback{height:44px;padding:0 14px;border-radius:10px;font-size:15px;border-color:#cdd6e2;box-shadow:0 1px 2px rgba(16,24,40,.05)}.sback:hover{background:#f5f8fe}
+.sh3{font-size:16px;font-weight:700;margin-top:6px}.sh3.scarh{color:#8a4b08}
+/* staff home */
+.shero{display:block;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 4px 14px rgba(11,27,54,.08)}.shero:hover{border-color:#1f4fd8}
+.shero .a{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.shero small{display:block;font-size:14px;color:var(--mut)}.shero b{display:block;font-size:28px;line-height:1.35;font-weight:700}
+.shero .go{flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:10px;background:#1f4fd8;color:#fff;font-size:15px;font-weight:600}
+.shero .bar{display:block;height:10px;border-radius:999px;background:#e3e9f2;margin:16px 0 8px;overflow:hidden}.shero .bar i{display:block;height:100%;border-radius:999px;background:#1e9e57}
+.shero .ft{display:flex;justify-content:space-between;font-size:13.5px;color:var(--mut)}
+.shome{gap:12px}.shome.two,.shome.two.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.sq{border:1px solid var(--line);border-left:1px solid var(--line);border-radius:14px;padding:14px;min-height:84px;box-shadow:0 1px 2px rgba(16,24,40,.05)}.sq:hover,.sq:hover{border-color:#1f4fd8;border-left-color:#1f4fd8}
+.sq>svg{width:46px;height:46px;padding:11px;border-radius:12px;background:#e8eefc;stroke:#1f4fd8;stroke-width:2}
+.sq b{font-size:16.5px}.sq small{font-size:13.5px}.sq small.hot{color:#b42318}
+.slinks .slink{border-radius:10px;min-height:44px;font-size:14.5px;border-color:#cdd6e2}
+/* scan box */
+.sscan{border:1px solid var(--line);border-radius:14px;padding:16px;gap:8px;box-shadow:0 1px 2px rgba(16,24,40,.05)}.sscan span{font-size:15px}
+.sscan input{height:52px;font-size:18px;border-color:#bfcada;border-radius:10px;font-weight:600}.sscan input::placeholder{color:#75829a;font-weight:400}
+.sscan input.mono{font-family:inherit}
+.scam{width:56px;border:0;background:#1f4fd8;font-size:0;display:grid;place-items:center}
+.scam::before{content:"";width:26px;height:26px;background:#fff;-webkit-mask:var(--cam) center/contain no-repeat;mask:var(--cam) center/contain no-repeat;--cam:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 7V3h4M17 3h4v4M21 17v4h-4M7 21H3v-4M7 12h10'/%3E%3C/svg%3E")}
+.sdate{align-items:flex-end}.sdate label>span{font-size:14px;font-weight:600}.sdate input{height:44px;border-radius:10px;border-color:#cdd6e2;font-size:16px}
+.sdate .sclear{height:44px;padding:0 16px;border:1px solid #cdd6e2;border-radius:10px;background:#fff;font-size:14.5px;font-weight:600;color:var(--ink);text-decoration:none}
+/* PO / item rows: one card, a normal tick box inside it */
+.slist{gap:10px}
+.srow{border-radius:14px;padding:14px 16px;box-shadow:0 1px 2px rgba(16,24,40,.05)}.srow b{font-size:17px;font-weight:700}.srow b.mono{font-family:inherit;display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}.srow span{font-size:14px}
+.srow .sr b{font-size:19px}.srow .sr span{font-size:13px;white-space:nowrap}
+.srowx{background:#fff;border:1px solid var(--line);border-radius:14px;gap:0;box-shadow:0 1px 2px rgba(16,24,40,.05);overflow:hidden}.srowx:hover{border-color:#1f4fd8}
+.srowx .srow,.srowx.p-all .srow,.srowx.p-part .srow,.srowx.on .srow{border:0;border-radius:0;background:none;box-shadow:none}
+.srowx .stick+.srow{padding-left:4px}
+.stick{width:54px;border:0;border-radius:0;background:none;font-size:0;display:grid;place-items:center}
+.stick::before{content:"";width:24px;height:24px;border:2px solid #9aa9c0;border-radius:7px;background:#fff center/16px no-repeat}
+.stick:hover::before{border-color:#1f4fd8}
+.srowx.on{border-color:#1f4fd8;background:#eff4ff}.srowx.on .stick{background:none}.srowx.on .stick::before{border-color:#1f4fd8;background-color:#1f4fd8;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E")}
+.srowx.p-all{border-color:#bfe3cc;background:#f5fbf7}.srowx.p-all .sr span{color:#14643a;font-weight:600}
+.srow .sprn{align-self:flex-start;margin-top:4px;border-radius:6px;font-weight:600}
+.scarry,.surg,.ssrc,.sedt,.stnew,.sown,.stag,.srow .scarry,.srow .surg,.srow .sedt{border-radius:6px;margin-left:0;padding:2px 8px;font-size:12.5px!important;font-weight:600}
+.srow .scarry{background:#fff1d6;color:#8a4b08}.srow .surg{background:#fdecec;color:#a31616}
+.srepr{border:0;border-left:1px solid var(--line);border-radius:0;font-size:0;color:var(--navy);width:76px;gap:4px}.srepr:hover{background:#eff4ff}
+.srepr::before,.sprt::before{content:"";width:22px;height:22px;background:#1f4fd8;-webkit-mask:var(--pr) center/contain no-repeat;mask:var(--pr) center/contain no-repeat;--pr:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M6 9V3h12v6M6 18H4v-7h16v7h-2M8 14h8v7H8z'/%3E%3C/svg%3E")}
+.sprt{display:inline-block;vertical-align:middle}.sprt::before{display:block}
+/* big buttons */
+.sbtn{border-color:#cdd6e2;border-radius:12px;min-height:58px;box-shadow:0 1px 2px rgba(16,24,40,.05)}.sbtn b{font-size:17px}.sbtn span{font-size:13.5px;opacity:1;color:var(--mut)}
+.sbtn.pri{background:#1f4fd8;border-color:#1f4fd8}.sbtn.pri span{color:#dbe5fc}.sbtn.ok{background:#17803f;border-color:#17803f}.sbtn.ok span{color:#dff5e7}.sbtn.danger span{color:#fff}
+.sbtn:hover{filter:brightness(.97)}
+.slink[data-s^="rcvtbl"],.slink[data-s^="rm:"]{color:#1f4fd8;text-decoration:none;min-height:44px}
+.sok,.swarn,.snote{border-radius:12px;font-size:15.5px}.sok{background:#e6f6ec;color:#14643a}.swarn{background:#fff3d6;color:#6d4500}
+.scard,.sdone{border-radius:16px}.sloc{font-family:inherit;font-weight:700}
+.sgrid div{background:#f3f5f8}.srstep{border-radius:14px}.srin{border:1px solid #bfcada;height:50px;font-size:17px}
+.srstep legend i{background:#1f4fd8}.srkind .sbtn.on{border-color:#1f4fd8;background:#eaf0fd}
+.shits{background:#eff4ff;border:1px solid #c9d8fb}
+.qprint{background:#1f4fd8}.qbody{border-radius:16px}.qsz.on{border-color:#1f4fd8;background:#eff4ff;box-shadow:inset 0 0 0 1px #1f4fd8}
+.sseg{background:#e6ebf3;border-radius:11px;padding:4px;gap:3px}.sseg button,.sseg.spf button{border:0;background:none;border-radius:8px;font-size:14.5px;padding:10px;color:var(--mut)}.sseg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(16,24,40,.18)}
+@media(max-width:980px){
+  body.staff .stabbar{padding:6px 6px calc(20px + env(safe-area-inset-bottom,0px));box-shadow:0 -4px 14px rgba(11,27,54,.08)}.stab{font-size:12.5px;gap:3px}
+  .stab.on{background:none}.stab svg{box-sizing:content-box;padding:3px 14px;border-radius:999px}.stab.on svg{background:#e1e9fc}
+  body.staff .content{padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))}body.staff .toast{bottom:calc(104px + env(safe-area-inset-bottom,0px))}
+  /* test note sits under the bottom buttons, so it never covers a row */
+  .testmode.staff:not(.locked) #testwm{left:0;right:0;bottom:calc(4px + env(safe-area-inset-bottom,0px));z-index:31;justify-content:center;border:0;background:none;padding:0;font-size:11px}
+  .sprint{bottom:calc(98px + env(safe-area-inset-bottom,0px))}
+}
+@media(max-width:600px){
+  .top{padding:9px 12px}.content,body.staff .content{padding-left:14px;padding-right:14px;padding-top:14px}.content{padding-bottom:60px}
+  .ptitle{font-size:15px}.crumb{display:none}.top>div:has(#ptitle){flex:0 1 auto}
+  .mockpill,.ntb,.av.user{height:30px}
+  .stop h2{font-size:21px}.phead h1{font-size:22px}
+  .sq{flex-direction:column;align-items:flex-start;gap:10px;padding:14px}.shero{padding:16px}.shero b{font-size:23px}.shero .go{padding:0 13px}
+  .srow{padding:13px 14px}.srow b{font-size:16px}.stick{width:48px}.srepr{width:62px}
+  .ph,.tb,.pb,.rpbar,.rpleg{padding-left:14px;padding-right:14px}.pb.flush{padding:0}
+}
+.tmeta{margin-left:auto}.sback{flex:none}.scam,.stick{place-content:center}.crumb:empty{display:none}
+#view>.panel+.panel{margin-top:16px}
+.srkpi div,.srkpi button{border-left-color:var(--line)!important}.srkpi button.on{outline-color:#1f4fd8!important}
+.cctabs button.on{background:#1f4fd8!important;border-color:#1f4fd8!important}.srstep legend i{background:#1f4fd8!important}
 </style>
 
 <div class="app">
@@ -3018,7 +3145,7 @@ function staffHome(){
   const sundry = pl.filter(r=>!r.item).length;
   const nLate = [...new Set(pl.map(r=>r.po))].map(poInfo).filter(x=>x.open && x.late>0).length;
   /* Compact home: every task on one phone screen. ค้นหาไอเทม opens find.html (the same page as the printed QR, with a back link);
-     จัดเก็บ opens the put-away page (#store). Printing the wall QR posters is the small 🖨 QR button. Old pages still exist (go:putaway, go:find). */
+     จัดเก็บ opens the put-away page (#store). Printing the wall QR posters is the small QR button. Old pages still exist (go:putaway, go:find). */
   const nWait = M.waitingPutaway.length;
   const Q_ = (attr, c, ic, th, sub, hot, cl='') => `<${attr.startsWith('href')?'a':'button'} class="sq${cl}" ${attr} style="--c:${c}"><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg><span><b>${th}</b>${sub?`<small${hot?' class="hot"':''}>${sub}</small>`:''}</span></${attr.startsWith('href')?'a':'button'}>`;
   if (RECV_PRINT_ONLY) {   /* receiving = print and stick PO labels only: hide scan-receive, scan count and backlog (they come back when RECV_PRINT_ONLY = false) */
@@ -3029,17 +3156,18 @@ function staffHome(){
     const inst = !isApp() && (PWA.ask || /iphone|ipad|android/i.test(navigator.userAgent));
     return `<div class="swrap"><div class="shead"><span>งานวันนี้</span>${inst?`<button class="sqr" data-s="install" title="ติดตั้ง Digital Stock เป็นแอปบนหน้าจอ">📲 ติดตั้งแอป</button>`:''}</div>
   ${rpRemind()}
-  <div class="shome">
-  <button class="sq big" data-s="go:rplan" style="--c:#1f8a4c"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg><span><b>รับเข้า</b><small>${nRcvOpen ? `ยังรับไม่ครบ ${nRcvOpen} PO` : 'รับครบทุก PO แล้ว'}</small></span><span class="go">เปิดตาราง ›</span></button>
-  <button class="sq big" data-s="go:label" style="--c:#b4530a"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M7 14h10v7H7z"/></svg><span><b>พิมพ์ป้าย</b><small>${nLblOpen ? `ยังไม่พิมพ์ ${nLblOpen} PO` : 'พิมพ์ป้ายครบทุก PO แล้ว'}</small></span><span class="go">เลือก PO ›</span></button>
-  <button class="sq big" data-s="go:store" style="--c:#1f56b8"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V9l9-6 9 6v12"/><path d="M7 21v-8h10v8M7 17h10"/></svg><span><b>จัดเก็บ</b><small>${nWait ? `รอเก็บ ${nWait} กล่อง` : 'ไม่มีกล่องรอเก็บ'}</small></span><span class="go">สแกนเก็บ ›</span></button>
+  <button class="shero" data-s="go:rplan"><span class="a"><span><small>แผนรับเข้า</small><b>${nRcvOpen ? `ยังรับไม่ครบ ${nRcvOpen} PO` : 'รับครบทุก PO แล้ว'}</b></span><span class="go">เปิดตาราง ›</span></span>
+    <span class="bar"><i style="width:${allPO.length ? Math.round((allPO.length-nRcvOpen)/allPO.length*100) : 0}%"></i></span><span class="ft"><span>รับครบ ${allPO.length-nRcvOpen}</span><span>ทั้งหมด ${allPO.length} PO</span></span></button>
+  <div class="shome two">
+  ${Q_('data-s="go:label"', '#1f4fd8', '<path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M7 14h10v7H7z"/>', 'พิมพ์ป้าย', nLblOpen ? `ยังไม่พิมพ์ ${nLblOpen} PO` : 'พิมพ์ครบทุก PO แล้ว')}
+  ${Q_('data-s="go:store"', '#1f4fd8', '<path d="M3 21V9l9-6 9 6v12"/><path d="M7 21v-8h10v8M7 17h10"/>', 'จัดเก็บ', nWait ? `รอเก็บ ${nWait} กล่อง` : 'ไม่มีกล่องรอเก็บ')}
   </div>
   <div class="shome swide-only">
   ${Q_('href="find.html?from=app"', '#0f6b6b', '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/>', 'ค้นหาไอเทม', 'รหัส ชื่อ ตำแหน่ง')}
   ${Q_('data-s="go:scan"', '#b4530a', '<path d="M3 7V3h4M17 3h4v4M21 17v4h-4M7 21H3v-4M7 12h10"/>', 'สแกนป้าย', 'ดูสถานะกล่อง')}
   ${Q_('data-s="go:sreq"', '#c0352b', '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/>', 'แจ้งปัญหาสต็อก', window.srOpenCount && srOpenCount() ? `ที่ฉันแจ้งค้าง ${srOpenCount()} รายการ` : 'ของหมด / ยอดไม่ตรง / หาไม่เจอ')}
   </div>
-  <div class="slinks"><button class="slink" data-s="go:findqr">🖨 พิมพ์ QR ติดจุด</button>${window.srOpenCount && srOpenCount() ? `<button class="slink" data-s="go:sreq">⚠ ที่ฉันแจ้งค้าง ${srOpenCount()} รายการ</button>` : ''}</div>
+  <div class="slinks"><button class="slink" data-s="go:findqr">พิมพ์ QR ติดจุด</button>${window.srOpenCount && srOpenCount() ? `<button class="slink" data-s="go:sreq">⚠ ที่ฉันแจ้งค้าง ${srOpenCount()} รายการ</button>` : ''}</div>
   <p class="sfoot">รับเข้า = ตารางแผนรับเข้า (เหมือนไฟล์ Excel) กรอกช่องเหลือง · จัดซื้อเห็นทันที</p></div>`;
   }
   return `<div class="swrap"><div class="shead"><span>เลือกงานที่ต้องการ</span><button class="sqr" data-s="go:findqr" title="พิมพ์ QR ค้นหาไอเทม และ QR เก็บของ ไปแปะตามจุด"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM18 18h3v3h-3z"/></svg>พิมพ์ QR</button></div>
@@ -3116,10 +3244,10 @@ function stRcvPO(ls){
   if (L) {
     const allPr = ls.length>0 && ls.every((r,i)=>isPrinted(r)||lineDone(r,i));
     return `<div class="swrap">${sTop('พิมพ์ป้าย PO '+esc(W.po), sub, 'back')}${top}
-    ${sBtn('printall',`🖨 พิมพ์ป้ายทั้ง PO (${ls.length} ป้าย)`, allPr ? '✓ พิมพ์ครบแล้ว (ป้ายหาย ใช้ พิมพ์ซ้ำ)' : 'ได้ PDF ป้ายทุกรายการ แปะที่กล่อง', allPr ? '' : 'pri')}
-    ${(k=>k?sBtn('repo',`🖨 พิมพ์ซ้ำ (${k} รายการที่เคยพิมพ์)`,'ใช้ QR เดิม'):'')(ls.filter(origPrint).length)}
+    ${sBtn('printall',`พิมพ์ป้ายทั้ง PO (${ls.length} ป้าย)`, allPr ? '✓ พิมพ์ครบแล้ว (ป้ายหาย ใช้ พิมพ์ซ้ำ)' : 'ได้ PDF ป้ายทุกรายการ แปะที่กล่อง', allPr ? '' : 'pri')}
+    ${(k=>k?sBtn('repo',`พิมพ์ซ้ำ (${k} รายการที่เคยพิมพ์)`,'ใช้ QR เดิม'):'')(ls.filter(origPrint).length)}
     <h3 class="sh3">หรือพิมพ์ทีละรายการ</h3>
-    <div class="slist">${ls.map((r,i)=>{ const pr = isPrinted(r); return `<div class="srowx"><button class="srow" data-s="item:${i}"><div><b>${esc(r.desc||'-')}</b><span>${r.item?`<span class="mono">${esc(r.item)}</span>`:'<span class="stag">ไม่มีรหัสไอเทม</span>'} · Line ${esc(r.line)} · สั่ง ${esc(r.ordered)} ${esc(r.uom||'')}</span></div><div class="sr"><b${pr?' style="color:#1f7a44"':''}>${pr?'✓':'🖨'}</b><span>${pr?'พิมพ์แล้ว':'พิมพ์'}</span></div></button>${origPrint(r)?`<button class="srepr" data-s="reline:${i}" aria-label="พิมพ์ซ้ำ ${esc(r.desc)}">🖨<span>ซ้ำ</span></button>`:''}</div>`; }).join('')}</div>
+    <div class="slist">${ls.map((r,i)=>{ const pr = isPrinted(r); return `<div class="srowx"><button class="srow" data-s="item:${i}"><div><b>${esc(r.desc||'-')}</b><span>${r.item?`<span class="mono">${esc(r.item)}</span>`:'<span class="stag">ไม่มีรหัสไอเทม</span>'} · Line ${esc(r.line)} · สั่ง ${esc(r.ordered)} ${esc(r.uom||'')}</span></div><div class="sr"><b${pr?' style="color:#1f7a44"':''}>${pr?'✓':'<i class="sprt"></i>'}</b><span>${pr?'พิมพ์แล้ว':'พิมพ์'}</span></div></button>${origPrint(r)?`<button class="srepr" data-s="reline:${i}" aria-label="พิมพ์ซ้ำ ${esc(r.desc)}"><span>ซ้ำ</span></button>`:''}</div>`; }).join('')}</div>
     ${allPr?`<div class="sok">✓ พิมพ์ป้ายครบทุกรายการแล้ว แปะป้ายที่กล่องได้เลย</div>`:''}
     ${sBtn('back','กลับไปเลือก PO ถัดไป','', allPr ? 'pri' : '')}
     <button class="slink" data-s="rcvtbl:${esc(W.po)}">กรอกรับเข้า PO นี้ (ตาราง) ›</button>
@@ -3136,9 +3264,9 @@ function stRcvPO(ls){
         <div class="rcg"><label>รับจริง<input type="number" inputmode="decimal" min="0" step="any" data-rc="q:${i}" value="${esc(L.q)}"></label><label>U/M<input data-rc="u:${i}" value="${esc(L.u)}" autocapitalize="characters"></label><b class="rcdf ${dc}" id="rcdf${i}">${dt}</b>
           <label>Remark<select data-rc="k:${i}" id="rck${i}"><option value=""></option>${RCV_OPT.map(o=>`<option ${o===L.k?'selected':''}>${o}</option>`).join('')}</select></label><label class="w">พิมพ์เพิ่ม (ถ้ามี)<input data-rc="t:${i}" value="${esc(L.t)}" placeholder="เช่น กล่องบุบ 1 กล่อง"></label></div></div>`; }).join('')}</div>
     ${W.rcMsg?`<div class="sok">✓ ${esc(W.rcMsg)}</div>`:''}
-    ${sBtn('rcvsave', `💾 บันทึกรับเข้า (${n} รายการ)`, 'รายการที่เว้นว่าง = ยังไม่บันทึก · จัดซื้อเห็นทันทีในหน้าแผนรับเข้า', 'ok')}
+    ${sBtn('rcvsave', `บันทึกรับเข้า (${n} รายการ)`, 'รายการที่เว้นว่าง = ยังไม่บันทึก · จัดซื้อเห็นทันทีในหน้าแผนรับเข้า', 'ok')}
     ${W.rcMsg?sBtn('back','กลับไปเลือก PO ถัดไป','','pri'):''}
-    <button class="slink" data-s="rm:lbl">🖨 พิมพ์ป้าย PO นี้ ›</button>
+    <button class="slink" data-s="rm:lbl">พิมพ์ป้าย PO นี้ ›</button>
     ${del}</div>`;
 }
 function rcvSave(){
@@ -3161,7 +3289,7 @@ function rcInput(t){
   L[f] = t.value;
   if (f==='q') { const [dc, dt] = rcDiff(t.value, rpLeft(r)), b = document.getElementById('rcdf'+i); if (b) { b.className = 'rcdf ' + dc; b.textContent = dt; }
     if (['','ครบ','ขาด','เกิน'].includes(L.k)) { L.k = rcvAuto(t.value, rpLeft(r)); const s = document.getElementById('rck'+i); if (s) s.value = L.k; }
-    const sb = document.querySelector('[data-s="rcvsave"] b'); if (sb) sb.textContent = `💾 บันทึกรับเข้า (${ls.filter(x=>String((W.rc.l[planKey(x)]||{}).q??'').trim()!=='').length} รายการ)`; }
+    const sb = document.querySelector('[data-s="rcvsave"] b'); if (sb) sb.textContent = `บันทึกรับเข้า (${ls.filter(x=>String((W.rc.l[planKey(x)]||{}).q??'').trim()!=='').length} รายการ)`; }
 }
 document.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.rc) rcInput(e.target); });
 document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.rc) rcInput(e.target); });
@@ -3187,7 +3315,7 @@ function stReceive(){
       ${pos.length?'':`<p class="sfoot">${RECV_PRINT_ONLY&&PI0.length?'ไม่มี PO ในตัวกรองนี้ กด ทั้งหมด เพื่อดูทุก PO':LT?'ไม่มี PO ค้างรับ':'ไม่มี PO ในแท็บวันนี้ (ถ้าจัดซื้อเพิ่งลงแผน ให้กดปุ่ม Sheet มุมบนขวาเพื่อดึงข้อมูลล่าสุด)'}</p>`}
       <p class="shint">แตะ PO เพื่อพิมพ์ป้ายและกรอกรับเข้า · ติ๊ก ☐ ด้านซ้ายเพื่อเลือกหลาย PO แล้วพิมพ์ป้ายพร้อมกัน</p>
       <div class="slist">${PI.map(x=>{const {po,ls}=x, pp=poPrn(x), pc=pp.n>=ls.length?'all':pp.n?'part':'none', nr=nRc(x), sts=ls.map(rcvSt), on=W.pos.has(po), own=ls.some(r=>r.src==='Staff (manual)'), pd=prom(ls);
-        return `<div class="srowx ${on?'on':''} ${po===W.justAdded?'snew':''} p-${pc}"><button class="stick" data-s="tick:${esc(po)}" aria-label="เลือก PO ${esc(po)}">${on?'✓':''}</button><button class="srow" data-s="po:${esc(po)}"><div><b class="mono">PO ${esc(po)}${own?' <span class="sown">เพิ่มเอง</span>':''}${tags(ls)}</b><span>${esc(ls[0].supplier||'')}${pd?` · นัด ${esc(dShort(pd))}`:''}</span><span class="sprn ${pc}">${pc==='all'?'✓ พิมพ์ป้ายครบ':pc==='part'?`🖨 พิมพ์แล้ว ${pp.n}/${ls.length}`:'ยังไม่พิมพ์ป้าย'}${pp.t>0?` · ${esc(prnTime(pp.t))}`:''}</span></div><div class="sr"><b class="${sts.includes('p')?'rbad':sts.includes('a')?'rshort':nr===ls.length?'rfull':''}">${nr}/${ls.length}</b><span>${sts.includes('p')?'มีปัญหา':sts.includes('a')?'รับไม่ครบ':'บันทึกรับ'}</span></div></button></div>`;}).join('')}</div>
+        return `<div class="srowx ${on?'on':''} ${po===W.justAdded?'snew':''} p-${pc}"><button class="stick" data-s="tick:${esc(po)}" aria-label="เลือก PO ${esc(po)}">${on?'✓':''}</button><button class="srow" data-s="po:${esc(po)}"><div><b class="mono">PO ${esc(po)}${own?' <span class="sown">เพิ่มเอง</span>':''}${tags(ls)}</b><span>${esc(ls[0].supplier||'')}${pd?` · นัด ${esc(dShort(pd))}`:''}</span><span class="sprn ${pc}">${pc==='all'?'✓ พิมพ์ป้ายครบ':pc==='part'?`พิมพ์แล้ว ${pp.n}/${ls.length}`:'ยังไม่พิมพ์ป้าย'}${pp.t>0?` · ${esc(prnTime(pp.t))}`:''}</span></div><div class="sr"><b class="${sts.includes('p')?'rbad':sts.includes('a')?'rshort':nr===ls.length?'rfull':''}">${nr}/${ls.length}</b><span>${sts.includes('p')?'มีปัญหา':sts.includes('a')?'รับไม่ครบ':'บันทึกรับ'}</span></div></button></div>`;}).join('')}</div>
       ${W.pos.size?`<div class="sprint">${sBtn('printpos',`พิมพ์ป้าย ${W.pos.size} PO (${M.incomingPlan.filter(r=>W.pos.has(r.po)).length} ป้าย)`,'Download labels PDF for the selected POs','pri')}</div>`:''}</div>`;
   }
   const ls = sPlanLines(W.po);
@@ -3196,13 +3324,13 @@ function stReceive(){
     const all = ls.every((r,i)=>lineDone(r,i)), allPrinted = !all && ls.every((r,i)=>lineDone(r,i) || isPrinted(r));
     return `<div class="swrap">${sTop('PO '+esc(W.po),esc(ls[0]?.supplier||''),'back')}${stp(1)}
       ${W.addedMsg && W.po===W.justAdded ? `<div class="sok">✓ ${esc(W.addedMsg)}</div>` : ''}
-      ${sBtn('printall',RECV_PRINT_ONLY?`🖨 พิมพ์ป้ายทั้ง PO (${ls.length} ป้าย)`:`เลือกทั้งหมด แล้วพิมพ์ป้าย (${ls.length} รายการ)`,'Select all lines and show labels','pri')}
-      ${(n=>n?sBtn('repo',`🖨 พิมพ์ซ้ำ (${n} รายการที่เคยพิมพ์)`,'Reprint with the same QR codes'):'')(ls.filter(origPrint).length)}
+      ${sBtn('printall',RECV_PRINT_ONLY?`พิมพ์ป้ายทั้ง PO (${ls.length} ป้าย)`:`เลือกทั้งหมด แล้วพิมพ์ป้าย (${ls.length} รายการ)`,'Select all lines and show labels','pri')}
+      ${(n=>n?sBtn('repo',`พิมพ์ซ้ำ (${n} รายการที่เคยพิมพ์)`,'Reprint with the same QR codes'):'')(ls.filter(origPrint).length)}
       <h3 class="sh3">${RECV_PRINT_ONLY?'หรือพิมพ์เฉพาะบางรายการ: แตะรายการที่ต้องการ':'หรือแตะทีละรายการเพื่อนับจำนวน'}</h3>
-      <div class="slist">${ls.map((r,i)=>{const ok=lineDone(r,i), pr=!ok&&isPrinted(r);return `<div class="srowx"><button class="srow ${ok?'ok':''}" data-s="item:${i}"><div><b>${esc(r.desc)}</b><span>${r.item?`<span class="mono">${esc(r.item)}</span>`:'<span class="stag">ไม่มีรหัสไอเทม</span>'}</span></div><div class="sr"><b${pr?' style="color:#b4530a"':''}>${ok?'✓':pr?'🖨':esc(r.ordered)}</b><span${pr?' style="color:#b4530a"':''}>${ok?'รับแล้ว':pr?(RECV_PRINT_ONLY?'พิมพ์แล้ว':'พิมพ์แล้ว รอสแกนรับ'):esc(r.uom)}</span></div></button>${origPrint(r)?`<button class="srepr" data-s="reline:${i}" aria-label="พิมพ์ซ้ำ ${esc(r.desc)}">🖨<span>พิมพ์ซ้ำ</span></button>`:''}</div>`;}).join('')}</div>
+      <div class="slist">${ls.map((r,i)=>{const ok=lineDone(r,i), pr=!ok&&isPrinted(r);return `<div class="srowx"><button class="srow ${ok?'ok':''}" data-s="item:${i}"><div><b>${esc(r.desc)}</b><span>${r.item?`<span class="mono">${esc(r.item)}</span>`:'<span class="stag">ไม่มีรหัสไอเทม</span>'}</span></div><div class="sr"><b${pr?' style="color:#b4530a"':''}>${ok?'✓':pr?'🖨':esc(r.ordered)}</b><span${pr?' style="color:#b4530a"':''}>${ok?'รับแล้ว':pr?(RECV_PRINT_ONLY?'พิมพ์แล้ว':'พิมพ์แล้ว รอสแกนรับ'):esc(r.uom)}</span></div></button>${origPrint(r)?`<button class="srepr" data-s="reline:${i}" aria-label="พิมพ์ซ้ำ ${esc(r.desc)}"><span>พิมพ์ซ้ำ</span></button>`:''}</div>`;}).join('')}</div>
       ${all?`<div class="sok">✓ รับครบทุกรายการใน PO นี้แล้ว</div>${sBtn('home','กลับหน้าหลัก','Back to home','pri')}`
         :allPrinted&&RECV_PRINT_ONLY?`<div class="sok">✓ พิมพ์ป้ายครบทุกรายการแล้ว แปะป้ายที่กล่องได้เลย</div>${sBtn('back','กลับไปเลือก PO ถัดไป','Back to the PO list','pri')}`
-        :allPrinted?`<div class="swarn">พิมพ์ป้ายครบแล้ว ยังไม่นับว่ารับของ ให้แปะป้ายแล้ว<b>สแกนป้าย</b> ตรวจจำนวนตอนสแกน ระบบจึงบันทึกว่ารับแล้ว</div>${sBtn('cont','📷 รับของต่อเนื่อง','สแกนป้ายรัวๆ กล้องเปิดค้าง บันทึกรับทันที','ok')}${sBtn('go:scan','สแกนทีละกล่อง (แก้จำนวนได้)','Scan one label at a time','')}`:''}
+        :allPrinted?`<div class="swarn">พิมพ์ป้ายครบแล้ว ยังไม่นับว่ารับของ ให้แปะป้ายแล้ว<b>สแกนป้าย</b> ตรวจจำนวนตอนสแกน ระบบจึงบันทึกว่ารับแล้ว</div>${sBtn('cont','รับของต่อเนื่อง','สแกนป้ายรัวๆ กล้องเปิดค้าง บันทึกรับทันที','ok')}${sBtn('go:scan','สแกนทีละกล่อง (แก้จำนวนได้)','Scan one label at a time','')}`:''}
       ${W.delAsk?`<div class="sdel"><b>ลบ PO ${esc(W.po)} (${ls.length} รายการ) ออกจากแผน?</b><span>ทุกเครื่องจะไม่เห็น PO นี้อีก ข้อมูลที่ลบจะเก็บไว้ในแท็บ Deleted ของ Google Sheet กู้คืนได้</span><div class="sdelb"><button class="sbtn" data-s="delno"><b>ยกเลิก</b></button><button class="sbtn danger" data-s="delyes"><b>ยืนยันลบ</b></button></div></div>`
         :`<button class="slink" data-s="delask">ลบ PO นี้ (ไม่ใช้แล้ว)</button>`}</div>`;
   }
@@ -3218,7 +3346,7 @@ function stReceive(){
       <h3 class="sh3">มากี่กล่อง (1 ป้ายต่อกล่อง)</h3>
       <div class="sqty"><button data-s="bx:-1" aria-label="ลดกล่อง">−</button><input id="wbox" type="number" inputmode="numeric" min="1" max="99" value="${W.box||1}"><button data-s="bx:1" aria-label="เพิ่มกล่อง">+</button></div>
       <p class="sunit">กล่อง</p>
-      ${lineDone(r) || isPrinted(r) ? `<div class="snote">รายการนี้${lineDone(r)?'รับแล้ว':'พิมพ์ป้ายแล้ว'} ถ้าป้ายหายหรือเสียหาย ให้กดกลับ แล้วกด <b>🖨 พิมพ์ซ้ำ</b> ในหน้า PO จะได้ QR เลขเดิม</div>` : ''}
+      ${lineDone(r) || isPrinted(r) ? `<div class="snote">รายการนี้${lineDone(r)?'รับแล้ว':'พิมพ์ป้ายแล้ว'} ถ้าป้ายหายหรือเสียหาย ให้กดกลับ แล้วกด <b>พิมพ์ซ้ำ</b> ในหน้า PO จะได้ QR เลขเดิม</div>` : ''}
       ${sBtn('next','ยืนยันจำนวน','Confirm quantity','pri')}</div>`;
   }
   if (W.step===3) {
@@ -3277,7 +3405,7 @@ function doneCard(){
     ${r.status==='stored'&&r.loc?`<span class="sdone-loc">ที่ <b class="mono">${esc(r.loc)}</b></span>`:''}
     ${who?`<span class="sdone-sub">ผู้มารับ: <b>${esc(who)}</b></span>`:''}
     ${next?`<span class="sdone-next">${r.status==='waiting' && !plan ? 'ขั้นต่อไป: ใส่ตำแหน่งตอนนำขึ้นชั้น (ของไม่มีรหัสไอเทม)' : esc(next)}${r.status==='waiting' && plan?` <b class="mono">${esc(plan)}</b>`:''}</span>`:''}
-    <button class="sbtn pri" data-s="donenext"><b>📷 สแกนกล่องต่อไป</b><span>เปิดกล้องทันที · Scan next label</span></button>
+    <button class="sbtn pri" data-s="donenext"><b>สแกนกล่องต่อไป</b><span>เปิดกล้องทันที · Scan next label</span></button>
   </div>`;
 }
 function stPut(){
@@ -3377,7 +3505,7 @@ function stFindQR(){
         <div class="qinfo"><b>${INFO[0]}</b><span>${INFO[1]}</span></div>
         <div class="qlbl">ขนาดที่จะพิมพ์ (กระดาษ A4)</div>
         <div class="qsizes">${SZ.map(([v,l,s])=>`<button class="qsz${v===n?' on':''}" data-s="qrs:${v}" aria-pressed="${v===n}">${mini(v)}<b>${l}</b><small>${s}</small></button>`).join('')}</div>
-        <button class="qprint" data-s="qrprint">🖨 พิมพ์ ${n===1 ? 'เต็มแผ่น A4' : SZ.find(x=>x[0]===n)[1] + ' ต่อแผ่น A4'}</button>
+        <button class="qprint" data-s="qrprint">พิมพ์ ${n===1 ? 'เต็มแผ่น A4' : SZ.find(x=>x[0]===n)[1] + ' ต่อแผ่น A4'}</button>
         <p class="qnote">ทุกดวงในแผ่นเป็น QR เดียวกัน แปะได้หลายจุด · ป้ายที่แปะไปแล้วยังใช้ได้</p>
         <div class="qlinks">${k==='store' ? `<button data-s="go:store">เปิดหน้าเก็บของ ›</button>` : `<a href="${esc(INFO[2])}" target="_blank" rel="noopener">เปิดหน้านี้ ↗</a>`}${k==='find' ? `<button data-s="go:find">พิมพ์ QR ของไอเทม (ไม่มี PO) ›</button>` : ''}</div>
       </div>
@@ -3573,7 +3701,7 @@ const canSup = () => !loginReq() || AUTH.role === 'supervisor';
 const LIM_PAGES = ['sreq', 'cctl', 'issuing', 'rplan'];   /* 22-Dec menu: Store / Planning = group วัสดุสิ้นเปลือง + แผนรับเข้า (Admin-only buttons inside stay hidden by canSup) */
 const limRole = () => loginReq() && (AUTH.role === 'store' || AUTH.role === 'planning' || AUTH.role === 'purchasing');
 /* 22-Dec: a Purchasing login has only the Purchasing page + the receiving plan page (no staff mode) */
-const limPages = () => AUTH.role === 'purchasing' ? ['purch', 'rplan'] : LIM_PAGES;
+const limPages = () => AUTH.role === 'purchasing' ? ['purch', 'rplan'] : AUTH.role === 'planning' ? ['sreq', 'rplan'] : LIM_PAGES;   /* 25-Dec: Planning has no เบิก / ควบคุมสต็อก */
 const purOnly = () => loginReq() && AUTH.role === 'purchasing';
 const NET_HINT ='เชื่อมต่อ Google Sheet ไม่ได้ ตรวจอินเทอร์เน็ต แล้วลองใหม่ ถ้ายังไม่ได้ ให้หัวหน้าเช็ก Apps Script: Deploy > Manage deployments ต้องเป็น New version และ Who has access = Anyone';
 function userPill(){
@@ -3601,7 +3729,7 @@ function gateShow(msg){
       <label for="gus">ชื่อผู้ใช้</label><input id="gus" type="text" placeholder="กรอกชื่อผู้ใช้" autocomplete="username" autocapitalize="characters" spellcheck="false">
       <label for="gpw">รหัสผ่าน</label><div class="gpwb"><input id="gpw" type="password" placeholder="กรอกรหัสผ่าน" autocomplete="current-password"><button type="button" id="gsee" aria-pressed="false">แสดง</button></div>
       <div id="gmsg" class="gm" role="alert"></div><button type="submit" class="gok">เข้าสู่ระบบ</button>
-      <div class="gor">หรือ</div><a class="gfind" href="find.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg>ค้นหาไอเทม ไม่ต้องล็อกอิน</a>
+      <div class="gor">หรือ</div><a class="gfind" href="find.html?from=login"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg>ค้นหาไอเทม ไม่ต้องล็อกอิน</a>
       <div class="gh">ลืมรหัสผ่าน ติดต่อผู้ดูแลระบบ</div></form></div>`;
     g.querySelector('#gsee').addEventListener('click', ev=>{ const i = g.querySelector('#gpw'), on = i.type==='password'; i.type = on ? 'text' : 'password'; ev.currentTarget.textContent = on ? 'ซ่อน' : 'แสดง'; ev.currentTarget.setAttribute('aria-pressed', on); i.focus(); });
     document.body.appendChild(g);
@@ -3906,7 +4034,7 @@ function putDraw(wait){
       : PUT.loc && (!PUT.stop || st==='stored') ? (!PUT.stop&&PUT.opts.length>1   /* 23-Dec: several places = all the same size, tap the one used */
         ? `<div class="psh-loc psh-multi"><span>เก็บที่ (${PUT.opts.length} ที่) แตะเลือกที่วางจริง</span><div class="psh-ml">${PUT.opts.map((l,i)=>`<button type="button" class="mono ${l===PUT.loc?'on':''}" data-s="putopt:${i}" aria-pressed="${l===PUT.loc}">${esc(l)}</button>`).join('')}</div></div>`
         : `<div class="psh-loc"><span>${st==='stored'?'เก็บอยู่ที่':'เก็บที่'}</span><b class="mono">${esc(PUT.loc)}</b></div>`) : ''}
-    ${PUT.stop && !PUT.edit ? sBtn(Q.code?'qnext':'putnext','📷 สแกนกล่องต่อไป','','pri') + (st==='stored'?sBtn('putedit','ย้ายที่',''):'') + (Q.code?foot:'')
+    ${PUT.stop && !PUT.edit ? sBtn(Q.code?'qnext':'putnext','สแกนกล่องต่อไป','','pri') + (st==='stored'?sBtn('putedit','ย้ายที่',''):'') + (Q.code?foot:'')
       : sBtn('putok','✓ ยืนยัน เก็บแล้ว','','ok') + (PUT.edit?'':sBtn('putedit','แก้ตำแหน่ง','')) + (Q.code ? foot : sBtn('putnext','ข้ามกล่องนี้ ไม่บันทึก',''))}</div>`;
   if (PUT.edit) { const i = document.getElementById('putLoc'); putHint(); i.focus(); i.select(); }
 }
@@ -4254,7 +4382,7 @@ async function rpExcel(all){
    (one scroll inside the box, not page + box). Short screens: box = screen height minus header */
 function rpFit(){
   document.querySelectorAll('.rpscroll').forEach(b => {
-    const top = b.getBoundingClientRect().top + scrollY, avail = innerHeight - top - 12;
+    const top = b.getBoundingClientRect().top + scrollY, avail = innerHeight - top - 48;
     b.style.maxHeight = Math.max(avail >= 300 ? avail : innerHeight - 80, 260) + 'px';
   });
 }
@@ -4650,7 +4778,7 @@ TITLE.users = 'ผู้ใช้'; GROUP.users = 'ตั้งค่า'; TITLE
 const installUrl = () => APP_URL.replace(/[#?].*$/, '') + '#staff';
 P.users = () => {
   const who = AUTH && AUTH.user ? `${esc(AUTH.user)} · ${esc({supervisor:'Admin', store:'Store', planning:'Planning', purchasing:'จัดซื้อ', staff:'สตาฟ'}[AUTH.role] || AUTH.role || '-')}` : (loginReq() ? 'ยังไม่ได้เข้าสู่ระบบ' : 'ยังไม่เปิดระบบล็อกอิน (แท็บ Users ว่าง)');
-  const roles = [['Admin','supervisor','ทุกหมวด ทุกหน้า','คอม + มือถือ (มือถือเห็นหน้าสตาฟ)'],['จัดซื้อ','purchasing','จัดซื้อ + แผนรับเข้า','คอม'],['Store','store','วัสดุสิ้นเปลือง (เบิก ควบคุมสต็อก แจ้งปัญหา) + แผนรับเข้า + หน้าสตาฟ','คอม + มือถือ'],['Planning','planning','วัสดุสิ้นเปลือง + แผนรับเข้า + หน้าสตาฟ','คอม + มือถือ'],['สตาฟ','staff','หน้าแอปสตาฟอย่างเดียว','มือถือ']];
+  const roles = [['Admin','supervisor','ทุกหมวด ทุกหน้า','คอม + มือถือ (มือถือเห็นหน้าสตาฟ)'],['จัดซื้อ','purchasing','จัดซื้อ + แผนรับเข้า','คอม'],['Store','store','วัสดุสิ้นเปลือง (เบิก ควบคุมสต็อก แจ้งปัญหา) + แผนรับเข้า + หน้าสตาฟ','คอม + มือถือ'],['Planning','planning','แจ้งปัญหาสต็อก + แผนรับเข้า + หน้าสตาฟ','คอม + มือถือ'],['สตาฟ','staff','หน้าแอปสตาฟอย่างเดียว','มือถือ']];
   return head('ผู้ใช้', 'ใครเห็นเมนูไหน วิธีเพิ่มผู้ใช้ และ QR ติดตั้งแอปสำหรับพนักงานใหม่', `<button class="btn pri" data-uq="pdf">${SV.dl}ดาวน์โหลด QR ติดตั้งแอป (PDF)</button>`) +
   `<div class="ovgrid"><div class="panel" style="padding:14px 16px"><div class="d">เข้าสู่ระบบอยู่</div><b style="font-size:18px">${who}</b></div></div>` +
   panel('สิทธิ์ของแต่ละบทบาท', table([{h:'บทบาท',f:r=>`<b>${r[0]}</b>`},{h:'ค่าในช่อง role',f:r=>`<span class="mono">${r[1]}</span>`},{h:'เห็นอะไร',f:r=>esc(r[2])},{h:'ใช้บน',f:r=>esc(r[3]),c:'nw'}], roles), {flush:true}) +
@@ -5180,7 +5308,7 @@ function stScan(){
   }
   return `<div class="swrap">${sTop('สแกนป้าย','Scan label')}
     ${r ? '' : doneCard()}
-    ${r || DONE.row ? '' : `<button class="sbtn ok scont" data-s="cont"><b>📷 รับของต่อเนื่อง</b><span>กล้องเปิดค้าง เห็น QR แล้วบันทึกรับทันที มีเสียงติ๊ด</span></button>`}
+    ${r || DONE.row ? '' : `<button class="sbtn ok scont" data-s="cont"><b>รับของต่อเนื่อง</b><span>กล้องเปิดค้าง เห็น QR แล้วบันทึกรับทันที มีเสียงติ๊ด</span></button>`}
     <label class="sscan"><span>สแกน QR บนป้าย (หรือพิมพ์ แล้วกด Enter)</span><span class="camrow"><input id="wsc" class="mono" placeholder="PKG-... / เลข PO / รหัส Item" autocomplete="off"><button type="button" class="scam" data-cam="wsc" aria-label="สแกนด้วยกล้อง">📷</button></span></label>
     ${res}
     <div class="sbar"><h3 class="sh3">ประวัติการสแกน (${SL.length})</h3></div>
@@ -5360,7 +5488,7 @@ function render(){
   $('#mStaff').classList.toggle('on', S.mode==='staff'); $('#mFull').classList.toggle('on', S.mode!=='staff');
   if (S.mode==='staff') { $('#crumb').textContent = 'โหมดพนักงาน / Staff mode'; $('#ptitle').textContent = 'Digital Stock'; $('#view').innerHTML = staffView() + sTabBar(); pgAnim(); if (ro) { ro.disconnect(); ro = null; } return; }
   renderNav(); navPill(true);
-  $('#crumb').textContent = mGroup(S.page) || 'Digital Stock';
+  $('#crumb').textContent = mGroup(S.page)===mTitle(S.page) ? '' : mGroup(S.page) || 'Digital Stock';
   $('#ptitle').textContent = mTitle(S.page);
   $('#view').innerHTML = P[S.page](); pgAnim();
   rxFilter();
@@ -5501,7 +5629,7 @@ $('#pvModal').addEventListener('click', e=>{ if (e.target.id==='pvModal') $('#pv
 $('#mCancel').addEventListener('click', ()=>{ $('#modal').hidden = true; });
 $('#modal').addEventListener('click', e=>{ if (e.target.id==='modal') $('#modal').hidden = true; });
 document.addEventListener('keydown', e=>{ if (e.key==='Escape') { $('#modal').hidden = true; $('#pvModal').hidden = true; } });
-$('#blogo').src = LOGO_DARK; $('#tlogo').src = LOGO_COLOR;
+$('#blogo').src = LOGO_DARK; $('#tlogo').src = LOGO_DARK;
 /* ---------- 22-Dec PWA: installed app, offline shell, "มีเวอร์ชันใหม่" bar ---------- */
 function isApp(){ return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true || /[?&]app=1\b/.test(location.search); }
 function appPhone(){ return isApp() && (matchMedia('(max-width:980px)').matches || matchMedia('(pointer:coarse)').matches); }

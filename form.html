@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
 /* Requester page opened from the store QR: the consumable request form only, no login, no stock figures. */
-:root{color-scheme:light;--navy:#14284b;--blue:#1f56b8;--bg:#f2f4f7;--line:#dde2ea;--ink:#141d2b;--mut:#5a6577;--g:#1d7a3a;--r:#b3261e}
+:root{color-scheme:light;--navy:#0b1b36;--blue:#1f4fd8;--bg:#f3f5f8;--line:#dfe5ed;--ink:#101828;--mut:#516074;--g:#1d7a3a;--r:#b3261e}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans Thai","IBM Plex Sans",system-ui,sans-serif}
 button,input,select{font:inherit;color:inherit}
@@ -53,13 +53,16 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
 .chip{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12.5px;font-weight:600;white-space:nowrap}
 .c-new{background:#fdf1d8;color:#a05f00}.c-printed{background:#e7eefb;color:#1f56b8}.c-keyed{background:#e5f3ea;color:#1d8049}.c-cancelled{background:#eef0f4;color:#5a6577}
 .msg{text-align:center;color:var(--mut);padding:40px 16px}
-#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#14284b;color:#fff;padding:10px 16px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:60;max-width:90vw;text-align:center}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0b1b36;color:#fff;padding:10px 16px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:60;max-width:90vw;text-align:center}
 #toast.show{opacity:1}
 @media (min-width:900px){.grid{grid-template-columns:1fr 1fr 1fr}.ln{grid-template-columns:26px 1fr 1.3fr 100px 1fr .8fr 40px;grid-template-areas:"n p d q j r x";align-items:start}.ln .n{padding-top:30px}.ln .d{padding-top:2px}.x{height:46px;margin-top:21px}}
+/* 25-Dec new look, same as the main app */
+.top{display:flex;align-items:center;justify-content:space-between;gap:14px}.top span{color:#b9c6dd;font-size:13px}main{padding-top:18px}
+.card{border-radius:14px;padding:18px;box-shadow:0 1px 2px rgba(16,24,40,.05)}.card h3{font-size:17px}.inp{border-radius:10px;border-color:#bfcada}.jobin{border-width:1px}.btn{border-radius:10px}.btn.pri{background:var(--blue);border-color:var(--blue)}
 </style>
 </head>
 <body>
-<header class="top"><b>เบิกอุปกรณ์สิ้นเปลือง</b><span>ขอเบิกกับสโตร์ · แบบฟอร์ม HTAL-SHR-001-F4</span></header>
+<header class="top"><div><b>เบิกอุปกรณ์สิ้นเปลือง</b><span>ขอเบิกกับสโตร์ · แบบฟอร์ม HTAL-SHR-001-F4</span></div><img alt="Heil Trailer" src="data:image/webp;base64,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" style="height:32px;width:auto;flex:none"></header>
 <main id="app"><div class="msg">กำลังโหลด...</div></main>
 <div id="toast" role="status"></div>
 <script>
