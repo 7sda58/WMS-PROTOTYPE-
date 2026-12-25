@@ -5,7 +5,7 @@
 <script src="config.js?v=20261208c"></script>
 <meta charset="utf-8">
 <!-- APP VERSION: when you upload new files, change this AND version.json to the same new value (phones then show "มีเวอร์ชันใหม่") -->
-<meta name="app-version" content="20261225d">
+<meta name="app-version" content="20261225e">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1b36">
 <link rel="icon" href="icon-192.png">
@@ -1108,6 +1108,8 @@ body.staff .tmeta{color:#b9c6dd}body.staff .content{background:var(--bg)}
 #view>.panel+.panel{margin-top:16px}
 .srkpi div,.srkpi button{border-left-color:var(--line)!important}.srkpi button.on{outline-color:#1f4fd8!important}
 .cctabs button.on{background:#1f4fd8!important;border-color:#1f4fd8!important}.srstep legend i{background:#1f4fd8!important}
+/* ค้นหาไอเทม: choose how */
+.sq.fm{width:100%;min-height:92px;flex-direction:row;align-items:center;gap:14px;padding:16px}.sq.fm b{font-size:18px}.sq.fm small{font-size:14px}.sq.fm .go{font-size:26px;color:var(--mut);line-height:1}
 </style>
 
 <div class="app">
@@ -3163,7 +3165,7 @@ function staffHome(){
   ${Q_('data-s="go:store"', '#1f4fd8', '<path d="M3 21V9l9-6 9 6v12"/><path d="M7 21v-8h10v8M7 17h10"/>', 'จัดเก็บ', nWait ? `รอเก็บ ${nWait} กล่อง` : 'ไม่มีกล่องรอเก็บ')}
   </div>
   <div class="shome swide-only">
-  ${Q_('href="find.html?from=app"', '#0f6b6b', '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/>', 'ค้นหาไอเทม', 'รหัส ชื่อ ตำแหน่ง')}
+  ${Q_('data-s="go:fmenu"', '#0f6b6b', '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/>', 'ค้นหาไอเทม', 'พิมพ์รหัส หรือถ่ายใบ')}
   ${Q_('data-s="go:scan"', '#b4530a', '<path d="M3 7V3h4M17 3h4v4M21 17v4h-4M7 21H3v-4M7 12h10"/>', 'สแกนป้าย', 'ดูสถานะกล่อง')}
   ${Q_('data-s="go:sreq"', '#c0352b', '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/>', 'แจ้งปัญหาสต็อก', window.srOpenCount && srOpenCount() ? `ที่ฉันแจ้งค้าง ${srOpenCount()} รายการ` : 'ของหมด / ยอดไม่ตรง / หาไม่เจอ')}
   </div>
@@ -3174,7 +3176,7 @@ function staffHome(){
   <div class="shome">
   <button class="sq big" data-s="cont" style="--c:#1f8a4c"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h3l2-3h8l2 3h3v12H3z"/><circle cx="12" cy="13" r="4"/></svg><span><b>รับของต่อเนื่อง</b><small>เล็ง QR ทีละกล่อง ติ๊ด! บันทึกทันที</small></span><span class="go">เปิดกล้อง ›</span></button>
   ${Q_('data-s="go:scan"', '#b4530a', '<path d="M3 7V3h4M17 3h4v4M21 17v4h-4M7 21H3v-4M7 12h10"/>', 'สแกนป้าย', `วันนี้ ${scanToday} ครั้ง`)}
-  ${Q_('href="find.html?from=app"', '#0f6b6b', '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/>', 'ค้นหาไอเทม', 'รหัส ชื่อ ตำแหน่ง')}
+  ${Q_('data-s="go:fmenu"', '#0f6b6b', '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/>', 'ค้นหาไอเทม', 'พิมพ์รหัส หรือถ่ายใบ')}
   ${Q_('data-s="go:store"', '#6a3fb5', '<path d="M3 21V9l9-6 9 6v12"/><path d="M7 21v-8h10v8M7 17h10"/>', 'จัดเก็บ', nWait ? `รอเก็บ ${nWait} กล่อง` : 'ไม่มีกล่องรอเก็บ')}
   ${Q_('data-s="go:receive"', '#1f56b8', IC.receiving, 'รับของเข้า', `รอรับวันนี้ ${todo} รายการ`)}
   ${Q_('data-s="go:sreq"', '#c2410c', '<path d="M4 10v4h3l6 4V6L7 10z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/>', 'แจ้งปัญหาสต็อก', window.srOpenCount && srOpenCount() ? `ที่ฉันแจ้งค้าง ${srOpenCount()} รายการ` : 'ของหมด / ยอดไม่ตรง / หาไม่เจอ')}
@@ -3573,14 +3575,23 @@ function stFindRes(){
   return `<div class="slist">${out.slice(0,30).map(r=>`<div class="srow"><div><b>${esc(r.d||'-')}</b><span class="mono">${esc(r.it)} · คงเหลือ ${r.oh==null?'-':nf(r.oh)} ${esc(r.u)} <small>(${r.ohSrc})</small></span></div><div class="sr"><b class="mono" ${r.loc?'':'style="color:#b3261e"'}>${esc(r.loc||'ไม่มี Location')}</b><span>ตำแหน่ง</span>${chkTag(r.it, r.cur)}${master(r.it)?`<button type="button" class="btn sm" style="margin-top:8px" data-s="itemqr:${esc(r.it)}">พิมพ์ QR</button>`:""}</div></div>`).join('')}</div>
     <p class="sfoot">${out.length ? (out.length>30?`แสดง 30 จาก ${nf(out.length)} รายการ พิมพ์เพิ่มเพื่อให้แคบลง`:`พบ ${nf(out.length)} รายการ`) : 'ไม่พบรายการ'}${MA.rows?` · Master ${nf(MA.rows.length)} รายการ (${esc(MA.at)})`:' · กำลังโหลด Master...'}</p>`;
 }
+/* 25-Dec ค้นหาไอเทม: choose how to search. พิมพ์ = find.html as before, ถ่ายใบ = pick.js (photo of a picking list / request form -> locations) */
+function stFMenu(){
+  const n = window.pkLeft ? pkLeft() : 0;
+  const c = (tag, attr, ic, th, sub, hot) => `<${tag} class="sq fm" ${attr}><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg><span><b>${th}</b><small${hot?' class="hot"':''}>${sub}</small></span><span class="go">›</span></${tag}>`;
+  return `<div class="swrap">${sTop('ค้นหาไอเทม','เลือกวิธีค้นหา')}<div class="slist">
+    ${c('a', 'href="find.html?from=app"', '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/>', 'พิมพ์รหัสหรือชื่อ', 'หาทีละไอเทม')}
+    ${c('button', 'data-s="go:pick"', '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>', 'ถ่ายใบหาโลเคชั่น', n ? `มีรายการค้างหยิบ ${n} รายการ` : 'ถ่าย Picking list หรือใบเบิก ได้โลเคชั่นทั้งใบ', n)}</div></div>`;
+}
 function staffView(){
   if (purOnly() && appPhone()) return `<div class="swrap"><div class="sok" style="background:#e7eefb;color:#1f4e9c;border-color:#b9cdf3">บัญชีจัดซื้อใช้งานบนคอม · เปิด Digital Stock ในเบราว์เซอร์ของคอมเพื่อใช้หน้าจัดซื้อและแผนรับเข้า</div></div>`;
-  return !W.flow ? staffHome() : {receive:stReceive, putaway:stPut, issue:stIssue, find:stFind, findqr:stFindQR, scan:stScan, store:stStore, addpo:stAddPO, rplan:()=>`<div class="swrap swide">${sTop('รับเข้า','ตารางแผนรับเข้า (เหมือนไฟล์ Excel) · ของมาแล้วกรอกช่องเหลือง จัดซื้อเห็นทันที')}${rplanView('staff')}</div>`, sreq:()=>window.srStaff ? srStaff() : staffHome(), item:()=>window.srItem ? srItem(W.item) : `<div class="swrap">${sTop('ข้อมูลสินค้า','Stock inquiry')}<p class="sfoot">กำลังโหลด...</p></div>`}[W.flow](); }
+  return !W.flow ? staffHome() : {receive:stReceive, putaway:stPut, issue:stIssue, fmenu:stFMenu, pick:()=>window.pickStaff ? pickStaff() : `<div class="swrap">${sTop('ถ่ายใบหาโลเคชั่น','','go:fmenu')}<p class="sfoot">กำลังโหลด... ถ้าค้างอยู่หน้านี้ ให้ปิดแล้วเปิดแอปใหม่</p></div>`, find:stFind, findqr:stFindQR, scan:stScan, store:stStore, addpo:stAddPO, rplan:()=>`<div class="swrap swide">${sTop('รับเข้า','ตารางแผนรับเข้า (เหมือนไฟล์ Excel) · ของมาแล้วกรอกช่องเหลือง จัดซื้อเห็นทันที')}${rplanView('staff')}</div>`, sreq:()=>window.srStaff ? srStaff() : staffHome(), item:()=>window.srItem ? srItem(W.item) : `<div class="swrap">${sTop('ข้อมูลสินค้า','Stock inquiry')}<p class="sfoot">กำลังโหลด...</p></div>`}[W.flow](); }
 
 function sAct(cmd){
   const [c, a] = [cmd.split(':')[0], cmd.slice(cmd.indexOf(':')+1)];
   if (c==='home') { sReset(); if (location.hash==='#store' || /^#item=/i.test(location.hash)) history.replaceState(null, '', '#staff'); }
   else if (c==='sr') { return window.srAct && srAct(a); }
+  else if (c==='pk') { return window.pkAct && pkAct(a); }
   else if (c==='go') { sReset(); if (a==='sreq' && window.srReset) srReset(); W.flow = a==='backlog' || a==='label' ? 'receive' : a; if (a==='receive' || a==='label') { W.rm = a==='label' ? 'lbl' : 'rcv'; W.pos.clear(); W.poHits = null; } if (a==='store') history.replaceState(null, '', '#store'); if (a==='backlog') W.rf = 'late'; else if (a==='receive') W.rf = 'open'; SC.res = null; if (a==='scan') setTimeout(()=>{ if (document.getElementById('wsc')) camOpen('wsc'); }, 60); if (a==='store') setTimeout(()=>contOpen('put'), 60); }
   else if (c==='apadd') { AP.lines.push({item:'',desc:'',qty:1,uom:'EA'}); }
   else if (c==='apdel') { AP.lines.splice(+a,1); }
@@ -5666,11 +5677,11 @@ async function appInstall(){
 }
 /* bottom tab bar of the staff screens (phones only, CSS hides it on wide screens) */
 function sTabBar(){
-  const f = W.flow, on = k => (k==='home' ? !f : f===k) ? ' on' : '';
+  const f = W.flow, on = k => (k==='home' ? !f : f===k || (k==='find' && (f==='fmenu' || f==='pick'))) ? ' on' : '';
   const T = (attr, k, ic, l) => `<${attr.startsWith('href')?'a':'button'} class="stab${on(k)}" ${attr}><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg><span>${l}</span></${attr.startsWith('href')?'a':'button'}>`;
   return `<nav class="stabbar" aria-label="เมนูพนักงาน">
     ${T('data-s="home"', 'home', '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>', 'หน้าแรก')}
-    ${T('href="find.html?from=app"', 'find', '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/>', 'ค้นหา')}
+    ${T('data-s="go:fmenu"', 'find', '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/>', 'ค้นหา')}
     ${T('data-s="go:scan"', 'scan', '<path d="M3 7V3h4M17 3h4v4M21 17v4h-4M7 21H3v-4M7 12h10"/>', 'สแกน')}
     ${T('data-s="go:sreq"', 'sreq', '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/>', 'แจ้งปัญหา')}</nav>`;
 }
@@ -5768,8 +5779,9 @@ ntUi();
 go(location.hash.slice(1) || 'staff', false);
 loadItems();
 try { const ad = SY.on ? [] : JSON.parse(localStorage.getItem('dss-addedplan')||'[]'); if (Array.isArray(ad) && ad.length) { const k = new Set(M.incomingPlan.map(planKey)); ad.forEach(r=>{ if (!k.has(planKey(r))) M.incomingPlan.push(r); }); render(); } } catch(e) {}
-window.DSS = { S, W, P, NAV, GROUP, TITLE, IC, SY, AUTH, esc, sTop, nf, master, newId, head, panel, dKey, AuthError, sheetGet, sheetPost, IM, MA, loadMA, ntCheck };   /* for add-on files such as sreq.js */
+window.DSS = { S, W, P, NAV, GROUP, TITLE, IC, SY, AUTH, esc, sTop, nf, master, newId, head, panel, dKey, AuthError, sheetGet, sheetPost, IM, MA, loadMA, ntCheck, render, toast };   /* for add-on files such as sreq.js */
 }
 </script>
 <script src="sreq.js?v=20261223c"></script>
 <script src="tlabel.js?v=20261222a"></script>
+<script src="pick.js?v=20261225e"></script>
